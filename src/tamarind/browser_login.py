@@ -684,7 +684,8 @@ def poll_for_approval(
                 response = _post_form(
                     token_url,
                     {"grant_type": DEVICE_GRANT, "device_code": code.device_code, "client_id": CLIENT_ID},
-                    timeout,
+                    # The last try, at the code's end, is bounded by what is left of it.
+                    min(timeout, max(1.0, deadline - monotonic())),
                 )
             except TamarindError:
                 failures += 1
