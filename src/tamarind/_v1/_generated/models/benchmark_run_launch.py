@@ -7,39 +7,36 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 if TYPE_CHECKING:
-    from ..models.organization import Organization
+    from ..models.benchmark_launch import BenchmarkLaunch
 
 
-T = TypeVar("T", bound="OrganizationPage")
+T = TypeVar("T", bound="BenchmarkRunLaunch")
 
 
 @_attrs_define
-class OrganizationPage:
+class BenchmarkRunLaunch:
     """
     Attributes:
-        items (list[Organization]):
-        next_cursor (None | str):
+        launch (BenchmarkLaunch | None):
     """
 
-    items: list[Organization]
-    next_cursor: None | str
+    launch: BenchmarkLaunch | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        items = []
-        for items_item_data in self.items:
-            items_item = items_item_data.to_dict()
-            items.append(items_item)
+        from ..models.benchmark_launch import BenchmarkLaunch
 
-        next_cursor: None | str
-        next_cursor = self.next_cursor
+        launch: dict[str, Any] | None
+        if isinstance(self.launch, BenchmarkLaunch):
+            launch = self.launch.to_dict()
+        else:
+            launch = self.launch
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "items": items,
-                "nextCursor": next_cursor,
+                "launch": launch,
             }
         )
 
@@ -47,30 +44,31 @@ class OrganizationPage:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.organization import Organization
+        from ..models.benchmark_launch import BenchmarkLaunch
 
         d = dict(src_dict)
-        items = []
-        _items = d.pop("items")
-        for items_item_data in _items:
-            items_item = Organization.from_dict(items_item_data)
 
-            items.append(items_item)
-
-        def _parse_next_cursor(data: object) -> None | str:
+        def _parse_launch(data: object) -> BenchmarkLaunch | None:
             if data is None:
                 return data
-            return cast(None | str, data)
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                launch_type_0 = BenchmarkLaunch.from_dict(data)
 
-        next_cursor = _parse_next_cursor(d.pop("nextCursor"))
+                return launch_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(BenchmarkLaunch | None, data)
 
-        organization_page = cls(
-            items=items,
-            next_cursor=next_cursor,
+        launch = _parse_launch(d.pop("launch"))
+
+        benchmark_run_launch = cls(
+            launch=launch,
         )
 
-        organization_page.additional_properties = d
-        return organization_page
+        benchmark_run_launch.additional_properties = d
+        return benchmark_run_launch
 
     @property
     def additional_keys(self) -> list[str]:

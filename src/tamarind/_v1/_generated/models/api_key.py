@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
 from ..models.api_key_status import ApiKeyStatus
+from ..models.api_key_type import ApiKeyType
 
 if TYPE_CHECKING:
     from ..models.api_key_budget import ApiKeyBudget
@@ -37,6 +38,9 @@ class ApiKey:
         rotated_from_id (None | str): Always null for now. Keys aren't rotated through this API.
         service_account_id (None | str): The owning service account's id. Null for a person's key.
         status (ApiKeyStatus):
+        type_ (ApiKeyType): `clientSecret` for an OAuth-only service account's secret (see `ServiceAccount.oauthOnly`).
+            It works only at the token endpoint, as the client secret, with `serviceAccountId` as the client ID, and is
+            refused as a key (401 `client_secret_not_api_key`). `apiKey` for every other key.
     """
 
     budget: ApiKeyBudget | None
@@ -52,6 +56,7 @@ class ApiKey:
     rotated_from_id: None | str
     service_account_id: None | str
     status: ApiKeyStatus
+    type_: ApiKeyType
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -99,6 +104,8 @@ class ApiKey:
 
         status = self.status.value
 
+        type_ = self.type_.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -116,6 +123,7 @@ class ApiKey:
                 "rotatedFromId": rotated_from_id,
                 "serviceAccountId": service_account_id,
                 "status": status,
+                "type": type_,
             }
         )
 
@@ -212,6 +220,8 @@ class ApiKey:
 
         status = ApiKeyStatus(d.pop("status"))
 
+        type_ = ApiKeyType(d.pop("type"))
+
         api_key = cls(
             budget=budget,
             created_at=created_at,
@@ -226,6 +236,7 @@ class ApiKey:
             rotated_from_id=rotated_from_id,
             service_account_id=service_account_id,
             status=status,
+            type_=type_,
         )
 
         api_key.additional_properties = d

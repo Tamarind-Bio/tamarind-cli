@@ -25,7 +25,7 @@ class PipelineEstimate:
             estimate_failed (bool): True when the run could not be priced. The figures are then not a quote, and a zero is
                 not a free run.
             job_count (int): How many jobs the run would create.
-            weighted_hours (float): The total weighted (compute) hours, the figure your budget is checked against at submit.
+            weighted_hours (float): The total compute hours, the figure your budget is checked against at submit.
     """
 
     assumptions: list[str]

@@ -1,0 +1,269 @@
+from __future__ import annotations
+
+import datetime
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+from dateutil.parser import isoparse
+
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.benchmark_status import BenchmarkStatus
+
+
+T = TypeVar("T", bound="BenchmarkDetail")
+
+
+@_attrs_define
+class BenchmarkDetail:
+    """
+    Attributes:
+        id (str):
+        name (str):
+        auto_run (bool | Unset):
+        created_at (datetime.datetime | None | Unset):
+        description (None | str | Unset):
+        group_id (str | Unset): The Molecules group whose molecules are its rows.
+        max_weighted_hours (float | None | Unset):
+        owner (str | Unset): The owner's email.
+        status (BenchmarkStatus | Unset):
+        task (None | str | Unset):
+        updated_at (datetime.datetime | None | Unset):
+        visibility (str | Unset):
+        can_edit (bool | Unset): Whether you can change it: true for its owner.
+        can_publish (bool | Unset):
+    """
+
+    id: str
+    name: str
+    auto_run: bool | Unset = UNSET
+    created_at: datetime.datetime | None | Unset = UNSET
+    description: None | str | Unset = UNSET
+    group_id: str | Unset = UNSET
+    max_weighted_hours: float | None | Unset = UNSET
+    owner: str | Unset = UNSET
+    status: BenchmarkStatus | Unset = UNSET
+    task: None | str | Unset = UNSET
+    updated_at: datetime.datetime | None | Unset = UNSET
+    visibility: str | Unset = UNSET
+    can_edit: bool | Unset = UNSET
+    can_publish: bool | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        id = self.id
+
+        name = self.name
+
+        auto_run = self.auto_run
+
+        created_at: None | str | Unset
+        if isinstance(self.created_at, Unset):
+            created_at = UNSET
+        elif isinstance(self.created_at, datetime.datetime):
+            created_at = self.created_at.isoformat()
+        else:
+            created_at = self.created_at
+
+        description: None | str | Unset
+        if isinstance(self.description, Unset):
+            description = UNSET
+        else:
+            description = self.description
+
+        group_id = self.group_id
+
+        max_weighted_hours: float | None | Unset
+        if isinstance(self.max_weighted_hours, Unset):
+            max_weighted_hours = UNSET
+        else:
+            max_weighted_hours = self.max_weighted_hours
+
+        owner = self.owner
+
+        status: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.status, Unset):
+            status = self.status.to_dict()
+
+        task: None | str | Unset
+        if isinstance(self.task, Unset):
+            task = UNSET
+        else:
+            task = self.task
+
+        updated_at: None | str | Unset
+        if isinstance(self.updated_at, Unset):
+            updated_at = UNSET
+        elif isinstance(self.updated_at, datetime.datetime):
+            updated_at = self.updated_at.isoformat()
+        else:
+            updated_at = self.updated_at
+
+        visibility = self.visibility
+
+        can_edit = self.can_edit
+
+        can_publish = self.can_publish
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "id": id,
+                "name": name,
+            }
+        )
+        if auto_run is not UNSET:
+            field_dict["autoRun"] = auto_run
+        if created_at is not UNSET:
+            field_dict["createdAt"] = created_at
+        if description is not UNSET:
+            field_dict["description"] = description
+        if group_id is not UNSET:
+            field_dict["groupId"] = group_id
+        if max_weighted_hours is not UNSET:
+            field_dict["maxWeightedHours"] = max_weighted_hours
+        if owner is not UNSET:
+            field_dict["owner"] = owner
+        if status is not UNSET:
+            field_dict["status"] = status
+        if task is not UNSET:
+            field_dict["task"] = task
+        if updated_at is not UNSET:
+            field_dict["updatedAt"] = updated_at
+        if visibility is not UNSET:
+            field_dict["visibility"] = visibility
+        if can_edit is not UNSET:
+            field_dict["canEdit"] = can_edit
+        if can_publish is not UNSET:
+            field_dict["canPublish"] = can_publish
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.benchmark_status import BenchmarkStatus
+
+        d = dict(src_dict)
+        id = d.pop("id")
+
+        name = d.pop("name")
+
+        auto_run = d.pop("autoRun", UNSET)
+
+        def _parse_created_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                created_at_type_0 = isoparse(data)
+
+                return created_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        created_at = _parse_created_at(d.pop("createdAt", UNSET))
+
+        def _parse_description(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        description = _parse_description(d.pop("description", UNSET))
+
+        group_id = d.pop("groupId", UNSET)
+
+        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+
+        owner = d.pop("owner", UNSET)
+
+        _status = d.pop("status", UNSET)
+        status: BenchmarkStatus | Unset
+        if isinstance(_status, Unset):
+            status = UNSET
+        else:
+            status = BenchmarkStatus.from_dict(_status)
+
+        def _parse_task(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        task = _parse_task(d.pop("task", UNSET))
+
+        def _parse_updated_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                updated_at_type_0 = isoparse(data)
+
+                return updated_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        updated_at = _parse_updated_at(d.pop("updatedAt", UNSET))
+
+        visibility = d.pop("visibility", UNSET)
+
+        can_edit = d.pop("canEdit", UNSET)
+
+        can_publish = d.pop("canPublish", UNSET)
+
+        benchmark_detail = cls(
+            id=id,
+            name=name,
+            auto_run=auto_run,
+            created_at=created_at,
+            description=description,
+            group_id=group_id,
+            max_weighted_hours=max_weighted_hours,
+            owner=owner,
+            status=status,
+            task=task,
+            updated_at=updated_at,
+            visibility=visibility,
+            can_edit=can_edit,
+            can_publish=can_publish,
+        )
+
+        benchmark_detail.additional_properties = d
+        return benchmark_detail
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

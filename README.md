@@ -134,6 +134,22 @@ with Tamarind() as client:
 `client.jobs.results(name)` returns a signed link to a job's results zip. With v1 on for
 the key, `paths=[...]` or `glob="*.pdb"` gets a zip of just those files.
 
+With v1 on for the key, `client.benchmarks` defines, runs and reads custom benchmarks
+(`list`, `get`, `validate`, `create`, `update`, `estimate`, `run`, `stop_run`, `results`,
+`delete`). Tamarind's public boards are `public:tb1`, `public:cfa`, `public:memb` and
+`public:poisk`:
+
+```python
+with Tamarind() as client:
+    rows = list(Tamarind.paginate(client.benchmarks.results, "public:poisk", limit=1000))
+    csv = client.benchmarks.results("public:poisk", format_="csv")  # bytes
+```
+
+A long row can continue on the next page (`designsContinued: true`). The CLI has the same
+commands: `tamarind benchmarks results public:poisk --format csv -o poisk.csv`.
+`client.agent_builder` (`tamarind agent-builder`) manages custom agents, skills and your
+Tamarind agent's settings.
+
 The Custom Tools resource checks archive-local
 safety, packages a folder, uploads it directly to object storage, and submits the
 digest-checked build request. The server

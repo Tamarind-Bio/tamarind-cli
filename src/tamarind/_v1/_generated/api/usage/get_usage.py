@@ -159,7 +159,7 @@ def sync_detailed(
     on JSON pages). Items are in the order of their dimension values, months oldest first.
 
     Nothing is recomputed: a figure the stored rows don't hold exactly is refused, not estimated.
-    Rows from before a breakdown was stored (every row before 2026 has no weighted hours, and the
+    Rows from before a breakdown was stored (every row before 2026 has no compute hours, and the
     source, custom-tool and pipeline breakdowns came later) make a query that needs that breakdown
     422 `not_supported`, naming the months.
 
@@ -239,7 +239,7 @@ def sync(
     on JSON pages). Items are in the order of their dimension values, months oldest first.
 
     Nothing is recomputed: a figure the stored rows don't hold exactly is refused, not estimated.
-    Rows from before a breakdown was stored (every row before 2026 has no weighted hours, and the
+    Rows from before a breakdown was stored (every row before 2026 has no compute hours, and the
     source, custom-tool and pipeline breakdowns came later) make a query that needs that breakdown
     422 `not_supported`, naming the months.
 
@@ -314,7 +314,7 @@ async def asyncio_detailed(
     on JSON pages). Items are in the order of their dimension values, months oldest first.
 
     Nothing is recomputed: a figure the stored rows don't hold exactly is refused, not estimated.
-    Rows from before a breakdown was stored (every row before 2026 has no weighted hours, and the
+    Rows from before a breakdown was stored (every row before 2026 has no compute hours, and the
     source, custom-tool and pipeline breakdowns came later) make a query that needs that breakdown
     422 `not_supported`, naming the months.
 
@@ -392,7 +392,7 @@ async def asyncio(
     on JSON pages). Items are in the order of their dimension values, months oldest first.
 
     Nothing is recomputed: a figure the stored rows don't hold exactly is refused, not estimated.
-    Rows from before a breakdown was stored (every row before 2026 has no weighted hours, and the
+    Rows from before a breakdown was stored (every row before 2026 has no compute hours, and the
     source, custom-tool and pipeline breakdowns came later) make a query that needs that breakdown
     422 `not_supported`, naming the months.
 

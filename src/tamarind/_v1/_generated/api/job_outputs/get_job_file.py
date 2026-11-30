@@ -128,8 +128,8 @@ def sync_detailed(
     with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control
     character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client
     accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for
-    a key (decision 74), a batch only when that rule admits every job in it, and one that rule refuses
-    is the same 404.
+    a key, a batch only when that rule admits every job in it, and one that rule refuses is the same
+    404.
 
     Args:
         job_id (str):
@@ -173,8 +173,8 @@ def sync(
     with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control
     character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client
     accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for
-    a key (decision 74), a batch only when that rule admits every job in it, and one that rule refuses
-    is the same 404.
+    a key, a batch only when that rule admits every job in it, and one that rule refuses is the same
+    404.
 
     Args:
         job_id (str):
@@ -213,8 +213,8 @@ async def asyncio_detailed(
     with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control
     character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client
     accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for
-    a key (decision 74), a batch only when that rule admits every job in it, and one that rule refuses
-    is the same 404.
+    a key, a batch only when that rule admits every job in it, and one that rule refuses is the same
+    404.
 
     Args:
         job_id (str):
@@ -256,8 +256,8 @@ async def asyncio(
     with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control
     character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client
     accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for
-    a key (decision 74), a batch only when that rule admits every job in it, and one that rule refuses
-    is the same 404.
+    a key, a batch only when that rule admits every job in it, and one that rule refuses is the same
+    404.
 
     Args:
         job_id (str):

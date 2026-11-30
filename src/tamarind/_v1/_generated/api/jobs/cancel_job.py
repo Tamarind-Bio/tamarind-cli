@@ -154,7 +154,7 @@ def sync_detailed(
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
 
-    Another member's job follows today's API (decision 74): only in an organization that doesn't
+    Another member's job follows today's API: only in an organization that doesn't
     share within itself, for its live admin's own key, or for a key the job is shared with, and
     only while the job's owner is on the organization's roster. A refusal of a job you can read is
     403 `forbidden`, otherwise 404. On another member's job, the answer's `settings` is `{}` and
@@ -209,7 +209,7 @@ def sync(
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
 
-    Another member's job follows today's API (decision 74): only in an organization that doesn't
+    Another member's job follows today's API: only in an organization that doesn't
     share within itself, for its live admin's own key, or for a key the job is shared with, and
     only while the job's owner is on the organization's roster. A refusal of a job you can read is
     403 `forbidden`, otherwise 404. On another member's job, the answer's `settings` is `{}` and
@@ -259,7 +259,7 @@ async def asyncio_detailed(
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
 
-    Another member's job follows today's API (decision 74): only in an organization that doesn't
+    Another member's job follows today's API: only in an organization that doesn't
     share within itself, for its live admin's own key, or for a key the job is shared with, and
     only while the job's owner is on the organization's roster. A refusal of a job you can read is
     403 `forbidden`, otherwise 404. On another member's job, the answer's `settings` is `{}` and
@@ -312,7 +312,7 @@ async def asyncio(
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
 
-    Another member's job follows today's API (decision 74): only in an organization that doesn't
+    Another member's job follows today's API: only in an organization that doesn't
     share within itself, for its live admin's own key, or for a key the job is shared with, and
     only while the job's owner is on the organization's roster. A refusal of a job you can read is
     403 `forbidden`, otherwise 404. On another member's job, the answer's `settings` is `{}` and

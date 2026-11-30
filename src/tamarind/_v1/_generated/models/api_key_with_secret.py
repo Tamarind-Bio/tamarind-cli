@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
 from ..models.api_key_status import ApiKeyStatus
+from ..models.api_key_type import ApiKeyType
 
 if TYPE_CHECKING:
     from ..models.api_key_budget import ApiKeyBudget
@@ -37,7 +38,11 @@ class ApiKeyWithSecret:
         rotated_from_id (None | str): Always null for now. Keys aren't rotated through this API.
         service_account_id (None | str): The owning service account's id. Null for a person's key.
         status (ApiKeyStatus):
-        secret (str): The full key, a UUID. Returned once, then never again.
+        type_ (ApiKeyType): `clientSecret` for an OAuth-only service account's secret (see `ServiceAccount.oauthOnly`).
+            It works only at the token endpoint, as the client secret, with `serviceAccountId` as the client ID, and is
+            refused as a key (401 `client_secret_not_api_key`). `apiKey` for every other key.
+        secret (str): The full key, a UUID. For `type: clientSecret`, it's the client secret. Returned once, then never
+            again.
     """
 
     budget: ApiKeyBudget | None
@@ -53,6 +58,7 @@ class ApiKeyWithSecret:
     rotated_from_id: None | str
     service_account_id: None | str
     status: ApiKeyStatus
+    type_: ApiKeyType
     secret: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -101,6 +107,8 @@ class ApiKeyWithSecret:
 
         status = self.status.value
 
+        type_ = self.type_.value
+
         secret = self.secret
 
         field_dict: dict[str, Any] = {}
@@ -120,6 +128,7 @@ class ApiKeyWithSecret:
                 "rotatedFromId": rotated_from_id,
                 "serviceAccountId": service_account_id,
                 "status": status,
+                "type": type_,
                 "secret": secret,
             }
         )
@@ -217,6 +226,8 @@ class ApiKeyWithSecret:
 
         status = ApiKeyStatus(d.pop("status"))
 
+        type_ = ApiKeyType(d.pop("type"))
+
         secret = d.pop("secret")
 
         api_key_with_secret = cls(
@@ -233,6 +244,7 @@ class ApiKeyWithSecret:
             rotated_from_id=rotated_from_id,
             service_account_id=service_account_id,
             status=status,
+            type_=type_,
             secret=secret,
         )
 

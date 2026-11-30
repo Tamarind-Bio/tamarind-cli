@@ -77,7 +77,7 @@ class Transport:
         # Signed storage URLs must never see the API key.
         # A caller's client carries their network settings (proxy, trust store), so signed
         # uploads go through its transports, but never its headers, cookies or params
-        # (see _put_unlogged).
+        # (see _send_unlogged).
         self._storage = http_client or httpx.Client(timeout=timeout)
 
     def close(self) -> None:
@@ -92,6 +92,7 @@ class Transport:
         body: Any = UNSET,
         extra_headers: Mapping[str, str] | None = None,
         repeat_safe: bool = False,
+        signed_redirect: bool = False,
         **arguments: Any,
     ) -> httpx.Response:
         """Build one request with ``endpoint._get_kwargs`` and send it.
@@ -99,6 +100,12 @@ class Transport:
         ``repeat_safe`` marks a request the contract says can be repeated (it is also
         implied by GET and by an operation that takes an ``Idempotency-Key``). A failure raised after retries
         carries ``idempotency_key``, so a caller can repeat the same intent safely.
+
+        ``signed_redirect`` is for an answer that may be a redirect to a signed storage link
+        (a benchmark's results CSV too big to send inline). The API hands that link only to a
+        caller whose key comes as ``Authorization: Bearer``, which clients drop across a
+        redirect, unlike ``x-api-key``. So this one request sends the key (or token) that way,
+        and the link is then fetched here with no credentials at all.
         """
         build = endpoint._get_kwargs
         hints = _hints(build)
@@ -136,14 +143,18 @@ class Transport:
         # (a header added through extra_headers doesn't count), or one marked repeat-safe.
         repeat_safe = repeat_safe or "idempotency_key" in hints
         try:
-            return self.send(
+            response = self.send(
                 request["method"].upper(),
                 self.base_url + request["url"],
                 params=request.get("params"),
                 headers=headers,
                 json=request.get("json"),
                 repeat_safe=repeat_safe,
+                bearer=signed_redirect,
             )
+            if signed_redirect and response.is_redirect:
+                return self.get_signed(str(response.url.join(response.headers["location"])))
+            return response
         except TamarindError as error:
             # The key on the wire, so an inconclusive submit can be repeated without duplicating it.
             error.idempotency_key = headers.get("idempotency-key")  # type: ignore[attr-defined]
@@ -158,7 +169,11 @@ class Transport:
         headers: Mapping[str, str] | httpx.Headers | None = None,
         json: Any = None,
         repeat_safe: bool = False,
+        bearer: bool = False,
     ) -> httpx.Response:
+        """Send one API request. ``bearer`` sends the key or token as
+        ``Authorization: Bearer`` instead of ``x-api-key``, and returns a redirect that names
+        a ``Location`` as the answer, for the caller to follow without credentials."""
         merged = httpx.Headers(self._headers)
         merged.update(headers or {})
         repeat_safe = repeat_safe or method in _SAFE_METHODS
@@ -172,6 +187,10 @@ class Transport:
             sent = httpx.Headers(merged)
             if token is not None:
                 sent["x-api-key"] = token
+            if bearer:
+                key = sent.pop("x-api-key", None)
+                if key:
+                    sent["Authorization"] = f"Bearer {key}"
             # Never follow a redirect with the key, even on a caller's client that would.
             return self._client.request(
                 method, url, params=params, headers=sent, json=json, follow_redirects=False
@@ -189,7 +208,9 @@ class Transport:
                     response = request(fresh)
             return response
 
-        return self._with_retries(attempt, repeat_safe=repeat_safe, api=True)
+        return self._with_retries(
+            attempt, repeat_safe=repeat_safe, api=True, redirect_answers=bearer
+        )
 
     # -- storage (signed URLs) --------------------------------------------
     def require_secure(self, url: object) -> None:
@@ -200,17 +221,26 @@ class Transport:
         if not (secure or local):
             raise TamarindError("The upload session named a storage URL that isn't HTTPS.")
 
+    def get_signed(self, url: str) -> httpx.Response:
+        """GET a signed storage URL, without the API key or any header of a caller's client."""
+        self.require_secure(url)
+        return self._with_retries(
+            lambda: self._send_unlogged("GET", url, None, {}), repeat_safe=True, api=False
+        )
+
     def put_signed(self, url: str, content: Any, headers: Mapping[str, str]) -> httpx.Response:
         """PUT bytes to a signed storage URL, without the API key."""
         self.require_secure(url)
         return self._with_retries(
-            lambda: self._put_unlogged(url, content(), headers),
+            lambda: self._send_unlogged("PUT", url, content(), headers),
             repeat_safe=True,
             api=False,
         )
 
-    def _put_unlogged(self, url: str, content: Any, headers: Mapping[str, str]) -> httpx.Response:
-        """Send a PUT below ``httpx.Client``, whose INFO log line would carry the signed URL
+    def _send_unlogged(
+        self, method: str, url: str, content: Any, headers: Mapping[str, str]
+    ) -> httpx.Response:
+        """Send a request below ``httpx.Client``, whose INFO log line would carry the signed URL
         (a credential) into the application's logs. The transport is the one the client
         picks for this URL, so ``HTTPS_PROXY``/``NO_PROXY`` routing and a caller's proxy and
         trust settings still apply. The request itself is built fresh, not with
@@ -218,7 +248,7 @@ class Transport:
         query params, sending their credentials to the storage host (and its params would
         replace the URL's signature)."""
         request = httpx.Request(
-            "PUT",
+            method,
             url,
             content=content,
             headers=dict(headers),
@@ -234,7 +264,12 @@ class Transport:
 
     # -- retries ----------------------------------------------------------
     def _with_retries(
-        self, send: Callable[[], httpx.Response], *, repeat_safe: bool, api: bool
+        self,
+        send: Callable[[], httpx.Response],
+        *,
+        repeat_safe: bool,
+        api: bool,
+        redirect_answers: bool = False,
     ) -> httpx.Response:
         attempt = 0
         while True:
@@ -250,7 +285,9 @@ class Transport:
                     attempt += 1
                     continue
                 raise TamarindError(f"Network error: {exc}") from detached(exc)
-            if response.is_success:
+            if response.is_success or (
+                redirect_answers and response.is_redirect and "location" in response.headers
+            ):
                 return response
             error = ProblemError.from_response(response) if api else _storage_error(response)
             delay = _retry_delay(response, error, repeat_safe=repeat_safe, attempt=attempt)

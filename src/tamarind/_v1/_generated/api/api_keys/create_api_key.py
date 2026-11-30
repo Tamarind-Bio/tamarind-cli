@@ -133,7 +133,11 @@ def sync_detailed(
     The response is the ONLY time the secret is returned. The secret is a UUID, as the keys page
     makes them, and only its SHA-256 hash is stored. Keys have no budget or expiry yet: a
     non-null `budget` or `expiresAt` is 422 `not_supported` at that field. An account holds at
-    most 20 live created keys; past that it's 409 `api_key_limit`.
+    most 20 live created keys and client secrets together; past that it's 409 `api_key_limit`.
+
+    For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
+    clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
+    token endpoint. The secret is refused as a key.
 
     Args:
         idempotency_key (str | Unset):
@@ -183,7 +187,11 @@ def sync(
     The response is the ONLY time the secret is returned. The secret is a UUID, as the keys page
     makes them, and only its SHA-256 hash is stored. Keys have no budget or expiry yet: a
     non-null `budget` or `expiresAt` is 422 `not_supported` at that field. An account holds at
-    most 20 live created keys; past that it's 409 `api_key_limit`.
+    most 20 live created keys and client secrets together; past that it's 409 `api_key_limit`.
+
+    For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
+    clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
+    token endpoint. The secret is refused as a key.
 
     Args:
         idempotency_key (str | Unset):
@@ -228,7 +236,11 @@ async def asyncio_detailed(
     The response is the ONLY time the secret is returned. The secret is a UUID, as the keys page
     makes them, and only its SHA-256 hash is stored. Keys have no budget or expiry yet: a
     non-null `budget` or `expiresAt` is 422 `not_supported` at that field. An account holds at
-    most 20 live created keys; past that it's 409 `api_key_limit`.
+    most 20 live created keys and client secrets together; past that it's 409 `api_key_limit`.
+
+    For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
+    clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
+    token endpoint. The secret is refused as a key.
 
     Args:
         idempotency_key (str | Unset):
@@ -276,7 +288,11 @@ async def asyncio(
     The response is the ONLY time the secret is returned. The secret is a UUID, as the keys page
     makes them, and only its SHA-256 hash is stored. Keys have no budget or expiry yet: a
     non-null `budget` or `expiresAt` is 422 `not_supported` at that field. An account holds at
-    most 20 live created keys; past that it's 409 `api_key_limit`.
+    most 20 live created keys and client secrets together; past that it's 409 `api_key_limit`.
+
+    For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
+    clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
+    token endpoint. The secret is refused as a key.
 
     Args:
         idempotency_key (str | Unset):

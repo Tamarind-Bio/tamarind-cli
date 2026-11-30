@@ -38,11 +38,11 @@ class SubmitFileBatchRequest:
             path. The estimate uses a default without it, and it is not checked against the file.
         csv_row_count (float | Unset): CSV rows of an uploaded input, when `settings` hold only its path. The estimate
             uses a default without it, and it is not checked against the file.
-        gpu (str | Unset): Request a specific GPU type for every job. Premium only. Not built yet, so any value is 422
-            at `/gpu`.
+        gpu (str | Unset): Request a specific GPU type for every job. Premium only. Not supported yet, so any value is
+            422 at `/gpu`.
         inputs (list[list[PipelineToolInputType0 | PipelineToolInputType1 | PipelineToolInputType2 |
-            PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not built yet on a
-            batch, so any value is 422 `not_supported` at `/inputs`; put the values in the rows' settings.
+            PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not supported yet
+            on a batch, so any value is 422 `not_supported` at `/inputs`; put the values in the rows' settings.
         low_priority (bool | Unset): Run every job at the low-priority tier, as for `submitJob`. Whether you may ask is
             checked at submit (422 `validation_failed`, with the reason at `/lowPriority`); a row whose job can't run at the
             tier is a row problem, which fails the batch after the 202. Optional. Default: False.

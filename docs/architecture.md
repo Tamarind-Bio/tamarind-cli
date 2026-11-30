@@ -134,7 +134,7 @@ Only the requests v1 has no form for yet go to classic; [v1-mode.md](v1-mode.md)
 them.
 
 **v1-only operations** join the same client (`tamarind/_v1/public.py`): new resources
-(`client.projects`, `client.molecules`, `client.assays`...) and new methods on today's
+(`client.projects`, `client.molecules`, `client.assays`, `client.benchmarks`...) and new methods on today's
 (`client.jobs.get`, `client.tools.facets`...), with v1's arguments and answers. They run
 only when v1 is on for the key.
 

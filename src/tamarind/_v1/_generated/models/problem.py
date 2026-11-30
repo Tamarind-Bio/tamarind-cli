@@ -24,9 +24,10 @@ class Problem:
 
         Attributes:
             code (str): Stable and machine-readable. Switch on this. New codes can be added at any time. Each has a docs
-                page at `https://docs.tamarind.bio/errors/<code>`.
+                page at `https://app.tamarind.bio/api-docs/errors/<code>`.
 
-                Any operation: `authentication_required`, `invalid_api_key`, `agent_trial_expired`,
+                Any operation: `authentication_required`, `invalid_api_key`, `client_secret_not_api_key`,
+                `agent_trial_expired`,
                 `organization_read_disabled`, `organization_access_unavailable`, `account_not_ready`, `forbidden`,
                 `not_found`, `method_not_allowed`, `unsupported_version`, `validation_failed`, `invalid_cursor`,
                 `payload_too_large`, `rate_limited`, `service_unavailable`, `lane_at_capacity`, `internal_error`.
@@ -60,12 +61,17 @@ class Problem:
                 `job_access_unavailable`.
                 Custom tools: their own `custom_tool_*` codes, plus `invalid_custom_tool_config`,
                 `invalid_custom_tool_source`, `tool_access_denied` and `upstream_failed`.
+                Benchmarks: `organization_required`, `benchmark_not_found`, `run_not_found`, `invalid_filter`. A
+                benchmark's definition problems answer with the first problem's own code, each with its page under
+                Benchmarks.
+                Agent builder: `agent_builder_conflict`.
                 A retired operation will answer 410 `endpoint_moved`.
             request_id (str): Quote this to support. Also in the `X-Request-Id` header.
             status (int): The HTTP status code.
             title (str): A short summary of the HTTP status, such as `Resource not found` or `Conflict`. Don't switch on it;
                 switch on `code`.
-            type_ (str): `https://docs.tamarind.bio/errors/<code>`, the docs page for this `code`.
+            type_ (str): `https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. Anyone can open
+                it, signed in or not.
             current_version (int | None | Unset): On a project notes `version_conflict`, the version the record is at now;
                 send it as `version` on the retry. Null when the record couldn't be read again or the conflict isn't about one
                 record.

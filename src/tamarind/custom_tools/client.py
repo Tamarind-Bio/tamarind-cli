@@ -76,6 +76,8 @@ class Tamarind:
         self.projects = v1_only["projects"]
         self.molecules = v1_only["molecules"]
         self.assays = v1_only["assays"]
+        self.benchmarks = v1_only["benchmarks"]
+        self.agent_builder = v1_only["agent_builder"]
 
     @staticmethod
     def paginate(method: Any, *args: Any, **params: Any) -> Iterator[Any]:

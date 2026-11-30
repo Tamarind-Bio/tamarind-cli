@@ -34,6 +34,21 @@ import attrs
 import httpx
 
 from tamarind.errors import JobTimeoutError, TamarindError
+from tamarind._v1._generated.api.agent_builder import (
+    create_agent,
+    create_skill,
+    get_agent,
+    get_agent_builder_catalog,
+    get_skill,
+    get_tamarind_agent,
+    list_agents,
+    list_skills,
+    publish_agent,
+    unpublish_agent,
+    update_agent,
+    update_skill,
+    update_tamarind_agent,
+)
 from tamarind._v1._generated.api.api_keys import (
     create_api_key,
     get_api_key,
@@ -51,6 +66,18 @@ from tamarind._v1._generated.api.assays import (
     list_assays,
     submit_assay,
     validate_assay,
+)
+from tamarind._v1._generated.api.benchmarks import (
+    create_benchmark,
+    delete_benchmark,
+    estimate_benchmark,
+    get_benchmark,
+    get_benchmark_results,
+    list_benchmarks,
+    run_benchmark,
+    stop_benchmark_run,
+    update_benchmark,
+    validate_benchmark,
 )
 from tamarind._v1._generated.api.custom_tools import (
     build_custom_tool,
@@ -113,6 +140,7 @@ from tamarind._v1._generated.api.molecules import (
     search_molecules,
     start_molecule_import,
     update_molecule_metadata,
+    update_molecule_properties,
     update_molecule_schema,
     upload_molecules,
 )
@@ -120,7 +148,6 @@ from tamarind._v1._generated.api.organization import (
     get_organization,
     get_organization_contract,
     list_organization_members,
-    list_sub_organizations,
 )
 from tamarind._v1._generated.api.pipelines import (
     cancel_pipeline_run,
@@ -184,6 +211,7 @@ from tamarind._v1._transport import (
     _members,
     decode,
 )
+from tamarind._v1.errors import ProblemError
 
 TERMINAL_STATUSES = frozenset({"Complete", "Stopped", "Failed"})
 INLINE_UPLOAD_LIMIT = 3 * 1024 * 1024
@@ -199,10 +227,16 @@ class Operation:
         *path: str,
         check: Callable[[httpx.Response, Any], None] | None = None,
         repeat_safe: bool = False,
+        hint: Callable[[ProblemError, Mapping[str, Any]], str | None] | None = None,
+        signed_csv: bool = False,
     ):
         self.endpoint = endpoint
         self.path = path
         self.check = check
+        # A sentence added to a refusal's message when its code alone doesn't say enough.
+        self.hint = hint
+        # `format=csv` may answer with a redirect to a signed link (Transport.call).
+        self.signed_csv = signed_csv
         # The contract makes this operation repeatable: a POST that only reads, or one its
         # description calls safe to repeat, idempotent or polled (the cancels, the two
         # archive builds, usage refresh, key revoke, molecule delete and group removal). It is retried after an
@@ -305,14 +339,27 @@ class BoundOperation:
         overlap = set(path) & set(params)
         if overlap:
             raise TypeError(f"{self.__name__}() got {', '.join(sorted(overlap))} twice")
-        return self._transport.call(
-            self.operation.endpoint,
-            body=body,
-            extra_headers=extra_headers,
-            repeat_safe=self.operation.repeat_safe,
-            **dict(zip(path, args)),
-            **params,
-        )
+        arguments = {**dict(zip(path, args)), **params}
+        csv = self.operation.signed_csv and _value(params.get("format_")) == "csv"
+        try:
+            return self._transport.call(
+                self.operation.endpoint,
+                body=body,
+                extra_headers=extra_headers,
+                repeat_safe=self.operation.repeat_safe,
+                signed_redirect=csv,
+                **arguments,
+            )
+        except ProblemError as error:
+            hint = self.operation.hint(error, arguments) if self.operation.hint else None
+            if hint:
+                error.message = f"{error.message}\n{hint}"
+            raise
+
+
+def _value(value: Any) -> Any:
+    """An enum member's value; anything else as it is."""
+    return getattr(value, "value", value)
 
 
 def _secret_shown(response: httpx.Response, answer: Any) -> None:
@@ -356,7 +403,6 @@ class Organization(_Resource):
     get = Operation(get_organization)
     get_contract = Operation(get_organization_contract)
     list_members = Operation(list_organization_members)
-    list_sub_organizations = Operation(list_sub_organizations)
 
 
 class Usage(_Resource):
@@ -608,6 +654,7 @@ class Molecules(_Resource):
     delete = Operation(delete_molecule, "molecule_id", repeat_safe=True)
     list_groups_for = Operation(list_groups_for_molecule, "molecule_id")
     update_metadata = Operation(update_molecule_metadata, "molecule_id")
+    update_properties = Operation(update_molecule_properties)
 
 
 class CustomTools(_Resource):
@@ -636,6 +683,69 @@ class Assays(_Resource):
     get = Operation(get_assay, "assay_id")
     cancel = Operation(cancel_assay, "assay_id", repeat_safe=True)
     results = Operation(get_assay_results, "assay_id")
+
+
+def _benchmarks_hint(error: ProblemError, arguments: Mapping[str, Any]) -> str | None:
+    """What a benchmarks refusal means when its code alone doesn't say."""
+    if error.status == 404 and error.code == "not_found":
+        # Not `benchmark_not_found`: every benchmarks route answers this for an account
+        # without benchmarks, public boards included.
+        benchmark = arguments.get("benchmark_id")
+        if isinstance(benchmark, str) and benchmark.startswith("public:"):
+            return (
+                "Benchmarks aren't enabled for this account, or there is no public "
+                f"benchmark {benchmark!r}."
+            )
+        return "Benchmarks aren't enabled for this account."
+    if error.code == "redirect_needs_bearer":
+        return (
+            "This CSV is too big to send inline, and the API hands it over as a signed link "
+            "only to a caller that sends its key as `Authorization: Bearer`. results() with "
+            'format_="csv" does; or page the JSON form (Tamarind.paginate).'
+        )
+    return None
+
+
+class Benchmarks(_Resource):
+    """Custom benchmarks: define one, run it, read its results. Public boards are
+    ``public:tb1``, ``public:cfa``, ``public:memb`` and ``public:poisk``."""
+
+    list = Operation(list_benchmarks, hint=_benchmarks_hint)
+    create = Operation(create_benchmark, hint=_benchmarks_hint)
+    # validate and estimate start nothing, and stopping a stopped run answers the same, so
+    # the contract calls all three safe to repeat.
+    validate = Operation(validate_benchmark, repeat_safe=True, hint=_benchmarks_hint)
+    update = Operation(update_benchmark, hint=_benchmarks_hint)
+    get = Operation(get_benchmark, "benchmark_id", hint=_benchmarks_hint)
+    delete = Operation(delete_benchmark, "benchmark_id", hint=_benchmarks_hint)
+    estimate = Operation(estimate_benchmark, "benchmark_id", repeat_safe=True, hint=_benchmarks_hint)
+    run = Operation(run_benchmark, "benchmark_id", hint=_benchmarks_hint)
+    stop_run = Operation(
+        stop_benchmark_run, "benchmark_id", "run_id", repeat_safe=True, hint=_benchmarks_hint
+    )
+    # A CSV too big to send inline is a redirect to a signed link, handed only to a
+    # caller whose key comes as `Authorization: Bearer` (see Transport.call).
+    results = Operation(
+        get_benchmark_results, "benchmark_id", hint=_benchmarks_hint, signed_csv=True
+    )
+
+
+class AgentBuilder(_Resource):
+    """Custom agents and skills, and your Tamarind agent's settings."""
+
+    get_catalog = Operation(get_agent_builder_catalog)
+    list_agents = Operation(list_agents)
+    create_agent = Operation(create_agent)
+    get_agent = Operation(get_agent, "agent_id")
+    update_agent = Operation(update_agent, "agent_id")
+    publish_agent = Operation(publish_agent, "agent_id")
+    unpublish_agent = Operation(unpublish_agent, "agent_id")
+    get_tamarind_agent = Operation(get_tamarind_agent)
+    update_tamarind_agent = Operation(update_tamarind_agent)
+    list_skills = Operation(list_skills)
+    create_skill = Operation(create_skill)
+    get_skill = Operation(get_skill, "skill_id")
+    update_skill = Operation(update_skill, "skill_id")
 
 
 class Tamarind:
@@ -688,6 +798,8 @@ class Tamarind:
         self.molecules = Molecules(self._transport)
         self.custom_tools = CustomTools(self._transport)
         self.assays = Assays(self._transport)
+        self.benchmarks = Benchmarks(self._transport)
+        self.agent_builder = AgentBuilder(self._transport)
 
     @staticmethod
     def paginate(method: Any, *args: Any, **params: Any) -> Iterator[Any]:

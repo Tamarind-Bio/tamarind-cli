@@ -24,7 +24,8 @@ The v1 API is the one in the classic base's environment: `app.tamarind.bio` →
 `--api-base` (a local server) has no v1 and stays classic. `TAMARIND_V1_API_BASE`
 overrides the v1 base for tests; `TAMARIND_API=classic` turns v1 off.
 
-Operations only v1 has (`tamarind projects`, `client.projects`, `client.jobs.get`...)
+Operations only v1 has (`tamarind projects`, `client.projects`, `client.benchmarks`,
+`client.agent_builder`, `client.jobs.get`...)
 run only when v1 is on for the key; otherwise they say "uses the v1 API, which isn't
 enabled for this account yet" (exit 2) and send nothing. So do the SDK's
 `client.jobs.results(name, paths=[...])` and `glob="*.pdb"` (also on `tamarind.rest.get_result`). They pick files out of a job's

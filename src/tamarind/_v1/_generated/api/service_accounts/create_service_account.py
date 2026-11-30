@@ -103,6 +103,9 @@ def sync_detailed(
     own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each
     run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is
     already taken (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`.
+    It's OAuth-only (`oauthOnly`) when it's created while OAuth-only service accounts are on for you,
+    and `createApiKey` then makes client secrets for it, not keys. When that can't be checked, nothing
+    is created, and the answer is 503 `service_unavailable`, retryable.
 
     Args:
         tamarind_version (str | Unset):
@@ -140,6 +143,9 @@ def sync(
     own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each
     run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is
     already taken (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`.
+    It's OAuth-only (`oauthOnly`) when it's created while OAuth-only service accounts are on for you,
+    and `createApiKey` then makes client secrets for it, not keys. When that can't be checked, nothing
+    is created, and the answer is 503 `service_unavailable`, retryable.
 
     Args:
         tamarind_version (str | Unset):
@@ -172,6 +178,9 @@ async def asyncio_detailed(
     own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each
     run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is
     already taken (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`.
+    It's OAuth-only (`oauthOnly`) when it's created while OAuth-only service accounts are on for you,
+    and `createApiKey` then makes client secrets for it, not keys. When that can't be checked, nothing
+    is created, and the answer is 503 `service_unavailable`, retryable.
 
     Args:
         tamarind_version (str | Unset):
@@ -207,6 +216,9 @@ async def asyncio(
     own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each
     run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is
     already taken (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`.
+    It's OAuth-only (`oauthOnly`) when it's created while OAuth-only service accounts are on for you,
+    and `createApiKey` then makes client secrets for it, not keys. When that can't be checked, nothing
+    is created, and the answer is 503 `service_unavailable`, retryable.
 
     Args:
         tamarind_version (str | Unset):
