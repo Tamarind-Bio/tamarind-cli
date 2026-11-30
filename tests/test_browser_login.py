@@ -941,3 +941,18 @@ def test_the_flag_identity_follows_the_stored_sign_in(server, env):
     server.poll_answers = [approved("at_2", refresh="rt_second")]
     assert login_web("--no-browser").exit_code == 0
     assert login.flag_identity != first
+
+
+def test_a_replaced_sign_in_that_could_not_be_ended_is_reported(server, env):
+    sign_in_now(env, server)
+    server.revoke_answer = httpx.ConnectError("refused")
+    server.poll_answers = [approved("at_2", refresh="rt_second")]
+    res = invoke(["--no-json", "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code == 0 and "could not be ended at its server" in res.stderr
+
+
+def test_python_login_with_a_profile_makes_it_current(server, env):
+    config.save_profile("other", api_key="sk_x")
+    server.poll_answers = [approved()]
+    tamarind.login(profile="work", show=lambda text: None)
+    assert config.load_config().profile == "work" and config.load_config().uses_browser_login

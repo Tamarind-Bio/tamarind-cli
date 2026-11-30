@@ -586,6 +586,9 @@ class SignedIn:
     profile: str
     refresh_expires_at: str | None
     token_url: str
+    # False when an earlier sign-in this one replaced could not be ended at its server (it then
+    # ends by itself at its own deadline); None when there was none.
+    earlier_ended: bool | None = None
 
 
 def _web_url(value: object) -> str | None:
@@ -774,9 +777,13 @@ def sign_in(
     _forget_process_copy(directory, profile)
     # The sign-in it replaced (another address, an earlier one) is ended at its server too:
     # its long-lived value is no longer kept anywhere to end it by.
-    if previous is not None:
-        _revoke(previous, 5.0)
-    return SignedIn(profile=profile, refresh_expires_at=entry["refresh_expires_at"], token_url=token_url)
+    earlier = _revoke(previous, 5.0) if previous is not None else None
+    return SignedIn(
+        profile=profile,
+        refresh_expires_at=entry["refresh_expires_at"],
+        token_url=token_url,
+        earlier_ended=earlier,
+    )
 
 
 def _forget_process_copy(directory: Path, profile: str) -> None:
@@ -916,6 +923,6 @@ def login(
         config.profile,
         api_base=config.api_base if api_base else None,
         forget=("api_key", "client_id", "client_secret"),
-        make_current=False,
+        make_current=profile is not None,
     )
     return signed
