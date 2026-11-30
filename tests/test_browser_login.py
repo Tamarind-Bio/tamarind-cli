@@ -956,3 +956,17 @@ def test_python_login_with_a_profile_makes_it_current(server, env):
     server.poll_answers = [approved()]
     tamarind.login(profile="work", show=lambda text: None)
     assert config.load_config().profile == "work" and config.load_config().uses_browser_login
+
+
+def test_a_key_that_replaces_a_sign_in_reports_a_revoke_that_failed(server, env):
+    sign_in_now(env, server)
+    server.revoke_answer = httpx.ConnectError("refused")
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_new", "--no-verify"])
+    assert res.exit_code == 0 and "could not be ended at its server" in res.stderr
+
+
+def test_an_approved_sign_in_that_cannot_be_stored_is_ended_at_the_server(server, env):
+    sign_in_now(env, server)
+    (env / "credentials.json").write_text("{not json")
+    login_web("--no-browser")
+    assert [r["token"] for r in server.revokes] == [REFRESH]

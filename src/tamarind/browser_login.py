@@ -771,9 +771,15 @@ def sign_in(
     )
     entry = _entry_from_answer(token_url, answer, asked_at, None)
     store = LoginStore(directory)
-    with store.lock():
-        previous = store.read(profile)
-        store.put(profile, entry)
+    try:
+        with store.lock():
+            previous = store.read(profile)
+            store.put(profile, entry)
+    except TamarindError:
+        # Approved, but it can't be kept: end it at the server rather than leave it live
+        # with nothing to end it by.
+        _revoke(entry, 5.0)
+        raise
     _forget_process_copy(directory, profile)
     # The sign-in it replaced (another address, an earlier one) is ended at its server too:
     # its long-lived value is no longer kept anywhere to end it by.

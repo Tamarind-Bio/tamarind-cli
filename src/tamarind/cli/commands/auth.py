@@ -102,12 +102,17 @@ def login(
 
     save_profile(cfg.profile, api_key=key, forget=_CLIENT_FIELDS)
     # One profile, one way to sign in: a browser sign-in it held is ended and forgotten.
-    browser_login.forget_login(config_dir(), cfg.profile, timeout=3.0)
+    _note_replaced_login(state, browser_login.forget_login(config_dir(), cfg.profile, timeout=3.0))
     output.emit(
         {"ok": True, "profile": cfg.profile, "verified": not no_verify},
         state.output,
         human=f"Saved API key to profile '{cfg.profile}'.",
     )
+
+
+def _note_replaced_login(state, told: bool | None) -> None:
+    if told is False:
+        output.info("The browser sign-in this replaces could not be ended at its server; it ends by itself.", state.output)
 
 
 def _login_web(state, cfg, *, no_browser: bool) -> None:
@@ -183,7 +188,7 @@ def _login_client(state, cfg, client_id: str, *, verify: bool) -> None:
         if not _check_key(cfg.api_base, None, credentials):
             raise AuthError("Those client credentials were rejected by the API. Not saved.")
     save_profile(cfg.profile, client_id=client_id, client_secret=secret, forget=("api_key",))
-    browser_login.forget_login(config_dir(), cfg.profile, timeout=3.0)
+    _note_replaced_login(state, browser_login.forget_login(config_dir(), cfg.profile, timeout=3.0))
     output.emit(
         {"ok": True, "profile": cfg.profile, "clientId": client_id, "verified": verify},
         state.output,
