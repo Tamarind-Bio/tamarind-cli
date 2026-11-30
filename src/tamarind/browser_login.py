@@ -128,7 +128,7 @@ class LoginStore:
 
     def put(self, profile: str, entry: dict[str, Any] | None) -> None:
         """Set or (None) remove a profile's entry. Hold :meth:`lock`."""
-        data = self._read_all()
+        data = self._read_all(strict=True)
         if entry is None:
             data.pop(profile, None)
         else:
@@ -156,10 +156,19 @@ class LoginStore:
         finally:
             os.close(descriptor)
 
-    def _read_all(self) -> dict[str, Any]:
+    def _read_all(self, *, strict: bool = False) -> dict[str, Any]:
+        """Every profile's entry. A missing file is an empty store. A file that can't be read
+        or parsed reads as empty too, except for a write (``strict``): that stops, so one
+        unreadable moment never erases the other profiles' sign-ins."""
         try:
             data = json.loads(self.path.read_text())
+        except FileNotFoundError:
+            return {}
         except (OSError, ValueError):
+            if strict:
+                raise TamarindError(
+                    f"{self.path} can't be read, so it isn't changed. Fix or remove it, then try again."
+                ) from None
             return {}
         logins = data.get("logins") if isinstance(data, dict) else None
         return dict(logins) if isinstance(logins, dict) else {}
@@ -343,9 +352,9 @@ class StoredLogin:
         """
         deadline = self._deadline(budget)
         with self._held(deadline):
-            entry = self._entry
-            if entry is None or not self._fresh(entry, self._clock()):
-                entry = self._reload()
+            # The file is read every time (it is small): a sign-out or a new sign-in by
+            # another command is seen at once, not an hour later.
+            entry = self._reload()
             now = self._clock()
             if self._fresh(entry, now):
                 return entry["access_token"]
@@ -707,6 +716,9 @@ def poll_for_approval(
                 )
             if status >= 500 or status == 429:
                 failures += 1
+                retry_after = _retry_after(response.headers.get("retry-after"))
+                if retry_after:
+                    interval = min(MAX_INTERVAL, max(interval, retry_after))
                 if failures >= MAX_POLL_FAILURES:
                     raise APIError(
                         "Browser sign-in is unavailable right now. Try again shortly.",
@@ -895,5 +907,10 @@ def login(
         client_name=computer_name(),
         timeout=timeout,
     )
-    save_profile(config.profile, forget=("api_key", "client_id", "client_secret"), make_current=False)
+    save_profile(
+        config.profile,
+        api_base=config.api_base if api_base else None,
+        forget=("api_key", "client_id", "client_secret"),
+        make_current=False,
+    )
     return signed

@@ -873,3 +873,35 @@ def test_a_verification_link_must_be_https(server, env):
     res = login_web("--no-browser")
     assert res.exit_code == ExitCode.ERROR and "without a link and a code" in res.error
     assert server.polls == []
+
+
+def test_a_corrupt_store_is_never_overwritten(server, env):
+    sign_in_now(env, server)
+    (env / "credentials.json").write_text("{not json")
+    res = login_web("--no-browser")
+    assert res.exit_code == ExitCode.ERROR and "can't be read" in res.error
+    assert (env / "credentials.json").read_text() == "{not json"
+
+
+def test_a_running_client_notices_a_sign_out_by_another_command(server, env):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
+    assert login.token() == "at_1"
+    assert invoke(["--json", "auth", "logout"]).exit_code == 0
+    with pytest.raises(AuthError, match="not signed in"):
+        login.token()
+
+
+def test_python_login_saves_the_api_base_it_was_given(server, env, monkeypatch):
+    server.router.post(STAGING_API + "oauth/device_authorization").mock(return_value=httpx.Response(200, json=START_BODY))
+    server.router.post(STAGING_API + "oauth/token").mock(return_value=approved())
+    tamarind.login(api_base=STAGING_API, show=lambda text: None)
+    monkeypatch.delenv("TAMARIND_API_BASE")
+    assert config.load_config().api_base == STAGING_API
+    assert config.load_config().client_credentials().token_url == STAGING_API + "oauth/token"
+
+
+def test_a_bare_429_poll_waits_for_its_retry_after(server, env, sleeps):
+    server.poll_answers = [httpx.Response(429, headers={"retry-after": "20"}), approved()]
+    assert login_web("--no-browser").exit_code == 0
+    assert sleeps == [5, 20]
