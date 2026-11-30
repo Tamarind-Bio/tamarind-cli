@@ -132,7 +132,8 @@ def _login_web(state, cfg, *, no_browser: bool) -> None:
         client_name=browser_login.computer_name(),
     )
     # One profile, one way to sign in: the key or client credentials it held are gone.
-    save_profile(cfg.profile, forget=("api_key", *_CLIENT_FIELDS))
+    # The address it was made at is kept with the profile, so later commands go there.
+    save_profile(cfg.profile, api_base=cfg.api_base, forget=("api_key", *_CLIENT_FIELDS))
     until = _until(signed.refresh_expires_at)
     output.emit(
         {

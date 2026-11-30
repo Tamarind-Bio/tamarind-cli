@@ -416,7 +416,7 @@ def test_the_stored_sign_in_is_private(server, env):
 def test_a_sign_in_replaces_a_stored_key_and_client_credentials_and_the_reverse(server, env):
     config.save_profile("default", api_key="sk_profile", client_id="svc_1", client_secret="cs_1")
     sign_in_now(env, server)
-    assert json.loads((env / "config.json").read_text())["profiles"]["default"] == {}
+    assert json.loads((env / "config.json").read_text())["profiles"]["default"] == {"api_base": API}
     assert config.load_config().uses_browser_login
     # A key replaces the sign-in, and the server is told the sign-in is over.
     res = invoke(["--json", "auth", "login", "--api-key", "sk_new", "--no-verify"])
@@ -905,3 +905,29 @@ def test_a_bare_429_poll_waits_for_its_retry_after(server, env, sleeps):
     server.poll_answers = [httpx.Response(429, headers={"retry-after": "20"}), approved()]
     assert login_web("--no-browser").exit_code == 0
     assert sleeps == [5, 20]
+
+
+def test_the_cli_saves_the_address_the_sign_in_was_made_at(server, env, monkeypatch):
+    server.router.post(STAGING_API + "oauth/device_authorization").mock(return_value=httpx.Response(200, json=START_BODY))
+    server.router.post(STAGING_API + "oauth/token").mock(return_value=approved())
+    monkeypatch.delenv("TAMARIND_API_BASE")
+    res = invoke(["--json", "--api-base", STAGING_API, "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code == 0, res.output
+    assert config.load_config().api_base == STAGING_API and config.load_config().client_credentials() is not None
+
+
+def test_a_non_finite_code_lifetime_is_not_believed(server, env):
+    body = '{"device_code":"d","user_code":"U","verification_uri":"https://c.example.test/d","expires_in":NaN,"interval":Infinity}'
+    server.start_answer = httpx.Response(200, text=body)
+    code = browser_login.start_device_login(TOKEN_URL)
+    assert code.expires_in == browser_login.DEFAULT_CODE_LIFETIME and code.interval == browser_login.DEFAULT_INTERVAL
+
+
+def test_a_failed_renewal_after_a_401_does_not_stop_the_next_try(server, env):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL, sleep=lambda s: None)
+    server.refresh_answer = lambda request: httpx.Response(503, json={"error": "temporarily_unavailable"})
+    with pytest.raises(TamarindError):
+        login.renew("at_1")
+    server.refresh_answer = None
+    assert login.renew("at_1") == "at_2"

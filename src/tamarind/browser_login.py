@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import socket
 import sys
@@ -251,7 +252,7 @@ def _read_answer(response: httpx.Response) -> dict[str, Any]:
     if not isinstance(body, dict) or not isinstance(body.get("access_token"), str) or not body["access_token"]:
         raise TamarindError("The token endpoint answered without an access token.")
     lifetime = body.get("expires_in")
-    if isinstance(lifetime, bool) or not isinstance(lifetime, (int, float)) or lifetime <= 0:
+    if isinstance(lifetime, bool) or not isinstance(lifetime, (int, float)) or not math.isfinite(lifetime) or lifetime <= 0:
         lifetime = _ASSUMED_LIFETIME
     refresh = body.get("refresh_token")
     until = body.get("refresh_expires_at")
@@ -390,8 +391,11 @@ class StoredLogin:
             now = self._clock()
             if self._renewed_for_401_at is not None and now - self._renewed_for_401_at < RENEW_BEFORE:
                 return None
+            fresh = self._renew(deadline, patient=True, rejected=rejected)
+            # Counted only once a renewal happened: a refresh that failed is tried again by
+            # the next request.
             self._renewed_for_401_at = now
-            return self._renew(deadline, patient=True, rejected=rejected)["access_token"]
+            return fresh["access_token"]
 
     # -- the file and the server -------------------------------------------------------
     @staticmethod
@@ -645,7 +649,7 @@ def start_device_login(token_url: str, *, client_name: str | None = None, timeou
 
 
 def _positive(value: object, default: float) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
         return default
     return float(value)
 
