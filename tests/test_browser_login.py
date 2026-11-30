@@ -931,3 +931,13 @@ def test_a_failed_renewal_after_a_401_does_not_stop_the_next_try(server, env):
         login.renew("at_1")
     server.refresh_answer = None
     assert login.renew("at_1") == "at_2"
+
+
+def test_the_flag_identity_follows_the_stored_sign_in(server, env):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
+    login.token()
+    first = login.flag_identity
+    server.poll_answers = [approved("at_2", refresh="rt_second")]
+    assert login_web("--no-browser").exit_code == 0
+    assert login.flag_identity != first

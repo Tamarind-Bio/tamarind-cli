@@ -325,7 +325,7 @@ class StoredLogin:
     def flag_identity(self) -> str:
         """What the v1 flag cache keys this sign-in's answer on: a hash of the long-lived
         value, which stays the same while the one-hour tokens change."""
-        entry = self._entry or self._store.read(self.profile) or {}
+        entry = self._store.read(self.profile) or {}
         refresh = entry.get("refresh_token")
         digest = hashlib.sha256(refresh.encode()).hexdigest()[:24] if isinstance(refresh, str) else "none"
         return f"oauth-login\n{digest}"
