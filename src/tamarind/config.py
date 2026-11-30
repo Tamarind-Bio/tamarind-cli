@@ -37,7 +37,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tamarind.browser_login import LoginStore, StoredLogin, _other_host_message, shared_login
+from tamarind.browser_login import LoginStore, _other_host_message, shared_login
 from tamarind.custom_tools._contract import OPENAPI_SERVER_URL
 from tamarind.errors import AuthError, UsageError
 from tamarind.oauth import TokenSource, shared, token_url_for
