@@ -49,6 +49,7 @@ BENCHMARK_CALLS = [
     ("run", ("b1",), {"body": {"retry": True}}, "POST", "/benchmarks/b1/run"),
     ("stop_run", ("b1", "r1"), {}, "POST", "/benchmarks/b1/runs/r1/stop"),
     ("results", ("b1",), {}, "GET", "/benchmarks/b1/results"),
+    ("leaderboards", (), {}, "GET", "/benchmarks/leaderboards"),
 ]
 AGENT_BUILDER_CALLS = [
     ("get_catalog", (), {}, "GET", "/agent-builder/catalog"),
@@ -110,6 +111,17 @@ def test_results_filters_go_on_the_query(client):
     assert params.get_list("models") == ["boltz", "chai"]
     assert params.get_list("metrics") == ["iptm"]
     assert params["limit"] == "1000" and params["target"] == "t1"
+
+
+@respx.mock
+def test_leaderboards_filters_go_on_the_query(client):
+    route = respx.get(f"{BASE}/benchmarks/leaderboards").mock(
+        return_value=httpx.Response(200, json={"items": [], "withheld": 0})
+    )
+    assert client.benchmarks.leaderboards(scope="public", task="design", tool="boltz", limit=5) == {
+        "items": [], "withheld": 0}
+    params = route.calls[0].request.url.params
+    assert (params["scope"], params["task"], params["tool"], params["limit"]) == ("public", "design", "boltz", "5")
 
 
 @respx.mock
@@ -260,6 +272,14 @@ def test_not_found_on_a_benchmarks_route_says_benchmarks_arent_enabled(client):
 
 
 @respx.mock
+def test_not_found_on_leaderboards_says_benchmarks_arent_enabled(client):
+    respx.get(f"{BASE}/benchmarks/leaderboards").mock(return_value=httpx.Response(404, json=problem(404, "not_found")))
+    with pytest.raises(ProblemError) as caught:
+        client.benchmarks.leaderboards()
+    assert "Benchmarks aren't enabled for this account." in str(caught.value)
+
+
+@respx.mock
 def test_not_found_on_a_public_board_also_names_the_board(client):
     respx.get(f"{BASE}/benchmarks/public:nope").mock(return_value=httpx.Response(404, json=problem(404, "not_found")))
     with pytest.raises(ProblemError, match="no public benchmark 'public:nope'"):
@@ -402,6 +422,19 @@ def test_cli_list_all_pages(v1):
     res = runner.invoke(app, ["--json", "benchmarks", "list", "--scope", "public", "--all"])
     assert res.exit_code == 0, res.output
     assert [item["id"] for item in json.loads(res.stdout)["items"]] == ["b1", "b2"]
+
+
+def test_cli_leaderboards_sends_only_the_filters_given(v1):
+    v1.answers["benchmarks.leaderboards"] = {"items": [{"benchmarkId": "public:poisk"}], "withheld": 0}
+    res = runner.invoke(app, ["--json", "benchmarks", "leaderboards", "--scope", "public", "--tool", "boltz",
+                              "--limit", "5"])
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.stdout) == {"items": [{"benchmarkId": "public:poisk"}], "withheld": 0}
+    assert v1.calls[-1] == ("benchmarks.leaderboards", (), {"scope": "public", "tool": "boltz", "limit": 5})
+    assert runner.invoke(app, ["--json", "benchmarks", "leaderboards"]).exit_code == 0
+    assert v1.calls[-1] == ("benchmarks.leaderboards", (), {})
+    # Not paged: no cursor to follow.
+    assert runner.invoke(app, ["--json", "benchmarks", "leaderboards", "--all"]).exit_code == ExitCode.USAGE
 
 
 def test_cli_create_takes_a_definition_file_and_an_idempotency_key(v1, tmp_path):

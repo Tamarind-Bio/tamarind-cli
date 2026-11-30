@@ -136,7 +136,7 @@ the key, `paths=[...]` or `glob="*.pdb"` gets a zip of just those files.
 
 With v1 on for the key, `client.benchmarks` defines, runs and reads custom benchmarks
 (`list`, `get`, `validate`, `create`, `update`, `estimate`, `run`, `stop_run`, `results`,
-`delete`). Tamarind's public boards are `public:tb1`, `public:cfa`, `public:memb` and
+`delete`, and `leaderboards` for every board's latest leaderboard in one call). Tamarind's public boards are `public:tb1`, `public:cfa`, `public:memb` and
 `public:poisk`:
 
 ```python

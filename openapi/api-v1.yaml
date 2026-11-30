@@ -4,7 +4,7 @@ info:
   version: 1.0.0-draft.10
   summary: Run computational biology tools, and manage their inputs, outputs and access.
   description: |
-    DRAFT. Each operation's `x-build` says where it stands. All 139 operations are merged. main
+    DRAFT. Each operation's `x-build` says where it stands. All 140 operations are merged. main
     deploys to staging (`https://api-staging.tamarind.bio`), where v1 is behind the `api-v1` flag.
     Where a merged operation doesn't yet do everything this contract describes, its `x-build` names
     what's missing. The keyless catalog reads are built behind a launch switch. See DESIGN.md for the
@@ -11179,6 +11179,98 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Error'
+  /benchmarks/leaderboards:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: listBenchmarkLeaderboards
+      x-build: merged (website#8129)
+      tags:
+      - Benchmarks
+      summary: List Benchmark Leaderboards
+      description: 'Every benchmark''s leaderboard as of its latest saved results, newest first, in one call: each
+        model''s value, `n` and rank per metric, each metric''s best models (`best`, several on a tie) and the board''s
+        primary metric. Not paged: there is no cursor, and `limit` (1-500, default 100) caps the list. `scope` as
+        for `listBenchmarks`: `mine` (default), `org` (the organization''s, when it shares teammates'' work) or `public`
+        (Tamarind''s published benchmarks, readable by every account); `task` and `tool` (benchmarks with a model
+        of that tool) narrow it. A benchmark appears once its results have been saved since leaderboards were kept.
+        One whose group you can''t read now, or whose saved results were built under another score-sharing setting,
+        is left out and counted in `withheld`. Starts no jobs, but a read may request a snapshot refresh: a benchmark
+        left out for its score-sharing setting is queued to have its results saved again, in the background, so it
+        comes back. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - GET /benchmarks/leaderboards
+      x-clients:
+        sdk: benchmarks.leaderboards
+        cli: benchmarks leaderboards
+        mcp: getBenchmarkLeaderboards
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(mine|org|public)$
+          default: mine
+      - name: task
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(structure_prediction|property_prediction|design|custom)$
+          - type: 'null'
+      - name: tool
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkLeaderboardList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
   /benchmarks/{benchmarkId}:
     parameters:
     - $ref: '#/components/parameters/TamarindVersion'
@@ -14536,6 +14628,153 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+    BenchmarkLeaderboardList:
+      type: object
+      required:
+      - items
+      - withheld
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchmarkLeaderboardEntry'
+        withheld:
+          type: integer
+          minimum: 0
+          description: 'How many benchmarks were left out: their group isn''t readable to you now, or their saved results
+            were built under another score-sharing setting (queued to be saved again).'
+    BenchmarkLeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required:
+      - benchmarkId
+      - name
+      - task
+      - snapshotId
+      - savedAt
+      - revision
+      - current
+      - complete
+      - leaderboard
+      properties:
+        benchmarkId:
+          type: string
+        name:
+          type: string
+        task:
+          type: string
+          enum:
+          - structure_prediction
+          - property_prediction
+          - design
+          - custom
+        snapshotId:
+          type: string
+          description: The saved results this leaderboard is from.
+        savedAt:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          description: The benchmark revision the results were saved for.
+        current:
+          type: boolean
+          description: Whether the benchmark hasn't been edited since its results were saved.
+        complete:
+          type: boolean
+          description: Whether no cell was still pending or running when the results were saved.
+        leaderboard:
+          $ref: '#/components/schemas/BenchmarkLeaderboard'
+    BenchmarkLeaderboard:
+      type: object
+      required:
+      - schema
+      - primary
+      - models
+      - metrics
+      properties:
+        schema:
+          type: string
+          description: The summary format, `leaderboard/v1`.
+        primary:
+          anyOf:
+          - type: string
+            description: The board's primary metric's `key`.
+          - type: 'null'
+        models:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            - tool
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              tool:
+                anyOf:
+                - type: string
+                - type: 'null'
+        metrics:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            - better
+            - ranked
+            - best
+            - values
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              better:
+                anyOf:
+                - type: string
+                  enum:
+                  - max
+                  - min
+                - type: 'null'
+              ranked:
+                anyOf:
+                - type: boolean
+                - type: 'null'
+              best:
+                type: array
+                items:
+                  type: string
+                description: 'The models ranked first: several on a tie.'
+              values:
+                type: object
+                description: Each model's result, by model `key`.
+                additionalProperties:
+                  type: object
+                  required:
+                  - value
+                  - n
+                  - rank
+                  properties:
+                    value:
+                      type: number
+                    n:
+                      anyOf:
+                      - type: integer
+                      - type: 'null'
+                    rank:
+                      anyOf:
+                      - type: integer
+                      - type: 'null'
     BenchmarkLaunch:
       type: object
       description: What a create, update or run launched.
@@ -21008,8 +21247,8 @@ components:
         type:
           type: string
           format: uri
-          description: '`https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. Anyone can open it, signed
-            in or not.'
+          description: '`https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. It opens for a caller
+            the v1 API is on for, signed in to the app.'
         title:
           type: string
           description: A short summary of the HTTP status, such as `Resource not found` or `Conflict`. Don't switch on

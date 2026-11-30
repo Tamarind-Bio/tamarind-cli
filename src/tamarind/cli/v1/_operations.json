@@ -4698,6 +4698,59 @@
   },
   {
    "body": null,
+   "cli": "benchmarks leaderboards",
+   "confirmFirst": false,
+   "description": "Every benchmark's leaderboard as of its latest saved results, newest first, in one call: each model's value, `n` and rank per metric, each metric's best models (`best`, several on a tie) and the board's primary metric. Not paged: there is no cursor, and `limit` (1-500, default 100) caps the list. `scope` as for `listBenchmarks`: `mine` (default), `org` (the organization's, when it shares teammates' work) or `public` (Tamarind's published benchmarks, readable by every account); `task` and `tool` (benchmarks with a model of that tool) narrow it. A benchmark appears once its results have been sa…",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listBenchmarkLeaderboards",
+   "paged": false,
+   "path": "/benchmarks/leaderboards",
+   "pathParams": [],
+   "query": [
+    {
+     "default": "mine",
+     "description": "",
+     "name": "scope",
+     "option": "scope",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "task",
+     "option": "task",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "tool",
+     "option": "tool",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": 100,
+     "description": "",
+     "name": "limit",
+     "option": "limit",
+     "required": false,
+     "type": "integer"
+    }
+   ],
+   "sdk": "benchmarks.leaderboards",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List Benchmark Leaderboards",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
    "cli": "benchmarks get",
    "confirmFirst": false,
    "description": "A benchmark you own or can read in your organization: its definition, status and spend, with `canEdit` and `canPublish`. A hosted board answers by its `public:*` id (`source: hosted`), with its own descriptor. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",

@@ -70,8 +70,8 @@ class Problem:
             status (int): The HTTP status code.
             title (str): A short summary of the HTTP status, such as `Resource not found` or `Conflict`. Don't switch on it;
                 switch on `code`.
-            type_ (str): `https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. Anyone can open
-                it, signed in or not.
+            type_ (str): `https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. It opens for a
+                caller the v1 API is on for, signed in to the app.
             current_version (int | None | Unset): On a project notes `version_conflict`, the version the record is at now;
                 send it as `version` on the retry. Null when the record couldn't be read again or the conflict isn't about one
                 record.

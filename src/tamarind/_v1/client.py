@@ -73,6 +73,7 @@ from tamarind._v1._generated.api.benchmarks import (
     estimate_benchmark,
     get_benchmark,
     get_benchmark_results,
+    list_benchmark_leaderboards,
     list_benchmarks,
     run_benchmark,
     stop_benchmark_run,
@@ -711,6 +712,8 @@ class Benchmarks(_Resource):
     ``public:tb1``, ``public:cfa``, ``public:memb`` and ``public:poisk``."""
 
     list = Operation(list_benchmarks, hint=_benchmarks_hint)
+    # Every board's latest leaderboard in one call, capped by `limit` and not paged.
+    leaderboards = Operation(list_benchmark_leaderboards, hint=_benchmarks_hint)
     create = Operation(create_benchmark, hint=_benchmarks_hint)
     # validate and estimate start nothing, and stopping a stopped run answers the same, so
     # the contract calls all three safe to repeat.
