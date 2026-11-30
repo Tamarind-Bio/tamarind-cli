@@ -576,7 +576,13 @@ class SignedIn:
 
 
 def _web_url(value: object) -> str | None:
-    if isinstance(value, str) and urlparse(value).scheme in ("https", "http") and urlparse(value).netloc:
+    """A link to show a person: HTTPS, or HTTP only to this machine."""
+    if not isinstance(value, str):
+        return None
+    parsed = urlparse(value)
+    if not parsed.netloc or not parsed.hostname:
+        return None
+    if parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in _LOOPBACK):
         return value
     return None
 
@@ -798,12 +804,14 @@ def forget_login(directory: Path, profile: str, *, timeout: float = 5.0) -> bool
     entry = store.read(profile)
     if entry is None:
         return None
-    told = _revoke(entry, timeout)
+    # Forgotten first, under the lock, then the server is told: a renewal can no longer
+    # rewrite the entry, and a sign-in another command stores meanwhile is not touched.
     with store.lock():
-        # Only what was just revoked: a sign-in another command stored meanwhile stays.
-        current = store.read(profile)
-        if current is None or current.get("refresh_token") == entry.get("refresh_token"):
-            store.put(profile, None)
+        entry = store.read(profile)
+        if entry is None:
+            return None
+        store.put(profile, None)
+    told = _revoke(entry, timeout)
     _forget_process_copy(directory, profile)
     return told
 

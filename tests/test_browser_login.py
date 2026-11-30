@@ -844,11 +844,12 @@ def test_signing_in_again_ends_the_earlier_sign_in_at_its_server(server, env):
 
 def test_logout_keeps_a_sign_in_another_command_stored_while_it_waited(server, env):
     sign_in_now(env, server)
+    newer = {**stored(env), "refresh_token": "rt_newer"}
 
     def revoke_while_another_login_lands(request):
         store = browser_login.LoginStore(env)
         with store.lock():
-            store.put("default", {**stored(env), "refresh_token": "rt_newer"})
+            store.put("default", newer)
         return httpx.Response(200, json={})
 
     server.router.post(REVOKE_URL).mock(side_effect=revoke_while_another_login_lands)
@@ -863,3 +864,12 @@ def test_polling_never_leaves_its_bounds(server, env, sleeps):
     ]
     assert login_web("--no-browser").exit_code == 0
     assert max(sleeps) <= browser_login.MAX_INTERVAL
+
+
+def test_a_verification_link_must_be_https(server, env):
+    server.start_answer = httpx.Response(
+        200, json={**START_BODY, "verification_uri": "http://clerk.example.test/device", "verification_uri_complete": "http://clerk.example.test/d?c=1"}
+    )
+    res = login_web("--no-browser")
+    assert res.exit_code == ExitCode.ERROR and "without a link and a code" in res.error
+    assert server.polls == []
