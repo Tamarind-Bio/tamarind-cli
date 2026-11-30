@@ -795,7 +795,7 @@ def test_no_code_or_token_reaches_a_log_a_repr_or_an_error(server, env, caplog, 
     invoke(["--json", "auth", "status"])
     invoke(["--json", "auth", "logout"])
     assert_no_secrets(caplog.text, res.stdout, ended.output, extra=("at_1", "at_2"))
-    assert server.revokes == []  # it had ended: nothing to tell, so nothing sent
+    assert len(server.revokes) == 1  # only the earlier sign-in that the second replaced; the ended one sent nothing
 
 
 # -- the SDK ---------------------------------------------------------------------------------
@@ -832,3 +832,34 @@ def test_login_in_python_can_hand_the_text_to_the_caller_and_raises_on_a_refusal
 def test_the_client_never_prompts_when_nothing_is_signed_in(server, env):
     with pytest.raises(AuthError, match="--web"):
         HTTPClient(API, None).request("GET", "jobs")
+
+
+def test_signing_in_again_ends_the_earlier_sign_in_at_its_server(server, env):
+    sign_in_now(env, server)
+    server.poll_answers = [approved("at_2", refresh="rt_second")]
+    assert login_web("--no-browser").exit_code == 0
+    assert [r["token"] for r in server.revokes] == [REFRESH]
+    assert stored(env)["refresh_token"] == "rt_second"
+
+
+def test_logout_keeps_a_sign_in_another_command_stored_while_it_waited(server, env):
+    sign_in_now(env, server)
+
+    def revoke_while_another_login_lands(request):
+        store = browser_login.LoginStore(env)
+        with store.lock():
+            store.put("default", {**stored(env), "refresh_token": "rt_newer"})
+        return httpx.Response(200, json={})
+
+    server.router.post(REVOKE_URL).mock(side_effect=revoke_while_another_login_lands)
+    assert invoke(["--json", "auth", "logout"]).exit_code == 0
+    assert stored(env)["refresh_token"] == "rt_newer"
+
+
+def test_polling_never_leaves_its_bounds(server, env, sleeps):
+    server.poll_answers = [
+        refused("slow_down", "x", 429, **{"retry-after": "500"}),
+        approved(),
+    ]
+    assert login_web("--no-browser").exit_code == 0
+    assert max(sleeps) <= browser_login.MAX_INTERVAL

@@ -688,7 +688,7 @@ def poll_for_approval(
             if error == "slow_down":
                 failures = 0
                 retry_after = _retry_after(response.headers.get("retry-after")) or 0.0
-                interval = min(MAX_INTERVAL * 2, max(interval + SLOW_DOWN_STEP, retry_after))
+                interval = min(MAX_INTERVAL, max(interval + SLOW_DOWN_STEP, retry_after))
                 continue
             if error == "expired_token":
                 raise expired
@@ -746,8 +746,13 @@ def sign_in(
     entry = _entry_from_answer(token_url, answer, asked_at, None)
     store = LoginStore(directory)
     with store.lock():
+        previous = store.read(profile)
         store.put(profile, entry)
     _forget_process_copy(directory, profile)
+    # The sign-in it replaced (another address, an earlier one) is ended at its server too:
+    # its long-lived value is no longer kept anywhere to end it by.
+    if previous is not None:
+        _revoke(previous, 5.0)
     return SignedIn(profile=profile, refresh_expires_at=entry["refresh_expires_at"], token_url=token_url)
 
 
@@ -764,6 +769,24 @@ def computer_name() -> str | None:
         return None
 
 
+def _revoke(entry: dict[str, Any], timeout: float) -> bool | None:
+    """Tell the server a stored sign-in is over (RFC 7009). True if it answered 200, False if
+    it could not be told, None if there was nothing to tell (no long-lived value kept)."""
+    refresh, url = entry.get("refresh_token"), entry.get("token_url")
+    if not (isinstance(refresh, str) and refresh and isinstance(url, str) and url):
+        return None
+    try:
+        _require_https(url)
+        response = _post_form(
+            sibling_url(url, "revoke"),
+            {"token": refresh, "token_type_hint": "refresh_token", "client_id": CLIENT_ID},
+            timeout,
+        )
+        return response.status_code == 200
+    except TamarindError:
+        return False
+
+
 def forget_login(directory: Path, profile: str, *, timeout: float = 5.0) -> bool | None:
     """Sign the profile out: tell the server (RFC 7009), then forget the stored values.
 
@@ -775,20 +798,12 @@ def forget_login(directory: Path, profile: str, *, timeout: float = 5.0) -> bool
     entry = store.read(profile)
     if entry is None:
         return None
-    told: bool | None = None
-    refresh, url = entry.get("refresh_token"), entry.get("token_url")
-    if isinstance(refresh, str) and refresh and isinstance(url, str) and url:
-        told = False
-        try:
-            _require_https(url)
-            response = _post_form(
-                sibling_url(url, "revoke"), {"token": refresh, "token_type_hint": "refresh_token", "client_id": CLIENT_ID}, timeout
-            )
-            told = response.status_code == 200
-        except TamarindError:
-            pass
+    told = _revoke(entry, timeout)
     with store.lock():
-        store.put(profile, None)
+        # Only what was just revoked: a sign-in another command stored meanwhile stays.
+        current = store.read(profile)
+        if current is None or current.get("refresh_token") == entry.get("refresh_token"):
+            store.put(profile, None)
     _forget_process_copy(directory, profile)
     return told
 
