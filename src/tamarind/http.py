@@ -44,7 +44,8 @@ DEFAULT_TIMEOUT = 120.0
 USER_AGENT = "tamarind-cli"
 _NO_KEY = (
     "No API key configured. Set TAMARIND_API_KEY (or, for a service account, TAMARIND_CLIENT_ID "
-    "and TAMARIND_CLIENT_SECRET), pass --api-key, or run `tamarind auth login`."
+    "and TAMARIND_CLIENT_SECRET), pass --api-key, or run `tamarind auth login` "
+    "(`tamarind auth login --web` to sign in through your browser)."
 )
 _DERIVED: Any = object()
 # Paths the v1 API serves exactly as here (the custom-tools router wraps this one's).

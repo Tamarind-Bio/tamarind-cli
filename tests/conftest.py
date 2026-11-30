@@ -6,7 +6,7 @@ from typing import Any, Callable
 
 import pytest
 
-from tamarind import oauth
+from tamarind import browser_login, oauth
 from tamarind._v1 import switch
 from tamarind.http import HTTPClient
 
@@ -19,6 +19,7 @@ def _v1_switch_off(monkeypatch):
     monkeypatch.setattr(switch, "probe", lambda *args, **kwargs: False)
     monkeypatch.setattr(switch, "_PROCESS_CACHE", switch.MemoryFlagCache())
     monkeypatch.setattr(oauth, "_SHARED", {})
+    monkeypatch.setattr(browser_login, "_SHARED", {})
     monkeypatch.delenv("TAMARIND_CLIENT_ID", raising=False)
     monkeypatch.delenv("TAMARIND_CLIENT_SECRET", raising=False)
     yield

@@ -80,6 +80,33 @@ client = Tamarind(client_id="...", client_secret="...")
   flag over an environment variable, an environment variable over the profile). At the same
   level the API key wins.
 
+### Sign in through the browser (single sign-on)
+
+Where your organization's admin has turned CLI sign-in on:
+
+```bash
+tamarind auth login --web              # prints a link and a code; approve them in the browser
+```
+
+```python
+import tamarind
+tamarind.login()                       # the same, for a notebook: prints the link and code, waits
+```
+
+- Approve only if you started the sign-in yourself. `--no-browser` never opens a browser (it
+  also stays shut over SSH and when output is piped). With `--json`, the link and code are one
+  JSON line on stderr.
+- The CLI and `Tamarind()` then use a one-hour token that renews itself. The token and the
+  value that renews it are kept in `~/.tamarind/credentials.json` (readable by you only), and
+  one token is reused by every command until a minute before it runs out.
+- You sign in again when your organization's period ends, or when an admin switches CLI
+  sign-in off or you leave the organization: the next command says "Your Tamarind sign-in has
+  ended". `tamarind auth status` shows when. `tamarind auth logout` ends the sign-in at the
+  server too.
+- A profile has one way to sign in: this replaces a stored key or client credentials, and
+  `auth login` with a key replaces this. A key or client credentials in the environment or on
+  the command line still win.
+
 ## Quickstart
 
 ```bash
