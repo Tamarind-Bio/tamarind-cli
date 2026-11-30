@@ -1,7 +1,8 @@
 """Signing in through the browser: ``tamarind auth login --web`` and :func:`tamarind.login`.
 
-A person starts the sign-in, gets a link and a code, and approves it in the browser with
-their organization's single sign-on (the OAuth 2.0 device authorization grant, RFC 8628).
+A person starts the sign-in, gets a link and a code, and approves it in the browser, signed in
+as they normally sign in to Tamarind (their password, Google, or their company's single
+sign-on where the organization uses it): the OAuth 2.0 device authorization grant, RFC 8628.
 The server answers with a one-hour access token and a long-lived value that renews it, the
 ``refresh_token`` (RFC 6749 section 6), and says when the person must sign in again
 (``refresh_expires_at``, set by their organization's admin).
