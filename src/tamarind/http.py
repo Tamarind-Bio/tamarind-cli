@@ -38,7 +38,7 @@ from .errors import (
 )
 
 if TYPE_CHECKING:
-    from .oauth import ClientCredentials
+    from .oauth import TokenSource
 
 DEFAULT_TIMEOUT = 120.0
 USER_AGENT = "tamarind-cli"
@@ -64,7 +64,7 @@ class HTTPClient:
         timeout: float = DEFAULT_TIMEOUT,
         v1_base: Any = _DERIVED,
         flag_cache: Any = None,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
         from ._v1.switch import Switch, v1_base_for
 

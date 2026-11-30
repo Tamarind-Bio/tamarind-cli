@@ -29,7 +29,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Protocol
 from urllib.parse import quote
 
 import httpx
@@ -51,6 +51,19 @@ RETRY_EARLY_RENEWAL = 10.0
 # The lifetime assumed when an answer doesn't give one (ours always does: an hour).
 _ASSUMED_LIFETIME = 300.0
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
+
+
+class TokenSource(Protocol):
+    """What a request needs of a credential that is not a plain key: a current access token,
+    a new one after a 401, and the name the v1 flag cache keys its answer on. Service account
+    client credentials and a browser sign-in (:mod:`tamarind.browser_login`) are both one."""
+
+    @property
+    def flag_identity(self) -> str: ...
+
+    def token(self, *, budget: float | None = None) -> str: ...
+
+    def renew(self, rejected: str | None, *, budget: float | None = None) -> str | None: ...
 
 
 def token_url_for(api_base: str) -> str:
@@ -317,4 +330,4 @@ def shared(client_id: str, client_secret: str, *, token_url: str) -> ClientCrede
         return found
 
 
-__all__ = ["ClientCredentials", "shared", "token_url_for"]
+__all__ = ["ClientCredentials", "TokenSource", "shared", "token_url_for"]

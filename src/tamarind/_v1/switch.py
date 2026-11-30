@@ -31,7 +31,7 @@ from tamarind.attribution import client_headers
 from tamarind.errors import UsageError
 
 if TYPE_CHECKING:
-    from tamarind.oauth import ClientCredentials
+    from tamarind.oauth import TokenSource
 
 FLAG = "cli-sdk-v1-api"
 PROBE_TIMEOUT = 5.0
@@ -164,7 +164,7 @@ _PROCESS_CACHE = MemoryFlagCache()
 
 def probe(
     v1_base: str,
-    api_key: str | ClientCredentials,
+    api_key: str | TokenSource,
     *,
     timeout: float = PROBE_TIMEOUT,
     budget: float | None = None,
@@ -220,7 +220,7 @@ class Switch:
         v1_base: str | None,
         cache: FlagCache | None = None,
         *,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
         self.api_key = api_key
         self.credentials = credentials

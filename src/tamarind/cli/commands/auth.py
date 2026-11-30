@@ -13,7 +13,7 @@ from ..._v1.switch import FileFlagCache
 from ...config import config_dir, save_profile
 from ...errors import AuthError, UsageError
 from ...http import HTTPClient
-from ...oauth import ClientCredentials, token_url_for
+from ...oauth import ClientCredentials, TokenSource, token_url_for
 from .. import output
 from ..v1.generic import ContractGroup
 
@@ -23,7 +23,7 @@ _CLIENT_FIELDS = ("client_id", "client_secret")
 
 
 def _check_key(
-    api_base: str, api_key: str | None, credentials: ClientCredentials | None = None
+    api_base: str, api_key: str | None, credentials: TokenSource | None = None
 ) -> bool:
     """Return True if the key (or the client credentials' token) authenticates against
     the job API (v1's, when v1 is on for it)."""

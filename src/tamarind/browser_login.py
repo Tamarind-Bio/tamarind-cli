@@ -724,9 +724,9 @@ def poll_for_approval(
                 )
             if status >= 500 or status == 429:
                 failures += 1
-                retry_after = _retry_after(response.headers.get("retry-after"))
-                if retry_after:
-                    interval = min(MAX_INTERVAL, max(interval, retry_after))
+                asked_wait = _retry_after(response.headers.get("retry-after"))
+                if asked_wait:
+                    interval = min(MAX_INTERVAL, max(interval, asked_wait))
                 if failures >= MAX_POLL_FAILURES:
                     raise APIError(
                         "Browser sign-in is unavailable right now. Try again shortly.",

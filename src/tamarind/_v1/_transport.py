@@ -32,7 +32,7 @@ from tamarind._v1._generated.types import UNSET, Unset
 from tamarind._v1.errors import ProblemError
 
 if TYPE_CHECKING:
-    from tamarind.oauth import ClientCredentials
+    from tamarind.oauth import TokenSource
 
 DEFAULT_BASE_URL = "https://api.tamarind.bio"
 DEFAULT_TIMEOUT = 60.0
@@ -56,7 +56,7 @@ class Transport:
         version: str | None,
         http_client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
         headers = {
             "Accept": "application/json",

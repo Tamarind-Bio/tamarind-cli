@@ -40,7 +40,7 @@ from pathlib import Path
 from tamarind.browser_login import LoginStore, StoredLogin, _other_host_message, shared_login
 from tamarind.custom_tools._contract import OPENAPI_SERVER_URL
 from tamarind.errors import AuthError, UsageError
-from tamarind.oauth import ClientCredentials, shared, token_url_for
+from tamarind.oauth import TokenSource, shared, token_url_for
 
 DEFAULT_API_BASE = OPENAPI_SERVER_URL
 # Discovery (tools/schema/modalities/functions) is served by the catalog
@@ -85,7 +85,7 @@ class Config:
     def uses_browser_login(self) -> bool:
         return self.login_token_url is not None
 
-    def client_credentials(self) -> ClientCredentials | StoredLogin | None:
+    def client_credentials(self) -> TokenSource | None:
         """The process's shared token source: a service account's client credentials, or
         the profile's browser sign-in. None when the credential in use is an API key or
         there is none. Half a pair raises :class:`~tamarind.errors.UsageError`. A browser
