@@ -17,7 +17,7 @@ import respx
 from typer.testing import CliRunner
 
 import tamarind
-from tamarind import Tamarind, browser_login, config
+from tamarind import Tamarind, browser_login, config, oauth
 from tamarind._v1.client import Tamarind as V1Client
 from tamarind.cli.commands import auth as auth_cmd
 from tamarind.cli.main import app
@@ -95,6 +95,8 @@ class Server:
         self.jobs_forever: httpx.Response | None = None
         router.post(api + "oauth/device_authorization").mock(side_effect=self._start)
         router.post(api + "oauth/token").mock(side_effect=self._token)
+        # A service account's grant goes to the API host's token endpoint, not the website's.
+        router.post(oauth.client_credentials_token_url(api)).mock(side_effect=self._client_grant)
         router.post(api + "oauth/revoke").mock(side_effect=self._revoke)
         router.get(api + "jobs").mock(side_effect=self._jobs)
 
@@ -107,14 +109,18 @@ class Server:
         if body["grant_type"] == browser_login.DEVICE_GRANT:
             self.polls.append(body)
             return _answer(self.poll_answers.pop(0) if len(self.poll_answers) > 1 else self.poll_answers[0])
-        if body["grant_type"] == "client_credentials":
-            self.client_grants.append(body)
-            return httpx.Response(200, json={"access_token": "tok_client", "token_type": "Bearer", "expires_in": 3600})
+        assert body["grant_type"] != "client_credentials", "client credentials went to the website's token endpoint"
         self.refreshes.append(body)
         if self.refresh_answer is not None:
             return self.refresh_answer(request)
         self.minted += 1
         return approved(f"at_{self.minted}", refresh=body["refresh_token"])
+
+    def _client_grant(self, request):
+        body = form(request)
+        assert body["grant_type"] == "client_credentials", "a sign-in grant went to the API host"
+        self.client_grants.append(body)
+        return httpx.Response(200, json={"access_token": "tok_client", "token_type": "Bearer", "expires_in": 3600})
 
     def _revoke(self, request):
         self.revokes.append(form(request))

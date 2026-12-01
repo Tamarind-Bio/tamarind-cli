@@ -20,6 +20,8 @@
 - `--output/-o FILE` on v1 commands that can answer with something other than JSON.
 - Service-account sign-in with OAuth client credentials (`--client-id`,
   `TAMARIND_CLIENT_ID` and `TAMARIND_CLIENT_SECRET`, `Tamarind(client_id=, client_secret=)`).
+  The token comes from the API's `https://api.tamarind.bio/oauth/token` (api-staging's for
+  staging); a browser sign-in stays on the website's address.
 
 ### Removed
 - `tamarind org sub-orgs` and `client.organization.list_sub_organizations`. The v1 API no longer

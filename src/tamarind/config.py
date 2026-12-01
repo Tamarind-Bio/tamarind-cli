@@ -40,7 +40,7 @@ from pathlib import Path
 from tamarind.browser_login import LoginStore, _other_host_message, shared_login
 from tamarind.custom_tools._contract import OPENAPI_SERVER_URL
 from tamarind.errors import AuthError, UsageError
-from tamarind.oauth import TokenSource, shared, token_url_for
+from tamarind.oauth import TokenSource, client_credentials_token_url, shared, token_url_for
 
 DEFAULT_API_BASE = OPENAPI_SERVER_URL
 # Discovery (tools/schema/modalities/functions) is served by the catalog
@@ -100,7 +100,7 @@ class Config:
             return shared_login(config_dir(), self.profile, wanted)
         if not (self.client_id and self.client_secret):
             return None
-        return shared(self.client_id, self.client_secret, token_url=token_url_for(self.api_base))
+        return shared(self.client_id, self.client_secret, token_url=client_credentials_token_url(self.api_base))
 
 
 def _read_store() -> dict:
