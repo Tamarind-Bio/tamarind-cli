@@ -534,6 +534,48 @@ def test_equal_numbers_inside_a_float_array_have_one_encoding():
     assert datasets.fingerprint(whole) == datasets.fingerprint(whole.copy())
 
 
+def test_a_masked_array_is_what_it_shows_not_the_data_under_its_mask():
+    np = pytest.importorskip("numpy")
+    shown = np.ma.array([[1, 2]], mask=[[False, False]])
+    hidden = np.ma.array([[1, 2]], mask=[[False, True]])
+    assert datasets.fingerprint(shown)[0] != datasets.fingerprint(hidden)[0]
+    # What sits under a mask is not part of the row.
+    assert datasets.fingerprint(hidden) == datasets.fingerprint(
+        np.ma.array([[1, 99]], mask=[[False, True]])
+    )
+    assert datasets.fingerprint(shown) == datasets.fingerprint(
+        np.ma.array([[1, 2]], mask=[[False, False]])
+    )
+    # A masked scalar is a missing value.
+    assert datasets.fingerprint([np.ma.masked]) == datasets.fingerprint([None])
+    assert (
+        datasets.fingerprint([{"x": np.ma.array([1.5, 2.5], mask=[True, False])}])[0]
+        != datasets.fingerprint([{"x": np.ma.array([1.5, 2.5], mask=[False, False])}])[0]
+    )
+
+
+def test_extended_precision_zero_and_nan_are_normalised_like_any_float():
+    np = pytest.importorskip("numpy")
+    assert datasets.fingerprint([np.longdouble("-0")]) == datasets.fingerprint([np.longdouble("0")])
+    assert datasets.fingerprint([np.longdouble("nan")]) == datasets.fingerprint(
+        [np.longdouble("nan")]
+    )
+    assert datasets.fingerprint([np.clongdouble(complex(-0.0, -0.0))]) == datasets.fingerprint(
+        [np.clongdouble(0j)]
+    )
+    assert (
+        datasets.fingerprint([np.clongdouble(1 + 2j)])[0]
+        != datasets.fingerprint([np.clongdouble(2 + 1j)])[0]
+    )
+    signed = np.array(["-0", "1.5"], dtype=np.longdouble)
+    plain = np.array(["0", "1.5"], dtype=np.longdouble)
+    assert datasets.fingerprint([signed]) == datasets.fingerprint([plain])
+    assert (
+        datasets.fingerprint([np.longdouble("1.1")])[0]
+        != datasets.fingerprint([np.longdouble("1.2")])[0]
+    )
+
+
 def test_extended_precision_numbers_are_recorded_by_their_digits():
     np = pytest.importorskip("numpy")
     one = np.longdouble("1.1")

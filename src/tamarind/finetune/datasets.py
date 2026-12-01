@@ -218,6 +218,17 @@ def _root(value: Any) -> str:
 def _update_array(digest: Any, value: Any, depth: int) -> None:
     """A numpy or torch value: a numeric scalar as the Python number it holds, a numpy datetime
     as a date, an array as its dtype, shape and bytes, an array of objects as its items."""
+    mask = getattr(value, "mask", None)
+    if mask is not None and callable(getattr(value, "filled", None)):
+        # A numpy masked array: its bytes are the data under the mask, not what the row holds.
+        # Item by item, a masked entry being a missing value.
+        if getattr(value, "shape", None) == ():
+            _update(digest, None if bool(mask) else value.tolist(), depth + 1)
+            return
+        dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
+        digest.update(b"k%d:" % len(dtype_name) + dtype_name)
+        _update(digest, value.tolist(), depth + 1)
+        return
     array = _array_parts(value)
     if array is not None and array[1] == ():
         kind = array[3]
@@ -228,8 +239,11 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
             return
         if kind == "x":
             # Extended precision: item() hands back the same numpy scalar. Its dtype and the
-            # digits it prints, which carry its full precision.
-            spelling = f"{array[0]}:{value!r}".encode("utf-8", "replace")
+            # digits it prints, which carry its full precision, each component as a float is
+            # normalised: -0 is 0 (adding 0 clears the sign) and a NaN is the one NaN.
+            parts = [value.real, value.imag] if array[0].startswith("complex") else [value]
+            digits = ",".join("nan" if part != part else str(part + 0) for part in parts)
+            spelling = f"{array[0]}:{digits}".encode("utf-8", "replace")
             digest.update(b"x%d:" % len(spelling) + spelling)
             return
         if kind in ("M", "m"):
