@@ -282,11 +282,36 @@ def test_a_key_that_does_not_apply_to_every_row_is_an_error_not_a_fingerprint():
 
 def test_a_key_that_names_no_column_is_an_error():
     # Every row narrowed to nothing: any two datasets of one size would match.
-    for empty in ([], ()):
-        with pytest.raises(ValueError):
-            datasets.fingerprint([{"sequence": "AAA"}], key=empty)
-        with pytest.raises(ValueError):
-            datasets.fingerprint({"sequence": ["AAA"]}, key=empty)
+    with pytest.raises(ValueError):
+        datasets.fingerprint([{"sequence": "AAA"}], key=[])
+    with pytest.raises(ValueError):
+        datasets.fingerprint({"sequence": ["AAA"]}, key=[])
+    # An empty tuple is one label (see below), and no row has it.
+    with pytest.raises(KeyError):
+        datasets.fingerprint([{"sequence": "AAA"}], key=())
+
+
+def test_a_tuple_is_one_column_label_and_only_a_list_names_several():
+    rows = [{("kind", "id"): "a1", "label": 1.5}, {("kind", "id"): "b2", "label": 0.25}]
+    relabelled = [dict(row, label=9.0) for row in rows]
+    assert datasets.fingerprint(rows, key=("kind", "id")) == datasets.fingerprint(
+        relabelled, key=("kind", "id")
+    )
+    several = [("kind", "id"), "label"]
+    assert (
+        datasets.fingerprint(rows, key=several)[0]
+        != datasets.fingerprint(relabelled, key=several)[0]
+    )
+    assert datasets.fingerprint(ROWS, key=["sequence", "label"]) == datasets.fingerprint(ROWS)
+    with pytest.raises(KeyError):
+        datasets.fingerprint(ROWS, key=("sequence", "label"))  # one label, which no row has
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame({("kind", "id"): ["a1", "b2"], ("kind", "score"): [1.5, 0.25]})
+    other = pd.DataFrame({("kind", "id"): ["a1", "b2"], ("kind", "score"): [9.0, 9.0]})
+    assert datasets.fingerprint(frame, key=[("kind", "id")]) == datasets.fingerprint(
+        other, key=[("kind", "id")]
+    )
+    assert datasets.fingerprint(frame)[0] != datasets.fingerprint(other)[0]
 
 
 def test_an_empty_key_records_nothing(tmp_path: Path):
@@ -574,6 +599,15 @@ def test_a_masked_array_is_what_it_shows_not_the_data_under_its_mask():
     assert datasets.fingerprint(shown) == datasets.fingerprint(
         np.ma.array([[1, 2]], mask=[[False, False]])
     )
+    # With nothing masked it is the plain array of the same rows, however the mask is spelt.
+    assert datasets.fingerprint(shown) == datasets.fingerprint(np.array([[1, 2]]))
+    assert datasets.fingerprint(np.ma.array([[1, 2]], mask=False)) == datasets.fingerprint(
+        np.array([[1, 2]])
+    )
+    assert datasets.fingerprint(np.ma.array([[1.5, -0.0]])) == datasets.fingerprint(
+        np.array([[1.5, 0.0]])
+    )
+    assert datasets.fingerprint([np.ma.array(3)]) == datasets.fingerprint([3])
     # A masked scalar is a missing value.
     assert datasets.fingerprint([np.ma.masked]) == datasets.fingerprint([None])
     assert (

@@ -218,6 +218,11 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
     as a date, an array as its dtype, shape and bytes, an array of objects as its items."""
     mask = getattr(value, "mask", None)
     if mask is not None and callable(getattr(value, "filled", None)):
+        if not bool(getattr(mask, "any", lambda: mask)()):
+            # Nothing is masked: it shows exactly what the plain array of its data shows, and is
+            # that array, so wrapping the same rows in a MaskedArray does not change the set.
+            _update_array(digest, value.data, depth)
+            return
         # A numpy masked array: its bytes are the data under the mask, not what the row holds.
         # Item by item, a masked entry being a missing value.
         if getattr(value, "shape", None) == ():
@@ -344,7 +349,9 @@ def _key_names(key: Any) -> list[Any] | None:
     would be narrowed to nothing, and any two datasets of one size would match."""
     if key is None:
         return None
-    names = list(key) if isinstance(key, (list, tuple)) else [key]
+    # Only a LIST names several columns. Anything else is one label, a tuple included: a pandas
+    # MultiIndex column is labelled by a tuple, and splitting it would name columns that are not there.
+    names = list(key) if isinstance(key, list) else [key]
     if not names:
         raise ValueError("key= names no column; leave it out to fingerprint every column")
     return names
@@ -428,7 +435,7 @@ def fingerprint(data: Any, key: Any = None) -> tuple[str, int]:
     ``data`` is a pandas DataFrame, a list or array of rows, a dict of equal-length columns, any
     dataset with ``len`` and integer indexing (a torch ``Dataset``, a Hugging Face ``Dataset``),
     or the path of a file, whose lines are then its rows. Rows are read one at a time. ``key`` names the
-    column, or columns, that identify a row, when hashing every column is not wanted.
+    column, or (as a list) the columns, that identify a row, when hashing every column is not wanted.
     """
     total = 0
     count = 0

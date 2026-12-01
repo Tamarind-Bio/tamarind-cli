@@ -121,7 +121,8 @@ tm.log_dataset(val, role="validation", name="fold 3")
 - `rows` is a pandas DataFrame (its index is left out), a list or array of rows, a dict of
   equal-length columns, any dataset with `len()` and integer indexing (a torch or Hugging Face
   `Dataset`), or the path of a file, whose lines are then its rows.
-- `key="sequence"` (or a list of columns) fingerprints only the columns that identify a row,
+- `key="sequence"` (or a list of columns: `key=["sequence", "chain"]`; a tuple is one label, as
+  a pandas MultiIndex column is) fingerprints only the columns that identify a row,
   for a large set or one whose other columns are recomputed each run. Every row must have the
   key: a misspelt or missing column, or an empty list, is an error, and the set is then not
   recorded.
