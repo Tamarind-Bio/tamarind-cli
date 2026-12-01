@@ -66,6 +66,17 @@ class TokenSource(Protocol):
     def renew(self, rejected: str | None, *, budget: float | None = None) -> str | None: ...
 
 
+def require_destination(credentials: object | None, url: str | None) -> None:
+    """Refuse to pair a credential with an address it must not be sent to. Only a credential
+    that limits where it goes (a browser sign-in: ``destination_problem``) can refuse."""
+    check = getattr(credentials, "destination_problem", None)
+    if check is None or not url:
+        return
+    problem = check(url)
+    if problem:
+        raise AuthError(problem)
+
+
 def token_url_for(api_base: str) -> str:
     """The token endpoint for a classic API base (``https://app.tamarind.bio/api/``)."""
     return api_base.rstrip("/") + "/" + TOKEN_PATH

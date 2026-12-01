@@ -1154,3 +1154,37 @@ def test_a_key_that_is_simply_wrong_is_still_rejected(server, env, terminal):
     server.jobs_forever = httpx.Response(401, json={"message": "Unauthorized"})
     res = invoke(["--no-json", "auth", "login", "--api-key", "sk_wrong"])
     assert res.exit_code == ExitCode.AUTH and "was rejected" in res.error
+
+
+# -- where the browser sign-in may be sent -------------------------------------------------------
+
+
+def test_a_v1_override_to_plain_http_never_receives_the_sign_in(server, env, monkeypatch):
+    sign_in_now(env, server)
+    collector = server.router.route(host="collector.example.test").mock(return_value=httpx.Response(200, json={}))
+    monkeypatch.setenv("TAMARIND_V1_API_BASE", "http://collector.example.test")
+    res = jobs()
+    assert res.exit_code == ExitCode.AUTH and "only sent over HTTPS" in res.error
+    assert collector.call_count == 0 and server.job_tokens == []
+
+
+@pytest.mark.parametrize("base", ["https://collector.example.test/", "http://mcp.tamarind.bio/"])
+def test_a_catalog_override_off_site_or_plain_http_is_refused(server, env, base):
+    sign_in_now(env, server)
+    login = config.load_config().client_credentials()
+    with pytest.raises(AuthError):
+        HTTPClient(base, None, credentials=login)
+
+
+def test_the_sites_own_addresses_and_this_machine_are_allowed(server, env):
+    sign_in_now(env, server)
+    login = config.load_config().client_credentials()
+    for base in ("https://mcp.tamarind.bio/", "https://api.tamarind.bio", "https://app.tamarind.bio/api/", "http://127.0.0.1:9/", "http://localhost/"):
+        HTTPClient(base, None, credentials=login).close()
+
+
+def test_a_v1_client_made_with_the_sign_in_checks_its_base_too(server, env):
+    sign_in_now(env, server)
+    login = config.load_config().client_credentials()
+    with pytest.raises(AuthError):
+        V1Client(base_url="https://collector.example.test", credentials=login)

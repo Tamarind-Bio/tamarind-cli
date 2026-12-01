@@ -331,6 +331,28 @@ class StoredLogin:
         digest = hashlib.sha256(refresh.encode()).hexdigest()[:24] if isinstance(refresh, str) else "none"
         return f"oauth-login\n{digest}"
 
+    def destination_problem(self, url: str) -> str | None:
+        """Why the sign-in must not be sent to ``url``, or None when it may. It goes over
+        HTTPS (or to this machine) to the address it was made at, or another address of the
+        same site (``app.tamarind.bio``, ``mcp.tamarind.bio``, ``api.tamarind.bio``)."""
+        try:
+            target = httpx.URL(url)
+            home = httpx.URL(self.token_url).host
+        except (httpx.InvalidURL, ValueError):
+            return f"The browser sign-in is not sent to {url!r}: not an address."
+        host = target.host
+        if host in _LOOPBACK and target.scheme in ("http", "https"):
+            return None
+        if target.scheme != "https":
+            return f"The browser sign-in is only sent over HTTPS, and {host or 'that address'} is not."
+        if host == home or (_site(home) is not None and _site(host) == _site(home)):
+            return None
+        return (
+            f"The browser sign-in is not sent to {host}: it only goes to {home} and other "
+            "addresses of the same site, over HTTPS. Check TAMARIND_API_BASE, "
+            "TAMARIND_CATALOG_BASE and TAMARIND_V1_API_BASE."
+        )
+
     # -- what the commands report ------------------------------------------------------
     def snapshot(self) -> dict[str, Any]:
         """``{"ended": bool, "refreshExpiresAt": str | None}``, from the file, with no token."""
@@ -543,6 +565,15 @@ def _other_host_message(stored: object, wanted: str) -> str:
         f"This profile is signed in at {then}, not {here}. Its sign-in is never sent anywhere else. "
         "Run `tamarind auth login --web` for this address, or point the CLI at the one you signed in at."
     )
+
+
+def _site(host: str) -> str | None:
+    """The last two labels of a host name (``tamarind.bio``); None for an IP address or a
+    single label, which have no site."""
+    labels = host.lower().rstrip(".").split(".")
+    if len(labels) < 2 or all(label.isdigit() for label in labels) or ":" in host:
+        return None
+    return ".".join(labels[-2:])
 
 
 _SHARED: dict[tuple[str, str, str], StoredLogin] = {}

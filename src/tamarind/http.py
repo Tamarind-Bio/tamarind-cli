@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from .attribution import client_headers
+from .oauth import require_destination
 from .errors import (
     BROWSER_SIGN_IN_REQUIRED,
     BROWSER_SIGN_IN_SENTENCE,
@@ -86,6 +87,10 @@ class HTTPClient:
             flag_cache,
             credentials=credentials,
         )
+        # A browser sign-in goes only to its own site's addresses (a stale or untrusted
+        # override must not redirect it).
+        require_destination(credentials, base_url)
+        require_destination(credentials, self._switch.v1_base)
         self._v1: Any = None
         self._v1_raw: HTTPClient | None = None
         self._router: Any = None

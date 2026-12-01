@@ -65,6 +65,9 @@ class Transport:
         }
         if api_key:
             headers["x-api-key"] = api_key
+        from tamarind.oauth import require_destination
+
+        require_destination(credentials, base_url)
         self._credentials = credentials
         self._timeout = timeout
         self.base_url = base_url.rstrip("/")
