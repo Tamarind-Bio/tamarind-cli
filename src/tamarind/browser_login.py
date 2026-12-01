@@ -173,7 +173,15 @@ class LoginStore:
                 ) from None
             return {}
         logins = data.get("logins") if isinstance(data, dict) else None
-        return dict(logins) if isinstance(logins, dict) else {}
+        if isinstance(logins, dict):
+            return dict(logins)
+        if strict:
+            # Valid JSON that is not a store: it is not overwritten, which would drop whatever
+            # sign-ins it was meant to hold.
+            raise TamarindError(
+                f"{self.path} is not a sign-in file, so it isn't changed. Fix or remove it, then try again."
+            )
+        return {}
 
     def _make_directory(self) -> None:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -494,7 +502,14 @@ class StoredLogin:
                 self._entry = None
                 raise AuthError(ENDED_MESSAGE) from None
             fresh = _entry_from_answer(self.token_url, answer, asked_at, entry)
-            self._store.put(self.profile, fresh)
+            try:
+                self._store.put(self.profile, fresh)
+            except TamarindError:
+                # A new long-lived value that could not be kept is ended, not left active
+                # and unknown. (An unchanged one is still what the file holds.)
+                if fresh.get("refresh_token") != refresh:
+                    _revoke(fresh, 5.0)
+                raise
             self._entry = fresh
             return fresh
 

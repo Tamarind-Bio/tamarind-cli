@@ -1350,3 +1350,28 @@ def test_a_renewal_that_rotated_the_token_but_is_unusable_ends_the_new_one(serve
     with pytest.raises(TamarindError):
         login.renew("at_1")
     assert [r.get("token") for r in server.revokes] == ["rt_rotated"]
+
+
+@pytest.mark.parametrize("text", ['{"logins": []}', "[]", '"x"'])
+def test_a_file_with_the_wrong_shape_is_not_overwritten(server, env, text):
+    env.mkdir(parents=True, exist_ok=True)
+    (env / "credentials.json").write_text(text)
+    server.poll_answers = [approved()]
+    res = login_web("--no-browser")
+    assert res.exit_code != 0 and (env / "credentials.json").read_text() == text
+
+
+def test_a_rotated_token_that_cannot_be_stored_is_ended(server, env, monkeypatch):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL, sleep=lambda s: None)
+    server.refresh_answer = lambda request: httpx.Response(
+        200, json={"access_token": "at_n", "refresh_token": "rt_rotated", "expires_in": 3600}
+    )
+
+    def full(*args, **kwargs):
+        raise TamarindError("Could not save the sign-in: OSError")
+
+    monkeypatch.setattr(browser_login.LoginStore, "put", full)
+    with pytest.raises(TamarindError):
+        login.renew("at_1")
+    assert [r.get("token") for r in server.revokes] == ["rt_rotated"]
