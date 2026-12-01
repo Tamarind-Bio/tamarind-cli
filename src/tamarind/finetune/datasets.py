@@ -20,7 +20,10 @@ members in no order; an array or tensor is its dtype, shape and bytes, and a num
 scalar is the number it holds. A pandas DataFrame is a sequence of mappings from column name to
 value, the index left out, and so is a dict of equal-length columns. A file's path stands for
 the file's lines. A date or timestamp is its ISO form under a tag of its own, so it is not the
-string that spells it. Anything else is its ``repr``.
+string that spells it. Anything else is its ``repr``, when its type defines one. A value with
+no form of its own (an object whose repr is its address), a row nested too deep to walk, and
+an iterator, which can be read only once, are refused: the set is then not recorded, rather
+than recorded under a fingerprint that would not mean what it says.
 
 Nothing here raises into the training script, and nothing makes a network call.
 """
@@ -40,6 +43,8 @@ DATASETS_FILENAME = "datasets.jsonl"
 #: The fingerprint's scheme. A change to the canonical form or the combination is a new prefix,
 #: so a fingerprint from one scheme is never compared equal to one from another.
 SCHEME = "tm1"
+#: How deep a row's values may nest. Past it the row is refused, not approximated.
+MAX_DEPTH = 32
 MAX_NAME_LENGTH = 200
 
 _MODULUS = 1 << 256
@@ -80,11 +85,10 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
     encoding. The one deliberate exception: a numpy or torch scalar is the Python number it
     holds, so a row read through numpy and the same row read as plain Python agree.
     """
-    if depth > 32:
-        # Too deep to walk (or a cycle): the value as it prints, under a tag of its own.
-        text = repr(value).encode("utf-8", "replace")
-        digest.update(b"d%d:" % len(text) + text)
-        return
+    if depth > MAX_DEPTH:
+        # Too deep to walk, or a cycle. Not hashed some other way: any stand-in (its repr, its
+        # type) would make equal rows differ or different rows match.
+        raise ValueError(f"a row nests more than {MAX_DEPTH} levels deep (or contains itself)")
     if value is None:
         digest.update(b"n")
     elif isinstance(value, bool):
@@ -180,6 +184,13 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
             if spelt is not None:
                 digest.update(b"t%d:" % len(spelt) + spelt)
                 return
+        if type(value).__repr__ is object.__repr__:
+            # The default repr is the object's address: different on every run for the same
+            # data. Refused, so the set is not recorded, rather than never matching anything.
+            raise ValueError(
+                f"a row holds a {type(value).__name__}, which has no value the SDK can "
+                "fingerprint; pass plain values, or key= the columns that identify a row"
+            )
         text = repr(value).encode("utf-8", "replace")
         digest.update(b"r%d:" % len(text) + text)
 
@@ -462,9 +473,13 @@ def _take(dataset: Any, part: Any) -> Any:
     Positions are whole numbers in a list, tuple, set, range, array or tensor."""
     if not _is_index(part):
         return part
+    positions = _positions(part)
+    if not positions:
+        # No rows, whichever it was meant as (an empty list of positions, an empty list of
+        # rows, a mask of all False): the empty set, which needs no dataset to refer to.
+        return []
     if dataset is NO_DATASET:
         raise ValueError("the dataset the row positions refer to could not be told from the call")
-    positions = _positions(part)
     if _is_dataframe(dataset):
         return dataset.iloc[positions]
     return _Taken(dataset, positions)

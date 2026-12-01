@@ -107,17 +107,58 @@ def test_a_date_is_not_the_string_that_spells_it():
     )
 
 
-def test_equal_numbers_have_one_encoding_and_deep_values_are_still_told_apart():
+def test_equal_numbers_have_one_encoding():
     assert datasets.fingerprint([-0.0]) == datasets.fingerprint([0.0])
 
-    def nest(leaf, depth=40):
-        value = leaf
-        for _ in range(depth):
-            value = [value]
-        return value
 
-    assert datasets.fingerprint([nest("a")])[0] != datasets.fingerprint([nest("b")])[0]
-    assert datasets.fingerprint([nest("a")]) == datasets.fingerprint([nest("a")])
+def _nest(leaf, depth):
+    value = leaf
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
+def test_a_row_too_deep_to_walk_is_refused_not_approximated(tmp_path: Path):
+    # Any stand-in would be wrong: a dict's repr keeps the order it was built in.
+    deep_one = _nest({"a": 1, "b": 2}, 40)
+    deep_other_order = _nest({"b": 2, "a": 1}, 40)
+    for deep in (deep_one, deep_other_order):
+        with pytest.raises(ValueError):
+            datasets.fingerprint([deep])
+    # Within the limit, order of construction does not show, however deep.
+    assert datasets.fingerprint([_nest({"a": 1, "b": 2}, 25)]) == datasets.fingerprint(
+        [_nest({"b": 2, "a": 1}, 25)]
+    )
+    assert datasets.fingerprint([_nest("a", 25)])[0] != datasets.fingerprint([_nest("b", 25)])[0]
+    cycle: list = []
+    cycle.append(cycle)
+    with pytest.raises(ValueError):
+        datasets.fingerprint([cycle])
+    tm.log_dataset([deep_one])
+    assert _recorded(tmp_path) == []
+
+
+def test_a_value_with_no_form_of_its_own_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture):
+    class Handle:  # its repr is its address: different on every run for the same data
+        pass
+
+    class Point:
+        def __init__(self, x):
+            self.x = x
+
+        def __repr__(self):
+            return f"Point({self.x})"
+
+    with pytest.raises(ValueError):
+        datasets.fingerprint([{"id": 1, "handle": Handle()}])
+    assert (
+        datasets.fingerprint([{"id": 1, "handle": Handle()}], key="id")[1] == 1
+    )  # key= leaves it out
+    assert datasets.fingerprint([Point(1)]) == datasets.fingerprint([Point(1)])
+    assert datasets.fingerprint([Point(1)])[0] != datasets.fingerprint([Point(2)])[0]
+    tm.log_dataset([Handle()])
+    assert _recorded(tmp_path) == []
+    assert "Handle" in capsys.readouterr().err
 
 
 def test_a_nan_is_a_missing_value_and_the_same_every_time():
@@ -534,6 +575,25 @@ def test_positions_with_no_dataset_to_refer_to_are_not_recorded(
     )  # the dataset took its default: the call does not carry it
     assert _recorded(tmp_path) == []
     assert "tm.log_dataset" in capsys.readouterr().err
+
+
+def test_an_empty_part_needs_no_dataset_and_does_not_stop_the_others(tmp_path: Path):
+    @tm.splitter
+    def split():  # no dataset at all: the parts are the rows themselves
+        return [], ROWS[:2], ROWS[2:]
+
+    @tm.splitter
+    def by_mask(dataset):
+        return [False, False, False], [True, True, True]
+
+    split()
+    by_mask(ROWS)
+    train, validation, test, mask_train, mask_validation = _recorded(tmp_path)
+    assert (train["rows"], train["hash"]) == (0, datasets.fingerprint([])[0])
+    assert validation["hash"] == datasets.fingerprint(ROWS[:2])[0]
+    assert test["hash"] == datasets.fingerprint(ROWS[2:])[0]
+    assert (mask_train["rows"], mask_train["hash"]) == (0, datasets.fingerprint([])[0])
+    assert mask_validation["hash"] == datasets.fingerprint(ROWS)[0]
 
 
 def test_rows_need_no_dataset_to_refer_to(tmp_path: Path):
