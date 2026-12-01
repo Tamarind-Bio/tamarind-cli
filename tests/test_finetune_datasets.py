@@ -1,0 +1,340 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import tamarind as tm
+from tamarind.finetune import datasets, decorators, runtime
+
+
+@pytest.fixture(autouse=True)
+def _clean(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    decorators.reset_registry()
+    monkeypatch.delenv(runtime.ENV_RUN_DIR, raising=False)
+    monkeypatch.chdir(tmp_path)
+    yield
+    decorators.reset_registry()
+
+
+def _recorded(tmp_path: Path) -> list[dict]:
+    path = tmp_path / runtime.LOCAL_RUN_DIR / datasets.DATASETS_FILENAME
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+ROWS = [
+    {"sequence": "MKT", "label": 1.5},
+    {"sequence": "GAV", "label": 0.25},
+    {"sequence": "LLP", "label": -3.0},
+]
+
+
+# --- the fingerprint -------------------------------------------------------------------------
+
+
+def test_the_fingerprint_ignores_row_order_and_counts_rows():
+    forward, rows = datasets.fingerprint(ROWS)
+    backward, _ = datasets.fingerprint(list(reversed(ROWS)))
+    assert rows == 3
+    assert forward == backward
+    assert forward.startswith("tm1:") and len(forward) == 4 + 64
+
+
+def test_the_fingerprint_ignores_key_order_within_a_row():
+    flipped = [dict(reversed(list(row.items()))) for row in ROWS]
+    assert datasets.fingerprint(flipped) == datasets.fingerprint(ROWS)
+
+
+def test_a_changed_removed_or_added_row_changes_the_fingerprint():
+    base, _ = datasets.fingerprint(ROWS)
+    changed = [dict(ROWS[0], label=1.6), *ROWS[1:]]
+    assert datasets.fingerprint(changed)[0] != base
+    assert datasets.fingerprint(ROWS[:2])[0] != base
+    assert datasets.fingerprint([*ROWS, {"sequence": "QQQ", "label": 0.0}])[0] != base
+
+
+def test_a_repeated_row_is_not_the_row_once():
+    # An XOR of row hashes would cancel a pair; the fingerprint must not.
+    once = datasets.fingerprint([ROWS[0]])
+    twice = datasets.fingerprint([ROWS[0], ROWS[0]])
+    thrice = datasets.fingerprint([ROWS[0], ROWS[0], ROWS[0]])
+    assert len({once[0], twice[0], thrice[0], datasets.fingerprint([])[0]}) == 4
+    assert (once[1], twice[1], thrice[1]) == (1, 2, 3)
+
+
+def test_values_of_different_types_or_boundaries_do_not_collide():
+    pairs = [
+        ([1], [1.0]),
+        ([1], ["1"]),
+        ([True], [1]),
+        ([None], ["None"]),
+        (["ab", "c"], ["a", "bc"]),
+        ([["a", "b"]], ["a", "b"]),
+        ([{"a": "b"}], [["a", "b"]]),
+        ([b"a"], ["a"]),
+    ]
+    for left, right in pairs:
+        assert datasets.fingerprint(left)[0] != datasets.fingerprint(right)[0], (left, right)
+
+
+def test_a_nan_is_a_missing_value_and_the_same_every_time():
+    assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([float("nan")])
+    assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([None])
+
+
+def test_a_set_valued_field_has_no_order():
+    assert datasets.fingerprint([{"tags": {"a", "b", "c"}}]) == datasets.fingerprint(
+        [{"tags": {"c", "a", "b"}}]
+    )
+    assert datasets.fingerprint([{"tags": {"a", "b"}}]) != datasets.fingerprint(
+        [{"tags": {"a", "c"}}]
+    )
+
+
+def test_key_narrows_what_identifies_a_row():
+    relabelled = [dict(row, label=0.0) for row in ROWS]
+    assert datasets.fingerprint(ROWS)[0] != datasets.fingerprint(relabelled)[0]
+    assert datasets.fingerprint(ROWS, key="sequence") == datasets.fingerprint(
+        relabelled, key="sequence"
+    )
+    assert datasets.fingerprint(ROWS, key=["sequence", "label"]) == datasets.fingerprint(ROWS)
+
+
+def test_a_dict_of_columns_is_its_rows():
+    columns = {"sequence": ["MKT", "GAV", "LLP"], "label": [1.5, 0.25, -3.0]}
+    assert datasets.fingerprint(columns) == datasets.fingerprint(ROWS)
+    with pytest.raises(ValueError):
+        datasets.fingerprint({"sequence": ["MKT"], "label": [1.0, 2.0]})
+
+
+def test_a_path_is_the_files_lines(tmp_path: Path):
+    first = tmp_path / "a.csv"
+    second = tmp_path / "b.csv"
+    first.write_text("seq,label\nMKT,1\nGAV,2\n")
+    second.write_text("seq,label\r\nGAV,2\r\nMKT,1\r\n")  # other line endings, other order
+    assert datasets.fingerprint(first) == datasets.fingerprint(str(second))
+    assert datasets.fingerprint(first)[1] == 3
+    with pytest.raises(ValueError):
+        datasets.fingerprint("MKTAYIAK")  # a string that is no file is not silently its letters
+
+
+def test_an_indexable_dataset_is_read_by_position():
+    class Windows:
+        def __len__(self):
+            return 3
+
+        def __getitem__(self, index):
+            if not 0 <= index < 3:
+                raise IndexError(index)
+            return (ROWS[index]["sequence"], ROWS[index]["label"])
+
+    assert datasets.fingerprint(Windows()) == datasets.fingerprint(
+        [(row["sequence"], row["label"]) for row in ROWS]
+    )
+
+
+def test_a_dataframe_is_its_rows_without_the_index():
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(ROWS)
+    assert datasets.fingerprint(frame) == datasets.fingerprint(ROWS)
+    shuffled = frame.sample(frac=1.0, random_state=7)  # carries its old index along
+    assert datasets.fingerprint(shuffled) == datasets.fingerprint(ROWS)
+    assert datasets.fingerprint(frame, key="sequence") == datasets.fingerprint(ROWS, key="sequence")
+    assert datasets.fingerprint(frame["sequence"]) == datasets.fingerprint(
+        [row["sequence"] for row in ROWS]
+    )
+
+
+def test_numpy_values_are_the_numbers_they_hold():
+    np = pytest.importorskip("numpy")
+    assert datasets.fingerprint(np.array([1, 2, 3])) == datasets.fingerprint([1, 2, 3])
+    assert datasets.fingerprint([{"x": np.float64(0.5)}]) == datasets.fingerprint([{"x": 0.5}])
+    grid = np.arange(6, dtype="int64").reshape(3, 2)
+    assert datasets.fingerprint(grid) == datasets.fingerprint(grid[::-1])
+    assert datasets.fingerprint(grid)[0] != datasets.fingerprint(grid.astype("int32"))[0]
+    assert datasets.fingerprint(grid)[1] == 3
+
+
+# --- tm.log_dataset --------------------------------------------------------------------------
+
+
+def test_log_dataset_writes_one_line_and_never_the_rows(tmp_path: Path):
+    tm.log_dataset(ROWS, role="validation", name="  fold 3  ")
+    (record,) = _recorded(tmp_path)
+    assert set(record) == {"time", "role", "rows", "hash", "name"}
+    assert record["role"] == "validation"
+    assert record["rows"] == 3
+    assert record["hash"] == datasets.fingerprint(ROWS)[0]
+    assert record["name"] == "fold 3"
+    text = (tmp_path / runtime.LOCAL_RUN_DIR / datasets.DATASETS_FILENAME).read_text()
+    assert "MKT" not in text
+
+
+def test_log_dataset_defaults_to_validation_and_takes_the_usual_spellings(tmp_path: Path):
+    tm.log_dataset(ROWS)
+    tm.log_dataset(ROWS, role="val")
+    tm.log_dataset(ROWS, role=" Train ")
+    tm.log_dataset(ROWS, role="TEST")
+    assert [record["role"] for record in _recorded(tmp_path)] == [
+        "validation",
+        "validation",
+        "train",
+        "test",
+    ]
+
+
+def test_an_unknown_role_is_noted_and_not_recorded(tmp_path: Path, capsys: pytest.CaptureFixture):
+    tm.log_dataset(ROWS, role="holdout")
+    tm.log_dataset(ROWS, role=None)  # type: ignore[arg-type]
+    assert _recorded(tmp_path) == []
+    assert "train, validation, test" in capsys.readouterr().err
+
+
+def test_log_dataset_never_raises(tmp_path: Path, capsys: pytest.CaptureFixture):
+    class Broken:
+        def __len__(self):
+            return 2
+
+        def __getitem__(self, index):
+            raise RuntimeError("disk gone")
+
+    tm.log_dataset(Broken(), role="validation")
+    tm.log_dataset("no-such-file.csv", role="validation")
+    tm.log_dataset(ROWS, role="validation", key=object())
+    assert [record["role"] for record in _recorded(tmp_path)] == []
+    assert "could not record the validation dataset" in capsys.readouterr().err
+
+
+def test_a_long_name_is_cut_and_a_blank_one_left_out(tmp_path: Path):
+    tm.log_dataset(ROWS, name="x" * 500)
+    tm.log_dataset(ROWS, name="   ")
+    long, blank = _recorded(tmp_path)
+    assert len(long["name"]) == datasets.MAX_NAME_LENGTH
+    assert "name" not in blank
+
+
+def test_the_latest_record_of_a_role_stands_when_read_back(tmp_path: Path):
+    tm.log_dataset(ROWS[:1], role="validation")
+    tm.log_dataset(ROWS, role="train")
+    tm.log_dataset(ROWS[:2], role="validation")
+    path = tmp_path / runtime.LOCAL_RUN_DIR / datasets.DATASETS_FILENAME
+    with path.open("a") as handle:
+        handle.write("not json\n")
+    train, validation = datasets.read_local(path)
+    assert (train["role"], train["rows"]) == ("train", 3)
+    assert (validation["role"], validation["rows"]) == ("validation", 2)
+    assert datasets.read_local(tmp_path / "missing.jsonl") == []
+
+
+def test_on_the_platform_the_record_goes_to_the_run_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    out = tmp_path / "out"
+    monkeypatch.setenv(runtime.ENV_RUN_DIR, str(out))
+    tm.log_dataset(ROWS)
+    assert (out / datasets.DATASETS_FILENAME).exists()
+
+
+# --- @tm.splitter ----------------------------------------------------------------------------
+
+
+def test_a_splitter_records_what_it_returned_and_returns_it_unchanged(tmp_path: Path):
+    @tm.splitter
+    def split(dataset):
+        return [0, 2], [1]
+
+    assert split(ROWS) == ([0, 2], [1])
+    train, validation = _recorded(tmp_path)
+    assert (train["role"], train["rows"]) == ("train", 2)
+    assert train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    assert (validation["role"], validation["rows"]) == ("validation", 1)
+    assert validation["hash"] == datasets.fingerprint([ROWS[1]])[0]
+    assert split.__name__ == "split"
+    assert decorators.registered("splitter")["target"] is split
+
+
+def test_a_splitter_with_a_test_part_records_all_three(tmp_path: Path):
+    @tm.splitter()
+    def split(dataset, seed=0):
+        return (0,), (1,), (2,)
+
+    split(ROWS, seed=3)
+    assert [record["role"] for record in _recorded(tmp_path)] == ["train", "validation", "test"]
+
+
+def test_a_splitter_may_return_the_rows_themselves_or_a_mask(tmp_path: Path):
+    @tm.splitter
+    def by_rows(dataset):
+        return dataset[:2], dataset[2:]
+
+    @tm.splitter
+    def by_mask(dataset):
+        return [True, True, False], [False, False, True]
+
+    by_rows(ROWS)
+    by_mask(dataset=ROWS)
+    first_train, first_val, second_train, second_val = _recorded(tmp_path)
+    assert first_train["hash"] == second_train["hash"] == datasets.fingerprint(ROWS[:2])[0]
+    assert first_val["hash"] == second_val["hash"] == datasets.fingerprint(ROWS[2:])[0]
+
+
+def test_the_same_split_in_another_order_is_the_same_validation_set(tmp_path: Path):
+    @tm.splitter
+    def split(dataset, order):
+        return order[:1], order[1:]
+
+    split(ROWS, [0, 1, 2])
+    split(ROWS, [0, 2, 1])
+    _, first, _, second = _recorded(tmp_path)
+    assert first["hash"] == second["hash"]
+
+
+def test_a_splitter_over_a_dataframe_takes_positions(tmp_path: Path):
+    pd = pytest.importorskip("pandas")
+    np = pytest.importorskip("numpy")
+    frame = pd.DataFrame(ROWS, index=["x", "y", "z"])
+
+    @tm.splitter
+    def split(dataset):
+        return np.array([0, 1]), np.array([2])
+
+    split(frame)
+    train, validation = _recorded(tmp_path)
+    assert train["hash"] == datasets.fingerprint(ROWS[:2])[0]
+    assert validation["hash"] == datasets.fingerprint(ROWS[2:])[0]
+
+
+def test_a_splitter_result_of_another_shape_is_returned_and_not_recorded(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+):
+    @tm.splitter
+    def odd(dataset):
+        return {"train": [0], "validation": [1]}
+
+    @tm.splitter
+    def out_of_range(dataset):
+        return [0], [99]
+
+    assert odd(ROWS) == {"train": [0], "validation": [1]}
+    assert out_of_range(ROWS) == ([0], [99])
+    assert _recorded(tmp_path) == []
+    err = capsys.readouterr().err
+    assert "tm.log_dataset" in err
+
+
+def test_a_splitter_that_raises_still_raises_and_records_nothing(tmp_path: Path):
+    @tm.splitter
+    def split(dataset):
+        raise KeyError("no column")
+
+    with pytest.raises(KeyError):
+        split(ROWS)
+    assert _recorded(tmp_path) == []
+
+
+def test_log_dataset_is_exported_from_the_package():
+    assert tm.log_dataset is datasets.log_dataset
+    assert "log_dataset" in dir(tm)

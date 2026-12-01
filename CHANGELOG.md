@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- `tm.log_dataset(rows, role="validation", name=, key=)`: a training run records which rows it
+  trained, validated or tested on, as an order-independent fingerprint, a row count and a name
+  in `datasets.jsonl`. The rows are never written. The platform ranks an experiment's runs
+  together only when they report the same validation set.
+- `@tm.splitter` now records the train, validation and (optional) test sets it returns, the
+  same way, and returns its result unchanged.
 - Benchmarks, with v1 on for the key: `client.benchmarks.list`, `get`, `validate`, `create`,
   `update`, `estimate`, `run`, `stop_run`, `results`, `delete` and `leaderboards`, and
   `tamarind benchmarks …`.

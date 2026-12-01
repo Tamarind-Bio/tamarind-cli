@@ -45,6 +45,7 @@ _FINETUNE_EXPORTS = frozenset(
         "splitter",
         "hyperparameters",
         "log",
+        "log_dataset",
         "checkpoint",
         "evaluate",
         "artifact_dir",

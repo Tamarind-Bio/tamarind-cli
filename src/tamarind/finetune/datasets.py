@@ -1,0 +1,367 @@
+"""Reporting the data a run used: ``tm.log_dataset`` and the ``@tm.splitter`` hook.
+
+A run reports, per role (``train``, ``validation``, ``test``), how many rows it used and a
+fingerprint of them. The platform compares runs of an experiment only when their validation
+fingerprints match, so "these two runs were scored on the same rows" is something the script
+says and not something the platform guesses from input files.
+
+Only the fingerprint, the row count and a name leave the process: one JSON line in
+``datasets.jsonl`` beside the metrics file. The rows themselves are never written.
+
+The fingerprint does not depend on row order (shuffling the validation set does not change
+it) and does depend on how often a row occurs. Each row is reduced to a canonical form and
+hashed; the row hashes are added, and the sum is hashed with the row count.
+
+Canonical form of a row: a mapping is its items sorted by key; a sequence is its items in
+order; a number, string, bool or None is itself (a NaN is None, and an integral float such as
+``3.0`` is still a float, so it differs from the integer ``3``); bytes are bytes; a set is its
+members in no order; an array or tensor is its dtype, shape and bytes, and a numpy or torch
+scalar is the number it holds. A pandas DataFrame is a sequence of mappings from column name to
+value, the index left out, and so is a dict of equal-length columns. A file's path stands for
+the file's lines. Anything else is its ``repr``.
+
+Nothing here raises into the training script, and nothing makes a network call.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+from typing import Any, Iterable, Iterator, Mapping, Sequence
+
+ROLES = ("train", "validation", "test")
+DATASETS_FILENAME = "datasets.jsonl"
+#: The fingerprint's scheme. A change to the canonical form or the combination is a new prefix,
+#: so a fingerprint from one scheme is never compared equal to one from another.
+SCHEME = "tm1"
+MAX_NAME_LENGTH = 200
+
+_MODULUS = 1 << 256
+_ALIASES = {"val": "validation", "valid": "validation", "eval": "validation", "training": "train"}
+
+
+def _note(message: str) -> None:
+    print(f"[tamarind] {message}", file=sys.stderr)
+
+
+def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes] | None:
+    """``(dtype, shape, bytes)`` of a numpy array or a tensor that converts to one, else None."""
+    if hasattr(value, "detach") and hasattr(value, "cpu"):  # a torch tensor
+        try:
+            value = value.detach().cpu().numpy()
+        except Exception:  # noqa: BLE001 - fall through to the generic forms
+            return None
+    tobytes = getattr(value, "tobytes", None)
+    shape = getattr(value, "shape", None)
+    dtype = getattr(value, "dtype", None)
+    if not callable(tobytes) or shape is None or dtype is None:
+        return None
+    try:
+        if getattr(dtype, "hasobject", False):  # an object array's bytes are pointers
+            return None
+        return str(dtype), tuple(int(n) for n in shape), tobytes()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _update(digest: Any, value: Any, depth: int = 0) -> None:
+    """Feed ``value``'s canonical form into ``digest``. Every form starts with a one-byte tag and
+    carries its own length, so no two different values share an encoding."""
+    if depth > 32:
+        digest.update(b"?" + repr(type(value)).encode())
+        return
+    if value is None:
+        digest.update(b"n")
+    elif isinstance(value, bool):
+        digest.update(b"b1" if value else b"b0")
+    elif isinstance(value, int):
+        # int.__repr__ and float.__repr__, not repr(): a subclass (numpy.float64, an IntEnum)
+        # prints as itself, and the number it holds is what the row contains.
+        text = int.__repr__(value).encode()
+        digest.update(b"i%d:" % len(text) + text)
+    elif isinstance(value, float):
+        if math.isnan(value):
+            digest.update(b"n")
+        else:
+            text = float.__repr__(value).encode()
+            digest.update(b"f%d:" % len(text) + text)
+    elif isinstance(value, str):
+        text = str.encode(value, "utf-8", "surrogatepass")
+        digest.update(b"s%d:" % len(text) + text)
+    elif isinstance(value, (bytes, bytearray, memoryview)):
+        raw = bytes(value)
+        digest.update(b"y%d:" % len(raw) + raw)
+    elif isinstance(value, Mapping):
+        items = sorted(((str(key), item) for key, item in value.items()), key=lambda pair: pair[0])
+        digest.update(b"m%d:" % len(items))
+        for key, item in items:
+            _update(digest, key, depth + 1)
+            _update(digest, item, depth + 1)
+    elif isinstance(value, (list, tuple)):
+        digest.update(b"l%d:" % len(value))
+        for item in value:
+            _update(digest, item, depth + 1)
+    elif isinstance(value, (set, frozenset)):
+        # A set has no order of its own: its members' hashes, sorted.
+        members = sorted(_row_hash(item) for item in value)
+        digest.update(b"e%d:" % len(members))
+        for member in members:
+            digest.update(member.to_bytes(32, "big"))
+    else:
+        array = _array_parts(value)
+        if array is not None and array[1] == ():
+            # A numpy or torch scalar is the Python number it holds, so a row read through
+            # numpy and the same row read as plain Python agree.
+            try:
+                _update(digest, value.item(), depth + 1)
+                return
+            except Exception:  # noqa: BLE001
+                pass
+        if array is not None:
+            dtype, shape, raw = array
+            head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
+            digest.update(head + raw)
+            return
+        item = getattr(value, "item", None)  # other scalar wrappers
+        if callable(item):
+            try:
+                _update(digest, item(), depth + 1)
+                return
+            except Exception:  # noqa: BLE001
+                pass
+        isoformat = getattr(value, "isoformat", None)  # dates and timestamps
+        if callable(isoformat):
+            try:
+                _update(digest, "t:" + str(isoformat()), depth + 1)
+                return
+            except Exception:  # noqa: BLE001
+                pass
+        text = repr(value).encode("utf-8", "replace")
+        digest.update(b"r%d:" % len(text) + text)
+
+
+def _row_hash(row: Any) -> int:
+    digest = hashlib.sha256()
+    _update(digest, row)
+    return int.from_bytes(digest.digest(), "big")
+
+
+def _is_dataframe(data: Any) -> bool:
+    return (
+        hasattr(data, "columns")
+        and hasattr(data, "iloc")
+        and callable(getattr(data, "itertuples", None))
+    )
+
+
+def _file_lines(path: Any) -> Iterator[bytes]:
+    with open(path, "rb") as handle:
+        for line in handle:
+            yield line.rstrip(b"\r\n")
+
+
+def _columns_as_rows(data: Mapping[Any, Any]) -> Iterator[Any] | None:
+    """A mapping of equal-length columns (``{"sequence": [...], "label": [...]}``) as its rows, or
+    None when it is not one."""
+    columns = list(data.items())
+    if not columns:
+        return None
+    lengths = set()
+    for _, column in columns:
+        if isinstance(column, (str, bytes, Mapping)) or not hasattr(column, "__len__"):
+            return None
+        lengths.add(len(column))
+    if len(lengths) != 1:
+        return None
+    names = [str(name) for name, _ in columns]
+    return (dict(zip(names, values)) for values in zip(*(column for _, column in columns)))
+
+
+def _rows(data: Any, key: Any = None) -> Iterator[Any]:
+    """The rows of ``data``, each narrowed to ``key`` (a column name or a list of them) when given."""
+    if isinstance(data, (str, os.PathLike)):
+        # A path: the file's lines are its rows (a CSV's header is one of them).
+        if not os.path.isfile(data):
+            raise ValueError(f"{os.fspath(data)!r} is not a file; pass the rows or a file's path")
+        yield from _file_lines(data)
+        return
+    if isinstance(data, (bytes, bytearray, memoryview)):
+        raise ValueError("bytes are not a dataset; pass the rows or a file's path")
+    if isinstance(data, Mapping):
+        rows = _columns_as_rows(data)
+        if rows is None:
+            raise ValueError("a mapping must be columns of one length; pass the rows instead")
+        data = list(rows)
+    if _is_dataframe(data):
+        frame = data
+        if key is not None:
+            frame = frame[[key] if isinstance(key, str) else list(key)]
+        columns = [str(column) for column in frame.columns]
+        for values in frame.itertuples(index=False, name=None):
+            yield dict(zip(columns, values))
+        return
+    if hasattr(data, "to_frame") and hasattr(data, "iloc"):  # a pandas Series: its values
+        yield from data.tolist()
+        return
+    names = None if key is None else ([key] if isinstance(key, str) else list(key))
+    if hasattr(data, "__len__") and hasattr(data, "__getitem__"):
+        source: Iterable[Any] = (data[i] for i in range(len(data)))
+    else:
+        source = iter(data)
+    for row in source:
+        if names is not None and isinstance(row, Mapping):
+            yield {name: row.get(name) for name in names}
+        else:
+            yield row
+
+
+def fingerprint(data: Any, key: Any = None) -> tuple[str, int]:
+    """``(fingerprint, rows)`` of a dataset: order-independent, and sensitive to repeats.
+
+    ``data`` is a pandas DataFrame, a list or array of rows, a dict of equal-length columns, any
+    dataset with ``len`` and integer indexing (a torch ``Dataset``, a Hugging Face ``Dataset``),
+    or the path of a file, whose lines are then its rows. ``key`` names the
+    column, or columns, that identify a row, when hashing every column is not wanted.
+    """
+    total = 0
+    count = 0
+    for row in _rows(data, key):
+        total = (total + _row_hash(row)) % _MODULUS
+        count += 1
+    final = hashlib.sha256(f"{SCHEME}:{count}:{total:064x}".encode()).hexdigest()
+    return f"{SCHEME}:{final}", count
+
+
+def _role(role: Any) -> str | None:
+    text = str(role).strip().lower() if isinstance(role, str) else ""
+    text = _ALIASES.get(text, text)
+    return text if text in ROLES else None
+
+
+def _record(role: str, data: Any, name: Any, key: Any) -> dict[str, Any]:
+    value, rows = fingerprint(data, key)
+    record: dict[str, Any] = {"time": time.time(), "role": role, "rows": rows, "hash": value}
+    if isinstance(name, str) and name.strip():
+        record["name"] = name.strip()[:MAX_NAME_LENGTH]
+    return record
+
+
+def log_dataset(
+    data: Any, role: str = "validation", *, name: str | None = None, key: Any = None
+) -> None:
+    """Report a dataset this run uses: ``tm.log_dataset(val_df, role="validation")``.
+
+    ``role`` is ``"train"``, ``"validation"`` or ``"test"``. The platform ranks the runs of an
+    experiment against each other only when they report the same validation set, so call this
+    once with the rows the run is scored on. ``name`` labels the set on the run page
+    (``"fold 3"``, ``"2024 holdout"``). ``key`` names the column, or columns, that identify a
+    row when hashing every column is not wanted (``key="sequence"``).
+
+    Only a fingerprint of the rows, their count and the name are recorded. A later call with the
+    same role replaces the earlier one. Never raises.
+    """
+    from tamarind.finetune import runtime
+
+    known = _role(role)
+    if known is None:
+        _note(f"not recording a dataset with role {role!r}: use one of {', '.join(ROLES)}")
+        return
+    try:
+        record = _record(known, data, name, key)
+        path = runtime.run_dir() / DATASETS_FILENAME
+    except Exception as exc:  # noqa: BLE001 - reporting must never end a training run
+        _note(f"could not record the {known} dataset: {exc}")
+        return
+    runtime._append_line(path, record)
+
+
+def _is_index(part: Any) -> bool:
+    """True when ``part`` is a list or array of row positions (or a boolean mask), not rows."""
+    dtype = getattr(part, "dtype", None)
+    if dtype is not None and hasattr(part, "shape") and not _is_dataframe(part):
+        kind = getattr(dtype, "kind", "")
+        if kind in ("i", "u", "b"):
+            return len(getattr(part, "shape", ())) == 1
+        text = str(dtype)  # a torch dtype has no `kind`
+        if "int" in text or "bool" in text:
+            return len(getattr(part, "shape", ())) == 1
+        return False
+    if isinstance(part, (list, tuple, range)):
+        return all(isinstance(item, int) for item in part)
+    return False
+
+
+def _positions(part: Any) -> list[int]:
+    values = part.tolist() if callable(getattr(part, "tolist", None)) else list(part)
+    if values and all(isinstance(item, bool) for item in values):
+        return [index for index, keep in enumerate(values) if keep]
+    return [int(item) for item in values]
+
+
+def _take(dataset: Any, part: Any) -> Any:
+    """The rows of ``dataset`` at the positions ``part`` names; ``part`` itself when it is rows."""
+    if not _is_index(part):
+        return part
+    positions = _positions(part)
+    if _is_dataframe(dataset):
+        return dataset.iloc[positions]
+    return [dataset[i] for i in positions]
+
+
+def report_split(dataset: Any, parts: Any) -> None:
+    """Record what a splitter returned for ``dataset``: ``(train, validation)`` or
+    ``(train, validation, test)``, each a list of row positions, a boolean mask, or the rows
+    themselves. Never raises; a shape it does not recognize is left unreported with one note."""
+    from tamarind.finetune import runtime
+
+    try:
+        if not isinstance(parts, (tuple, list)) or not 2 <= len(parts) <= 3:
+            _note(
+                "the @tm.splitter result was not (train, validation) or (train, validation, test), "
+                "so no dataset was recorded; call tm.log_dataset(rows, role=...) to record one"
+            )
+            return
+        records = [
+            _record(role, _take(dataset, part), None, None) for role, part in zip(ROLES, parts)
+        ]
+        path = runtime.run_dir() / DATASETS_FILENAME
+    except Exception as exc:  # noqa: BLE001 - reporting must never end a training run
+        _note(
+            f"could not record the split's datasets: {exc}; "
+            "call tm.log_dataset(rows, role=...) to record them"
+        )
+        return
+    for record in records:
+        runtime._append_line(path, record)
+
+
+def read_local(path: Any) -> list[dict[str, Any]]:
+    """The records in a ``datasets.jsonl``, the latest of each role, in role order. For tests and
+    for reading a local run; the platform has its own reader."""
+    latest: dict[str, dict[str, Any]] = {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(record, dict) and record.get("role") in ROLES:
+                    latest[record["role"]] = record
+    except OSError:
+        return []
+    return [latest[role] for role in ROLES if role in latest]
+
+
+__all__: Sequence[str] = (
+    "DATASETS_FILENAME",
+    "ROLES",
+    "fingerprint",
+    "log_dataset",
+    "read_local",
+    "report_split",
+)
