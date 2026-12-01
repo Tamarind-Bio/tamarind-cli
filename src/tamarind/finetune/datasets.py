@@ -36,6 +36,7 @@ from __future__ import annotations
 from collections import abc as _abc
 import datetime as _dt
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -501,14 +502,18 @@ class _TakenFrame:
 
     SLICE = 4096
 
-    def __init__(self, frame: Any, positions: list[int]) -> None:
+    def __init__(self, frame: Any, positions: Iterable[int]) -> None:
         self._frame = frame
         self._positions = positions
 
     def __iter__(self) -> Iterator[Any]:
         labels = list(self._frame.columns)
-        for start in range(0, len(self._positions), self.SLICE):
-            piece = self._frame.iloc[self._positions[start : start + self.SLICE]]
+        remaining = iter(self._positions)
+        while True:
+            chosen = list(itertools.islice(remaining, self.SLICE))
+            if not chosen:
+                return
+            piece = self._frame.iloc[chosen]
             yield from _labelled_rows(labels, piece.itertuples(index=False, name=None))
 
 
@@ -556,26 +561,61 @@ def _is_index(part: Any) -> bool:
     return False
 
 
-def _positions(part: Any, dataset: Any = NO_DATASET) -> list[int]:
-    """The row positions an index part names. A boolean mask must be as long as the dataset it
-    is over (when the dataset says how long it is): a shorter one is not a mask over it, and
-    reading it as its prefix would record a split the script did not make."""
-    values = part.tolist() if callable(getattr(part, "tolist", None)) else list(part)
-    # A list of numpy scalars: each as the Python value it holds.
-    values = [item if isinstance(item, int) else item.item() for item in values]
-    if values and all(isinstance(item, bool) for item in values):
+def _is_mask_entry(item: Any) -> bool:
+    """A mask entry: a Python bool, or a zero-dimensional numpy or torch boolean."""
+    if isinstance(item, bool):
+        return True
+    if isinstance(item, int):
+        return False
+    dtype = getattr(item, "dtype", None)
+    return getattr(dtype, "kind", "") == "b" or "bool" in str(dtype)
+
+
+class _Positions:
+    """The row positions an index part names, read from the part as it is, one at a time: a
+    large index array or mask is never expanded into a list of Python numbers.
+
+    A boolean mask must be as long as the dataset it is over (when the dataset says how long it
+    is): a shorter one, an empty one included, is not a mask over it, and reading it as its
+    prefix would record a split the script did not make. A typed array (numpy, pandas, torch) is
+    a mask by its dtype, whatever it holds; a plain list is one when every entry is a bool.
+    """
+
+    def __init__(self, part: Any, dataset: Any = NO_DATASET) -> None:
+        self._part = part
+        if _root(part) in ("numpy", "pandas", "torch"):
+            dtype = getattr(part, "dtype", None)
+            self._mask = getattr(dtype, "kind", "") == "b" or "bool" in str(dtype)
+        else:
+            masks = sum(1 for item in part if _is_mask_entry(item))
+            if 0 < masks < len(part):
+                raise ValueError(
+                    "row positions and mask entries are mixed in one part of the split"
+                )
+            self._mask = masks > 0
         if (
-            dataset is not NO_DATASET
+            self._mask
+            and dataset is not NO_DATASET
             and hasattr(dataset, "__len__")
-            and len(dataset) != len(values)
+            and len(dataset) != len(part)
         ):
             raise ValueError(
-                f"a boolean mask of {len(values)} entries is not a mask over {len(dataset)} rows"
+                f"a boolean mask of {len(part)} entries is not a mask over {len(dataset)} rows"
             )
-        return [index for index, keep in enumerate(values) if keep]
-    if any(isinstance(item, bool) for item in values):
-        raise ValueError("row positions and mask entries are mixed in one part of the split")
-    return [int(item) for item in values]
+
+    def _items(self) -> Iterator[Any]:
+        # A numpy or torch entry as the Python value it holds.
+        for item in self._part:
+            yield item if isinstance(item, int) else item.item()
+
+    def __iter__(self) -> Iterator[int]:
+        if self._mask:
+            return (index for index, keep in enumerate(self._items()) if keep)
+        return (int(item) for item in self._items())
+
+    def is_empty(self) -> bool:
+        """No row at all: no positions, or a mask with nothing set."""
+        return not any(True for _ in self)
 
 
 class _Taken:
@@ -583,7 +623,7 @@ class _Taken:
     builds each item on demand is never held whole. Not an iterator itself (it can be read
     again), so it is not mistaken for something that must not be consumed."""
 
-    def __init__(self, dataset: Any, positions: list[int]) -> None:
+    def __init__(self, dataset: Any, positions: Iterable[int]) -> None:
         self._dataset = dataset
         self._positions = positions
 
@@ -596,8 +636,8 @@ def _take(dataset: Any, part: Any) -> Any:
     Positions are whole numbers in a list, tuple, set, range, array or tensor."""
     if not _is_index(part):
         return part
-    positions = _positions(part, dataset)
-    if not positions:
+    positions = _Positions(part, dataset)
+    if positions.is_empty():
         # No rows, whichever it was meant as (an empty list of positions, an empty list of
         # rows, a mask of all False): the empty set, which needs no dataset to refer to.
         return []

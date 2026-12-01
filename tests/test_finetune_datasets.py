@@ -1083,6 +1083,84 @@ def test_a_mask_of_the_wrong_length_is_not_a_mask_over_the_dataset(
     assert validation["hash"] == datasets.fingerprint([ROWS[1]])[0]
 
 
+def test_an_empty_typed_mask_over_a_dataset_with_rows_is_not_a_mask_over_it(tmp_path: Path):
+    np = pytest.importorskip("numpy")
+
+    @tm.splitter
+    def split(dataset):
+        return np.array([], dtype=bool), np.array([True, True, True])
+
+    split(ROWS)
+    assert _recorded(tmp_path) == []  # a mask of no entries is not "nothing selected" of three rows
+
+    @tm.splitter
+    def over_nothing(dataset):
+        return np.array([], dtype=bool), np.array([], dtype=bool)
+
+    over_nothing([])
+    train, validation = _recorded(tmp_path)
+    assert train["rows"] == validation["rows"] == 0
+    # A plain empty list is no positions, as before.
+    with pytest.raises(ValueError):
+        datasets._take(ROWS, np.array([], dtype=bool))
+    assert list(datasets._take(ROWS, [])) == []
+    assert list(datasets._take(ROWS, np.array([], dtype=int))) == []
+
+
+def test_a_large_index_array_is_read_as_it_is_not_copied_into_a_list():
+    np = pytest.importorskip("numpy")
+
+    class Dataset:
+        asked = 0
+
+        def __len__(self):
+            return 200000
+
+        def __getitem__(self, index):
+            Dataset.asked += 1
+            return {"id": int(index)}
+
+    index = np.arange(200000)
+    mask = np.zeros(200000, dtype=bool)
+    mask[[5, 70000, 199999]] = True
+    for part in (index, mask):
+        assert not callable(getattr(datasets._take(Dataset(), part), "tolist", None))
+    # The first row is produced after one item of the dataset, not after the whole index is expanded.
+    Dataset.asked = 0
+    assert next(iter(datasets._take(Dataset(), index))) == {"id": 0}
+    assert Dataset.asked == 1
+    assert [row["id"] for row in datasets._take(Dataset(), mask)] == [5, 70000, 199999]
+    assert datasets.fingerprint(datasets._take(Dataset(), mask)) == datasets.fingerprint(
+        [{"id": 5}, {"id": 70000}, {"id": 199999}]
+    )
+
+    # The index itself is read as it goes: nothing asks for it whole.
+
+    class Index:  # an index array, as far as the SDK looks at one, that counts what is read of it
+        __module__ = "numpy"
+        shape = (100000,)
+        read = 0
+
+        class dtype:  # noqa: N801 - numpy's name for it
+            kind = "i"
+
+        def __len__(self):
+            return 100000
+
+        def __iter__(self):
+            for position in range(100000):
+                Index.read += 1
+                yield position
+
+        def tolist(self):
+            raise AssertionError("the whole index was expanded into a list")
+
+    taken = datasets._take(Dataset(), Index())
+    Index.read = 0
+    assert next(iter(taken)) == {"id": 0}
+    assert Index.read == 1
+
+
 def test_positions_and_mask_entries_mixed_in_one_part_are_not_recorded(tmp_path: Path):
     @tm.splitter
     def split(dataset):
