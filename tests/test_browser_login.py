@@ -1329,3 +1329,23 @@ def test_an_approval_without_an_access_token_still_ends_the_refresh_token_it_iss
     res = login_web("--no-browser")
     assert res.exit_code != 0
     assert [r.get("token") for r in server.revokes] == ["rt_orphan"]
+
+
+def test_a_sign_in_is_not_sent_across_environments(server, env):
+    prod = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="https://app.tamarind.bio/api/oauth/token")
+    for ok in ("https://mcp.tamarind.bio", "https://api.tamarind.bio", "https://app.tamarind.bio/api/"):
+        assert prod.destination_problem(ok) is None, ok
+    for bad in ("https://api-staging.tamarind.bio", "https://mcp-staging.tamarind.bio", "https://staging.tamarind.bio/api/"):
+        assert prod.destination_problem(bad) is not None, bad
+    staging = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="https://staging.tamarind.bio/api/oauth/token")
+    assert staging.destination_problem("https://api-staging.tamarind.bio") is None
+    assert staging.destination_problem("https://mcp.tamarind.bio") is not None
+
+
+def test_a_renewal_that_rotated_the_token_but_is_unusable_ends_the_new_one(server, env):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL, sleep=lambda s: None)
+    server.refresh_answer = lambda request: httpx.Response(200, json={"refresh_token": "rt_rotated"})
+    with pytest.raises(TamarindError):
+        login.renew("at_1")
+    assert [r.get("token") for r in server.revokes] == ["rt_rotated"]

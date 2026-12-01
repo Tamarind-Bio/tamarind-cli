@@ -349,15 +349,15 @@ class StoredLogin:
             return None
         if target.scheme != "https":
             return f"The browser sign-in is only sent over HTTPS, and {host or 'that address'} is not."
-        # The same host on the same port, or (a sign-in made at Tamarind's own site) another
-        # tamarind.bio address on the ordinary HTTPS port.
+        # The same host on the same port, or another address of the same Tamarind environment
+        # (its app, catalog and v1 API) on the ordinary HTTPS port.
         if host == home and target.port == made_at.port:
             return None
-        if _is_tamarind(home) and _is_tamarind(host) and target.port is None and made_at.port is None:
+        if target.port is None and made_at.port is None and host in environment_hosts(home):
             return None
         return (
-            f"The browser sign-in is not sent to {host}: it only goes to {home} (and other tamarind.bio "
-            "addresses, for a sign-in made there), over HTTPS. Check TAMARIND_API_BASE, "
+            f"The browser sign-in is not sent to {host}: it only goes to {home} (and the other addresses "
+            "of the same Tamarind environment), over HTTPS. Check TAMARIND_API_BASE, "
             "TAMARIND_CATALOG_BASE and TAMARIND_V1_API_BASE."
         )
 
@@ -526,7 +526,13 @@ class StoredLogin:
                     continue
                 raise
             if response.is_success:
-                return _read_answer(response), asked_at
+                try:
+                    return _read_answer(response), asked_at
+                except TamarindError:
+                    # A different long-lived value in a success that cannot be used is ended;
+                    # the one this sign-in already holds is not touched.
+                    _end_unusable(self.token_url, response, keep=refresh)
+                    raise
             detail = _oauth_error(response) or {}
             status = response.status_code
             retry_after = _retry_after(response.headers.get("retry-after"))
@@ -578,14 +584,16 @@ def _other_host_message(stored: object, wanted: str) -> str:
     )
 
 
-_TAMARIND_SITE = "tamarind.bio"
+def environment_hosts(host: str) -> set[str]:
+    """The hosts of one Tamarind environment (its app, catalog and v1 API), for a host that is
+    one of them; empty for any other host. Production and staging are separate: a sign-in
+    made in one is not sent to the other."""
+    from ._v1.switch import _V1_FOR_HOST
 
-
-def _is_tamarind(host: str) -> bool:
-    """Tamarind's own site (``tamarind.bio`` and its subdomains). Only this family counts as
-    one site: guessing a site from any other name needs the public suffix list."""
-    host = host.lower().rstrip(".")
-    return host == _TAMARIND_SITE or host.endswith("." + _TAMARIND_SITE)
+    v1 = _V1_FOR_HOST.get(host.lower())
+    if v1 is None:
+        return set()
+    return {name for name, other in _V1_FOR_HOST.items() if other == v1} | {httpx.URL(v1).host}
 
 
 _SHARED: dict[tuple[str, str, str], StoredLogin] = {}
@@ -798,13 +806,13 @@ def _read_answer_with_refresh(response: httpx.Response) -> dict[str, Any]:
     return answer
 
 
-def _end_unusable(token_url: str, response: httpx.Response) -> None:
+def _end_unusable(token_url: str, response: httpx.Response, keep: str | None = None) -> None:
     try:
         body = response.json()
     except ValueError:
         return
     refresh = body.get("refresh_token") if isinstance(body, dict) else None
-    if isinstance(refresh, str) and refresh:
+    if isinstance(refresh, str) and refresh and refresh != keep:
         _revoke({"refresh_token": refresh, "token_url": token_url}, 5.0)
 
 
