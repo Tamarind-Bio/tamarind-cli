@@ -776,10 +776,14 @@ def sign_in(
         with store.lock():
             previous = store.read(profile)
             store.put(profile, entry)
-    except TamarindError:
+    except TamarindError as exc:
         # Approved, but it can't be kept: end it at the server rather than leave it live
-        # with nothing to end it by.
-        _revoke(entry, 5.0)
+        # with nothing to end it by, and say so if even that fails.
+        if _revoke(entry, 5.0) is False:
+            exc.message = (
+                f"{exc.message} The sign-in that was just approved could not be ended at its "
+                "server either; it ends by itself at its deadline."
+            )
         raise
     _forget_process_copy(directory, profile)
     # The sign-in it replaced (another address, an earlier one) is ended at its server too:

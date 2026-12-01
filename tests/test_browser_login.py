@@ -970,3 +970,12 @@ def test_an_approved_sign_in_that_cannot_be_stored_is_ended_at_the_server(server
     (env / "credentials.json").write_text("{not json")
     login_web("--no-browser")
     assert [r["token"] for r in server.revokes] == [REFRESH]
+
+
+def test_an_approved_sign_in_that_cannot_be_stored_or_ended_says_so(server, env):
+    sign_in_now(env, server)
+    (env / "credentials.json").write_text("{not json")
+    server.revoke_answer = httpx.ConnectError("refused")
+    res = login_web("--no-browser")
+    assert res.exit_code == ExitCode.ERROR and "could not be ended at its server either" in res.error
+    assert_no_secrets(res.error)
