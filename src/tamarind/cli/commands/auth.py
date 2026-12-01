@@ -197,7 +197,11 @@ def _login_web(state, cfg, *, no_browser: bool) -> None:
     )
     # One profile, one way to sign in: the key or client credentials it held are gone.
     # The address it was made at is kept with the profile, so later commands go there.
-    save_profile(cfg.profile, api_base=cfg.api_base, forget=("api_key", *_CLIENT_FIELDS))
+    browser_login.keep_or_end(
+        config_dir(),
+        cfg.profile,
+        lambda: save_profile(cfg.profile, api_base=cfg.api_base, forget=("api_key", *_CLIENT_FIELDS)),
+    )
     until = _until(signed.refresh_expires_at)
     if signed.earlier_ended is False:
         output.info("The earlier sign-in could not be ended at its server; it ends by itself.", mode)

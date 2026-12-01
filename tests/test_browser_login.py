@@ -1201,3 +1201,30 @@ def test_python_login_keeps_the_profile_and_address_the_environment_picked(serve
     monkeypatch.delenv("TAMARIND_API_BASE")
     now = config.load_config()
     assert now.profile == "work" and now.api_base == STAGING_API and now.uses_browser_login
+
+
+def test_classic_mode_ignores_an_off_site_v1_override(server, env, monkeypatch):
+    sign_in_now(env, server)
+    monkeypatch.setenv("TAMARIND_API", "classic")
+    monkeypatch.setenv("TAMARIND_V1_API_BASE", "http://collector.example.test")
+    HTTPClient("https://app.tamarind.bio/api/", None, credentials=config.load_config().client_credentials()).close()
+
+
+def test_a_profile_that_cannot_be_saved_ends_the_new_sign_in(server, env, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("read-only")
+
+    monkeypatch.setattr("tamarind.config.save_profile", refuse)
+    server.poll_answers = [approved()]
+    with pytest.raises(AuthError, match="Could not save the profile"):
+        tamarind.login(show=lambda text: None)
+    assert browser_login.LoginStore(env).read("default") is None and server.revokes
+
+
+def test_the_cli_ends_the_new_sign_in_when_the_profile_cannot_be_saved(server, env, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("read-only")
+
+    monkeypatch.setattr("tamarind.cli.commands.auth.save_profile", refuse)
+    res = invoke(["--json", "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code != 0 and browser_login.LoginStore(env).read("default") is None and server.revokes

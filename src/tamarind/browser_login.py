@@ -859,6 +859,19 @@ def _revoke(entry: dict[str, Any], timeout: float) -> bool | None:
         return False
 
 
+def keep_or_end(directory: Path, profile: str, save: Callable[[], None]) -> None:
+    """Run the step that makes a new sign-in the profile's way in; if it fails, the sign-in is
+    ended again (stored values gone, server told) so a failure never leaves one behind."""
+    try:
+        save()
+    except Exception as exc:
+        told = forget_login(directory, profile, timeout=3.0)
+        ended = "The new sign-in was ended again." if told is not False else (
+            "The new sign-in was removed here, but its server could not be told; it ends by itself."
+        )
+        raise AuthError(f"Could not save the profile ({exc}). {ended}") from exc
+
+
 def forget_login(directory: Path, profile: str, *, timeout: float = 5.0) -> bool | None:
     """Sign the profile out: tell the server (RFC 7009), then forget the stored values.
 
@@ -961,9 +974,13 @@ def login(
         client_name=computer_name(),
         timeout=timeout,
     )
-    save_profile(
+    keep_or_end(
+        config_dir(),
         config.profile,
-        api_base=config.api_base,
-        forget=("api_key", "client_id", "client_secret"),
+        lambda: save_profile(
+            config.profile,
+            api_base=config.api_base,
+            forget=("api_key", "client_id", "client_secret"),
+        ),
     )
     return signed

@@ -70,7 +70,7 @@ class HTTPClient:
         flag_cache: Any = None,
         credentials: TokenSource | None = None,
     ):
-        from ._v1.switch import Switch, v1_base_for
+        from ._v1.switch import Switch, disabled, v1_base_for
 
         if api_key and credentials is not None:
             raise ValueError("Pass an API key or client credentials, not both.")
@@ -90,7 +90,8 @@ class HTTPClient:
         # A browser sign-in goes only to its own site's addresses (a stale or untrusted
         # override must not redirect it).
         require_destination(credentials, base_url)
-        require_destination(credentials, self._switch.v1_base)
+        if not disabled():
+            require_destination(credentials, self._switch.v1_base)
         self._v1: Any = None
         self._v1_raw: HTTPClient | None = None
         self._router: Any = None
