@@ -1283,3 +1283,20 @@ def test_this_machine_gets_the_sign_in_only_if_it_was_made_here(server, env):
     local = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="http://127.0.0.1:3000/api/oauth/token")
     assert local.destination_problem("http://127.0.0.1:3000/api/") is None
     assert local.destination_problem("http://localhost:4000/") is None
+
+
+def test_a_chosen_catalog_base_is_kept_with_the_sign_in(server, env, monkeypatch):
+    server.router.post(STAGING_API + "oauth/device_authorization").mock(return_value=httpx.Response(200, json=START_BODY))
+    server.router.post(STAGING_API + "oauth/token").mock(return_value=approved())
+    monkeypatch.delenv("TAMARIND_API_BASE")
+    custom = "https://mcp.staging.tamarind.bio"
+    res = invoke(["--json", "--api-base", STAGING_API, "--catalog-base", custom, "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code == 0, res.output
+    assert config.load_config().catalog_base.rstrip("/") == custom
+
+
+def test_the_default_catalog_base_is_not_pinned(server, env):
+    server.poll_answers = [approved()]
+    assert login_web("--no-browser").exit_code == 0
+    saved = json.loads((env / "config.json").read_text())
+    assert "catalog_base" not in saved["profiles"]["default"]

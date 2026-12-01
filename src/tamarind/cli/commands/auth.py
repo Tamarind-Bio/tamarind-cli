@@ -200,7 +200,12 @@ def _login_web(state, cfg, *, no_browser: bool) -> None:
     browser_login.keep_or_end(
         config_dir(),
         cfg.profile,
-        lambda: save_profile(cfg.profile, api_base=cfg.api_base, forget=("api_key", *_CLIENT_FIELDS)),
+        lambda: save_profile(
+            cfg.profile,
+            api_base=cfg.api_base,
+            catalog_base=browser_login.custom_catalog_base(cfg.catalog_base),
+            forget=("api_key", *_CLIENT_FIELDS),
+        ),
     )
     until = _until(signed.refresh_expires_at)
     if signed.earlier_ended is False:

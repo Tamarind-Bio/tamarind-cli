@@ -871,6 +871,14 @@ def _revoke(entry: dict[str, Any], timeout: float) -> bool | None:
         return False
 
 
+def custom_catalog_base(catalog_base: str) -> str | None:
+    """The catalog address to keep with the profile: one that was chosen (it is where the
+    sign-in may go), not the ordinary default."""
+    from .config import DEFAULT_CATALOG_BASE
+
+    return None if catalog_base.rstrip("/") == DEFAULT_CATALOG_BASE else catalog_base
+
+
 def keep_or_end(directory: Path, profile: str, save: Callable[[], None]) -> None:
     """Run the step that makes a new sign-in the profile's way in; if it fails, the sign-in is
     ended again (stored values gone, server told) so a failure never leaves one behind."""
@@ -992,6 +1000,7 @@ def login(
         lambda: save_profile(
             config.profile,
             api_base=config.api_base,
+            catalog_base=custom_catalog_base(config.catalog_base),
             forget=("api_key", "client_id", "client_secret"),
         ),
     )
