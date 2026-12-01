@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timezone
 
 import httpx
@@ -11,7 +12,7 @@ import typer
 from ... import browser_login, rest
 from ..._v1.switch import FileFlagCache
 from ...config import config_dir, save_profile
-from ...errors import AuthError, UsageError
+from ...errors import AuthError, BrowserSignInRequired, UsageError
 from ...http import HTTPClient
 from ...oauth import ClientCredentials, TokenSource, token_url_for
 from .. import output
@@ -33,8 +34,38 @@ def _check_key(
         try:
             rest.get_jobs(client, limit=1)
             return True
+        except BrowserSignInRequired:
+            # Not a rejected key: the organization wants the browser sign-in. Callers decide.
+            raise
         except AuthError:
             return False
+
+
+def _is_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def _may_ask(state) -> bool:
+    """Questions are only asked of a person at a terminal, never in JSON mode."""
+    return not state.output.json and _is_terminal()
+
+
+_METHODS = {
+    "1": "key", "key": "key", "api": "key", "api key": "key", "apikey": "key",
+    "2": "browser", "browser": "browser", "web": "browser",
+}  # fmt: skip
+
+
+def _ask_method() -> str:
+    """"How do you want to sign in?" Enter picks the API key; anything unclear asks again."""
+    typer.echo("How do you want to sign in?")
+    typer.echo("  1) API key (default)")
+    typer.echo("  2) Browser: your normal Tamarind sign-in (only where your admin has turned CLI sign-in on)")
+    while True:
+        answer = typer.prompt("Choose 1 or 2", default="1", show_default=False).strip().lower()
+        if answer in _METHODS:
+            return _METHODS[answer]
+        typer.echo("Please type 1 or 2.")
 
 
 @app.command()
@@ -64,11 +95,18 @@ def login(
         ),
     ),
     no_browser: bool = typer.Option(
-        False, "--no-browser", help="With --web: show the link and code, never open a browser."
+        False,
+        "--no-browser",
+        help="When signing in through the browser: show the link and code, never open a browser.",
     ),
 ) -> None:
     """Store an API key, or a service account's client ID and secret, in the current
-    profile (~/.tamarind/config.json). With --web, sign in through the browser instead.
+    profile (~/.tamarind/config.json), or sign in through the browser.
+
+    At a terminal, plain `tamarind auth login` asks which: API key (press Enter) or the
+    browser. `--web` goes straight to the browser; `--api-key` and `--client-id` go
+    straight to a key or client credentials. Scripts, pipes and --json never get the
+    question: plain `auth login` asks for the key, as before.
 
     Get a key from https://app.tamarind.bio (Settings → API), or set
     TAMARIND_API_KEY in the environment to skip storing one. A service account that
@@ -85,8 +123,12 @@ def login(
             raise UsageError("--web signs in through the browser: don't pass --api-key or --client-id before `auth`.")
         _login_web(state, cfg, no_browser=no_browser)
         return
-    if no_browser:
-        raise UsageError("--no-browser goes with --web.")
+    if no_browser and client_id is not None:
+        raise UsageError("--no-browser is for the browser sign-in: don't pass --client-id with it.")
+    if api_key is None and client_id is None and not state.explicit_credentials() and _may_ask(state):
+        if _ask_method() == "browser":
+            _login_web(state, cfg, no_browser=no_browser)
+            return
     if client_id is not None:
         if api_key is not None:
             raise UsageError("Pass --api-key or --client-id, not both.")
@@ -97,8 +139,14 @@ def login(
     key = api_key or typer.prompt("Tamarind API key", hide_input=True)
     key = key.strip()
 
-    if not no_verify and not _check_key(cfg.api_base, key):
-        raise AuthError("That API key was rejected by the API. Not saved.")
+    if not no_verify:
+        try:
+            accepted = _check_key(cfg.api_base, key)
+        except BrowserSignInRequired as refused:
+            _offer_browser(state, cfg, refused, no_browser=no_browser)
+            return
+        if not accepted:
+            raise AuthError("That API key was rejected by the API. Not saved.")
 
     save_profile(cfg.profile, api_key=key, forget=_CLIENT_FIELDS)
     # One profile, one way to sign in: a browser sign-in it held is ended and forgotten.
@@ -108,6 +156,17 @@ def login(
         state.output,
         human=f"Saved API key to profile '{cfg.profile}'.",
     )
+
+
+def _offer_browser(state, cfg, refused: BrowserSignInRequired, *, no_browser: bool) -> None:
+    """The organization refuses keys here. At a terminal: say so and offer the browser
+    sign-in. Otherwise the error stands (exit 3). Nothing is saved either way."""
+    if not _may_ask(state):
+        raise refused
+    typer.echo(refused.message, err=True)
+    if not typer.confirm("Sign in through the browser now?", default=True):
+        raise refused
+    _login_web(state, cfg, no_browser=no_browser)
 
 
 def _note_replaced_login(state, told: bool | None) -> None:

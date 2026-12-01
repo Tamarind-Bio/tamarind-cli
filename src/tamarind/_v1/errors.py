@@ -6,9 +6,9 @@ from typing import Any
 
 import httpx
 
-from tamarind.errors import ExitCode, TamarindError
+from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, BrowserSignInRequired, ExitCode, TamarindError
 
-_AUTH_CODES = {"authentication_required", "invalid_api_key", "agent_trial_expired"}
+_AUTH_CODES = {"authentication_required", "invalid_api_key", "agent_trial_expired", BROWSER_SIGN_IN_REQUIRED}
 _BUDGET_CODES = {"budget_exceeded", "quota_exceeded"}
 
 
@@ -59,7 +59,8 @@ class ProblemError(TamarindError):
         status = response.status_code
         if isinstance(body, dict) and isinstance(body.get("code"), str):
             errors = body.get("errors")
-            return cls(
+            made = BrowserSignInProblem if body["code"] == BROWSER_SIGN_IN_REQUIRED else cls
+            return made(
                 status=int(body.get("status") or status),
                 code=body["code"],
                 type=str(body.get("type") or "about:blank"),
@@ -104,6 +105,17 @@ class ProblemError(TamarindError):
         if len(self.errors) > 5:
             message += f"\n  ... and {len(self.errors) - 5} more"
         return message
+
+
+class BrowserSignInProblem(ProblemError, BrowserSignInRequired):
+    """v1's answer to a person's key when their organization requires browser sign-in: the
+    problem document, and the same exception the classic API's answer becomes. Its message
+    is the server's sentence."""
+
+    def __init__(self, **kwargs: Any):
+        super().__init__(**kwargs)
+        if self.detail:
+            self.args = (self.detail,)
 
 
 def _exit_code(status: int, code: str) -> int:

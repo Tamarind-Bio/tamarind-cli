@@ -18,8 +18,10 @@ from typer.testing import CliRunner
 
 import tamarind
 from tamarind import Tamarind, browser_login, config
+from tamarind._v1.client import Tamarind as V1Client
+from tamarind.cli.commands import auth as auth_cmd
 from tamarind.cli.main import app
-from tamarind.errors import AuthError, ExitCode, TamarindError
+from tamarind.errors import AuthError, BrowserSignInRequired, ExitCode, TamarindError
 from tamarind.http import HTTPClient
 
 API = "https://app.tamarind.bio/api/"
@@ -90,6 +92,7 @@ class Server:
         self.refresh_answer = None  # a function of the request, or the default grant
         self.revoke_answer: httpx.Response | Exception = httpx.Response(200, json={})
         self.jobs_answers: list[httpx.Response] = []
+        self.jobs_forever: httpx.Response | None = None
         router.post(api + "oauth/device_authorization").mock(side_effect=self._start)
         router.post(api + "oauth/token").mock(side_effect=self._token)
         router.post(api + "oauth/revoke").mock(side_effect=self._revoke)
@@ -119,6 +122,8 @@ class Server:
 
     def _jobs(self, request):
         self.job_tokens.append(request.headers["x-api-key"])
+        if self.jobs_forever is not None:
+            return self.jobs_forever
         if self.jobs_answers:
             return self.jobs_answers.pop(0)
         return httpx.Response(200, json={"jobs": []})
@@ -390,7 +395,7 @@ def test_web_with_a_key_or_a_client_id_is_a_usage_error(server, env):
     assert res.exit_code == ExitCode.USAGE
     res = invoke(["--json", "--client-id", "svc_1", "auth", "login", "--web"])
     assert res.exit_code == ExitCode.USAGE
-    assert invoke(["--json", "auth", "login", "--no-browser", "--api-key", "k", "--no-verify"]).exit_code == ExitCode.USAGE
+    assert invoke(["--json", "auth", "login", "--no-browser", "--client-id", "svc_1"]).exit_code == ExitCode.USAGE
     assert server.starts == []
 
 
@@ -979,3 +984,173 @@ def test_an_approved_sign_in_that_cannot_be_stored_or_ended_says_so(server, env)
     res = login_web("--no-browser")
     assert res.exit_code == ExitCode.ERROR and "could not be ended at its server either" in res.error
     assert_no_secrets(res.error)
+
+
+# -- the question in plain `auth login` --------------------------------------------------------
+
+QUESTION = "How do you want to sign in?"
+
+
+@pytest.fixture
+def terminal(monkeypatch):
+    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: True)
+
+
+def test_the_question_is_asked_at_a_terminal_and_enter_picks_the_api_key(server, env, terminal):
+    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="\nsk_typed\n")
+    assert res.exit_code == 0, res.output
+    assert QUESTION in res.stdout and "1) API key (default)" in res.stdout and "2) Browser" in res.stdout
+    assert "Tamarind API key" in res.stdout  # the hidden prompt follows, as today
+    assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_typed"
+    assert server.starts == []
+    assert "sk_typed" not in res.output
+
+
+@pytest.mark.parametrize("answer", ["1", "key", "API key", " api "])
+def test_the_key_answers_go_to_the_key_prompt(server, env, terminal, answer):
+    res = invoke(["--no-json", "auth", "login", "--no-verify"], input=f"{answer}\nsk_typed\n")
+    assert res.exit_code == 0 and server.starts == []
+
+
+@pytest.mark.parametrize("answer", ["2", "browser", "Web"])
+def test_the_second_answer_runs_the_browser_sign_in(server, env, terminal, opened, answer):
+    res = invoke(["--no-json", "auth", "login", "--no-browser"], input=f"{answer}\n")
+    assert res.exit_code == 0, res.output
+    assert START_BODY["verification_uri_complete"] in res.stderr and "Signed in." in res.stdout
+    assert stored(env)["refresh_token"] == REFRESH and opened == []
+    assert_no_secrets(res.stdout, extra=("at_1",))
+
+
+def test_without_no_browser_the_chosen_browser_sign_in_opens_the_page(server, env, terminal, opened, monkeypatch):
+    monkeypatch.setattr(browser_login, "can_open_browser", lambda: True)
+    assert invoke(["--no-json", "auth", "login"], input="2\n").exit_code == 0
+    assert opened == [START_BODY["verification_uri"]]
+
+
+def test_an_unclear_answer_asks_again(server, env, terminal):
+    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="maybe\n3\n1\nsk_typed\n")
+    assert res.exit_code == 0, res.output
+    assert res.stdout.count("Please type 1 or 2.") == 2
+
+
+def test_web_and_the_key_flags_skip_the_question(server, env, terminal):
+    res = invoke(["--no-json", "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code == 0 and QUESTION not in res.stdout
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_x", "--no-verify"])
+    assert res.exit_code == 0 and QUESTION not in res.stdout
+    res = invoke(["--no-json", "auth", "login", "--client-id", "svc_1", "--no-verify"], input="cs_1\n")
+    assert res.exit_code == 0 and QUESTION not in res.stdout
+
+
+def test_without_a_terminal_or_with_json_there_is_no_question(server, env, monkeypatch):
+    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: False)
+    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="sk_typed\n")
+    assert res.exit_code == 0 and QUESTION not in res.stdout
+    assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_typed"
+    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: True)
+    res = invoke(["--json", "auth", "login", "--no-verify"], input="sk_json\n")
+    assert res.exit_code == 0 and QUESTION not in res.stdout and QUESTION not in res.stderr
+    assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_json"
+
+
+# -- a server that refuses a person's key --------------------------------------------------------
+
+SENTENCE = (
+    "Your organization requires browser sign-in for the Tamarind CLI and SDK. Update tamarind-cli "
+    "and run `tamarind auth login --web` (in Python: `tamarind.login()`)."
+)
+CODE = "browser_sign_in_required"
+SHAPES = {
+    "classic": {"error": SENTENCE, "code": CODE},
+    "backend": {"code": CODE, "detail": SENTENCE},
+}
+
+
+def refusal(shape: str = "classic") -> httpx.Response:
+    return httpx.Response(403, json=SHAPES[shape])
+
+
+@pytest.mark.parametrize("shape", sorted(SHAPES))
+def test_each_classic_answer_shape_becomes_one_error_with_the_servers_sentence(server, env, shape):
+    server.jobs_forever = refusal(shape)
+    with pytest.raises(BrowserSignInRequired) as raised:
+        HTTPClient(API, "sk_person").request("GET", "jobs")
+    assert str(raised.value) == SENTENCE and raised.value.exit_code == ExitCode.AUTH
+    assert isinstance(raised.value, AuthError)
+
+
+def test_v1s_problem_answer_becomes_the_same_error(server, env):
+    problem = {"type": "about:blank", "title": "Forbidden", "status": 403, "code": CODE, "detail": SENTENCE}
+    server.router.get("https://api.tamarind.bio/me").mock(return_value=httpx.Response(403, json=problem))
+    with V1Client(base_url="https://api.tamarind.bio", api_key="sk_person", max_retries=0) as client:
+        with pytest.raises(BrowserSignInRequired) as raised:
+            client.me.get()
+    assert str(raised.value) == SENTENCE and raised.value.exit_code == ExitCode.AUTH
+    assert raised.value.code == CODE and raised.value.status == 403
+
+
+def test_a_command_with_a_refused_key_shows_the_sentence_and_exits_3(server, env):
+    config.save_profile("default", api_key="sk_person")
+    server.jobs_forever = refusal()
+    res = jobs()
+    assert res.exit_code == ExitCode.AUTH and res.error == SENTENCE
+    # The stored key is kept, and nothing asks again.
+    assert config.load_config().api_key == "sk_person" and len(server.job_tokens) == 1
+
+
+def test_the_sdk_raises_the_same_error_on_its_first_call(server, env):
+    server.jobs_forever = refusal()
+    with pytest.raises(BrowserSignInRequired) as raised:
+        Tamarind(api_key="sk_person").jobs.list(limit=1)
+    assert str(raised.value) == SENTENCE
+
+
+def test_a_refused_key_at_login_without_a_terminal_is_the_error_and_nothing_is_saved(server, env, monkeypatch):
+    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: False)
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_person"])
+    assert res.exit_code == ExitCode.AUTH and res.error == SENTENCE and "rejected" not in res.error
+    assert not (env / "config.json").exists() and server.starts == []
+
+
+def test_a_refused_key_at_login_with_json_is_the_error_even_at_a_terminal(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--json", "auth", "login", "--api-key", "sk_person"])
+    assert res.exit_code == ExitCode.AUTH and res.error == SENTENCE
+    assert not (env / "config.json").exists() and server.starts == []
+
+
+def test_a_refused_key_at_a_terminal_offers_the_browser_and_yes_signs_in(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_person", "--no-browser"], input="y\n")
+    assert res.exit_code == 0, res.output
+    assert SENTENCE in res.stderr and "Sign in through the browser now?" in res.stdout
+    assert stored(env)["refresh_token"] == REFRESH
+    assert "sk_person" not in (env / "config.json").read_text()
+    assert_no_secrets(res.stdout, extra=("sk_person",))
+
+
+def test_enter_alone_answers_yes(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_person", "--no-browser"], input="\n")
+    assert res.exit_code == 0 and stored(env)["refresh_token"] == REFRESH
+
+
+def test_no_leaves_with_the_error_and_saves_nothing(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_person"], input="n\n")
+    assert res.exit_code == ExitCode.AUTH and res.error == SENTENCE
+    assert not (env / "config.json").exists() and not (env / "credentials.json").exists()
+
+
+def test_the_key_typed_after_the_question_is_handled_the_same_way(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--no-browser"], input="1\nsk_person\ny\n")
+    assert res.exit_code == 0, res.output
+    assert stored(env)["refresh_token"] == REFRESH and "sk_person" not in res.output
+
+
+def test_a_key_that_is_simply_wrong_is_still_rejected(server, env, terminal):
+    server.jobs_forever = httpx.Response(401, json={"message": "Unauthorized"})
+    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_wrong"])
+    assert res.exit_code == ExitCode.AUTH and "was rejected" in res.error

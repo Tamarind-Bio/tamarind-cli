@@ -20,8 +20,11 @@ import httpx
 
 from .attribution import client_headers
 from .errors import (
+    BROWSER_SIGN_IN_REQUIRED,
+    BROWSER_SIGN_IN_SENTENCE,
     APIError,
     AuthError,
+    BrowserSignInRequired,
     BudgetError,
     CustomToolBuildInProgressError,
     CustomToolBuildNotInProgressError,
@@ -486,6 +489,8 @@ def _map_error(resp: httpx.Response, *, request_path: str) -> TamarindError:
     msg = _extract_message(resp, body, is_json=is_json)
     code = resp.status_code
     problem_code = _problem_code(detail)
+    if problem_code == BROWSER_SIGN_IN_REQUIRED:
+        return BrowserSignInRequired(msg or BROWSER_SIGN_IN_SENTENCE, detail=detail)
     relative_path = "/" + request_path.lstrip("/")
     not_found_error = (
         CustomToolNotFoundError
