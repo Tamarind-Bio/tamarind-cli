@@ -68,6 +68,8 @@ _COMMAND_GROUPS = {
     "pipelines",
     "molecules",
     "assays",
+    "benchmarks",
+    "agent-builder",
 }
 
 

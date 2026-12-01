@@ -4,7 +4,7 @@ info:
   version: 1.0.0-draft.10
   summary: Run computational biology tools, and manage their inputs, outputs and access.
   description: |
-    DRAFT. Each operation's `x-build` says where it stands. All 116 operations are merged; main
+    DRAFT. Each operation's `x-build` says where it stands. All 140 operations are merged. main
     deploys to staging (`https://api-staging.tamarind.bio`), where v1 is behind the `api-v1` flag.
     Where a merged operation doesn't yet do everything this contract describes, its `x-build` names
     what's missing. The keyless catalog reads are built behind a launch switch. See DESIGN.md for the
@@ -28,13 +28,15 @@ info:
     per-key one. Until launch they need a key like every other operation. A missing key is 401
     `authentication_required`; an unknown, revoked or expired key is 401 `invalid_api_key`, one
     answer for all three, and so is a key whose owner's email belongs to more than one account.
-    When the key's account can't be confirmed yet, the answer is 503 `service_unavailable`, retryable. Use `GET /me` to check a key. A valid key without permission is always
+    When the key's account can't be confirmed yet, the answer is 503 `service_unavailable`, retryable. Use `GET /me` to check a key. A service account's client secret is not a key: sent
+    as one, it is 401 `client_secret_not_api_key`. Trade it for an access token (see **Service
+    accounts and OAuth**) and send the token as the key. A valid key without permission is always
     403. While v1 is behind the `api-v1` flag, a caller the flag doesn't cover gets the 404 an
     unknown path gets. A key can do everything its owner can do at the moment of each request, and
     never more. On `/service-accounts` and `GET /api-keys?scope=org`, an organization admin's own
     key acts as admin (see `listServiceAccounts`). Who can see and act on another member's jobs is
-    the same as on today's API (decision 74), route by route. Reading and canceling are built;
-    changing another member's job's project isn't yet.
+    the same as on today's API, route by route, except that changing another member's job's project
+    isn't supported yet.
 
     - Lists and lookups (`scope=org` and `createdBy` on `listJobs`, `name=` included, `searchJobs`
       by `names`, and `getJob` of a member's job): in an organization that shares within itself,
@@ -51,10 +53,34 @@ info:
       no key route that lists a member's files, so `listJobFiles` answers exactly the callers who
       may download the zip. A check that can't be completed is 503
       `jobs_dependency_unavailable`, retryable.
-    - `cancelJob` of a job and `updateJob`'s `projectId` (the project edit isn't built yet) open to
+    - `cancelJob` of a job and `updateJob`'s `projectId` (changing the project isn't supported yet) open to
       an admin's key and to a key the job is shared with, only in an organization that doesn't share
       within itself.
       Canceling a batch, `deleteJob`, `rerunJob` and `displayName` stay the owner's.
+
+    **Service accounts and OAuth.** A service account created while OAuth-only service accounts are
+    on for whoever creates it (`oauthOnly` on `ServiceAccount`) has client secrets instead of keys
+    (`type: clientSecret` on `ApiKey`). A client secret works only at the token endpoint,
+    `POST https://app.tamarind.bio/api/oauth/token`. That endpoint is on the website's host, also for
+    calls to `api.tamarind.bio`.
+
+    - Send `grant_type=client_credentials`, with the account's `id` as the client ID and the secret
+      as the client secret. Send them as HTTP Basic, or as the form fields `client_id` and
+      `client_secret`, not both.
+    - The answer's `access_token` works for `expires_in` seconds (one hour) wherever a key does, v1
+      included: send it as `Authorization: Bearer <token>` or `x-api-key: <token>`. `GET /me` then
+      says `credential.type: oauth`.
+    - Get a new token about a minute before it expires, and once on a 401. Share one token across
+      many workers: an account can get 600 tokens an hour, and one network can make 300 token
+      requests in 10 minutes (429 with `Retry-After`).
+    - Service accounts made before keep their API keys, which work as before. People's own keys
+      don't change.
+
+    ```
+    curl -s -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://app.tamarind.bio/api/oauth/token
+    ```
+
+    Then call v1 with `Authorization: Bearer $ACCESS_TOKEN`.
 
     A key never makes a key for its own owner: creating one
     without `serviceAccountId` is 403 `session_required`, and creating and rotating your own keys
@@ -79,7 +105,10 @@ info:
     `metadata.editableSettings`, a run's per-node `settings` overrides and `residuesByChain` picks,
     saved templates, and the fields their validation findings name (an internal name there is
     `unknown_field` at, for example, `/pipeline/nodes/fold/settings/dist_cutoff`). A custom tool
-    (`user:`) or an `mcp://` tool keeps the names its own definition uses.
+    (`user:`) or an `mcp://` tool keeps the names its own definition uses. The agent builder's
+    responses (`/agent-builder/*`) are the one deliberate exception: they are the agent service's JSON as
+    it stores it, in snake_case (`published_version`, `org_default`), so they read the same as the agent
+    builder everywhere else. Its request fields are camelCase (`expectedVersion`, `skillMd`, `keepFiles`).
 
     **Requests.** Unknown fields are rejected with 422, except inside `settings`, where they are
     reported per field by the same validation.
@@ -93,8 +122,12 @@ info:
     today's 200 while their work goes on: `commitMoleculeImport` (poll `getMoleculeImport`) and
     `cancelCustomToolBuild` (keep polling the build's version); each says so.
 
-    **Errors.** Every error is `application/problem+json` (RFC 9457): see `Problem`. Switch on
-    `code`, not on prose. Validation returns ALL problems at once in `errors`, each with a JSON
+    **Errors.** Every error the app answers is `application/problem+json` (RFC 9457): see `Problem`.
+    A few answers come from the gateway in front of the app instead, and are not Problems, so they
+    have no `code`: a body over 10 MiB (`maxRequestBytes` on `getMe`) is the gateway's own 413,
+    `{"message":"Request Entity Too Large"}`, with no `Content-Type`, `X-Request-Id` or
+    `Tamarind-Version`. Go by the status for those. Switch on `code`, not on
+    prose. Validation returns ALL problems at once in `errors`, each with a JSON
     Pointer (`pointer`) to the offending field when it's about one field; a problem with the request
     as a whole has none. A request whose fields are wrong is 422 `validation_failed`,
     and each `errors[]` entry has its own `code` (`required`, `invalid_option`, `out_of_range`,
@@ -129,7 +162,8 @@ info:
     in the queue, so repeating it finds the job queued and is 409 `job_not_finished`.
     `buildCustomTool` keeps the Custom Tools API's own rules
     (see it). `submitAssay` replays its order, or answers 409 `idempotency_order_unavailable` when the
-    key's order was placed but can't be read back (see it). SDK, CLI and MCP send a key on every such call.
+    key's order was placed but can't be read back (see it). The benchmarks operations keep today's
+    handling instead (see each). SDK, CLI and MCP send a key on every such call.
 
     Credentials are the one exception to replaying the original response. A secret is stored only
     as a hash, so it cannot be returned twice. A retry of `createApiKey` creates nothing new, and
@@ -257,13 +291,17 @@ tags:
   description: Package your own container as a tool. Also behind the `custom-tools-public-api` flag.
 - name: Assays
   description: Wet-lab orders with partner labs.
+- name: Benchmarks
+  description: Custom benchmarks of models and tools on your molecules, behind the `benchmarks-new` flag.
+- name: Agent Builder
+  description: The Tamarind agent's own agents and skills, behind the `agent-builder` flag.
 paths:
   /me:
     parameters:
     - $ref: '#/components/parameters/TamarindVersion'
     get:
       operationId: getMe
-      x-build: 'merged (website#7529, #7828)'
+      x-build: 'merged (website#7529, #7828, #8049)'
       tags:
       - Identity
       summary: Get the caller's identity, role, limits and remaining budget
@@ -315,7 +353,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     get:
       operationId: listApiKeys
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - API Keys
       summary: List API keys
@@ -376,7 +414,7 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       operationId: createApiKey
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - API Keys
       summary: Create a service account's API key
@@ -394,7 +432,11 @@ paths:
         The response is the ONLY time the secret is returned. The secret is a UUID, as the keys page
         makes them, and only its SHA-256 hash is stored. Keys have no budget or expiry yet: a
         non-null `budget` or `expiresAt` is 422 `not_supported` at that field. An account holds at
-        most 20 live created keys; past that it's 409 `api_key_limit`.
+        most 20 live created keys and client secrets together; past that it's 409 `api_key_limit`.
+
+        For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
+        clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
+        token endpoint. The secret is refused as a key.
       x-change: new
       x-replaces:
       - POST /service-accounts/create
@@ -479,7 +521,7 @@ paths:
     - $ref: '#/components/parameters/KeyId'
     get:
       operationId: getApiKey
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - API Keys
       summary: Get an API key
@@ -526,7 +568,7 @@ paths:
           $ref: '#/components/responses/Error'
     patch:
       operationId: updateApiKey
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - API Keys
       summary: Rename an API key
@@ -587,15 +629,20 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       operationId: revokeApiKey
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - API Keys
       summary: Revoke a key, effective immediately
       description: |
         Revokes a key you created with a person's key, or, for an organization admin, a service
-        account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key
+        account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a
+        revoked key
         answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A
-        service account's key can't revoke keys: 403 `org_admin_required`.
+        service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it
+        at the token endpoint at once, and revokes every token it issued. Tokens from the account's other
+        client secrets keep working. If not every one of its tokens could be revoked, the secret stays
+        revoked and the answer is 503 `service_unavailable`, retryable: revoke it again to finish (204 once
+        every token is revoked).
       x-change: new
       x-replaces:
       - DELETE /service-accounts/delete
@@ -639,7 +686,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     get:
       operationId: listServiceAccounts
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - Service Accounts
       summary: List your organization's service accounts
@@ -690,14 +737,17 @@ paths:
           $ref: '#/components/responses/Error'
     post:
       operationId: createServiceAccount
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - Service Accounts
       summary: Create a service account
       description: Create its keys with `POST /api-keys` and `serviceAccountId`. Organization admins only, with
         their own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each
         run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is already taken
-        (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`.
+        (`Nightly Sync` and `nightly  sync` are the same) is 409 `service_account_exists`. It's OAuth-only
+        (`oauthOnly`) when it's created while OAuth-only service accounts are on for you, and `createApiKey` then
+        makes client secrets for it, not keys. When that can't be checked, nothing is created, and the answer is
+        503 `service_unavailable`, retryable.
       x-change: reshaped
       x-replaces:
       - POST /service-accounts/create
@@ -767,7 +817,7 @@ paths:
         type: string
     get:
       operationId: getServiceAccount
-      x-build: 'merged (website#7636)'
+      x-build: 'merged (website#7636, #8049)'
       tags:
       - Service Accounts
       summary: Get a service account
@@ -1022,63 +1072,6 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Error'
-  /organization/sub-organizations:
-    parameters:
-    - $ref: '#/components/parameters/TamarindVersion'
-    get:
-      operationId: listSubOrganizations
-      x-build: 'merged (website#7635)'
-      tags:
-      - Organization
-      summary: List your organization's sub-organizations
-      description: The sub-organizations your organization lists that still exist, in slug order. Each one's
-        `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal account
-        is 404.
-      x-change: new
-      x-replaces:
-      - GET /getSubOrganizations
-      x-clients:
-        sdk: organization.listSubOrganizations
-        cli: org sub-orgs
-        mcp: null
-      x-mcp-excluded: Rarely needed by agents.
-      parameters:
-      - $ref: '#/components/parameters/Limit'
-      - $ref: '#/components/parameters/Cursor'
-      responses:
-        '200':
-          description: A page of sub-organizations.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrganizationPage'
-          headers:
-            Tamarind-Version:
-              $ref: '#/components/headers/TamarindVersion'
-            X-Request-Id:
-              $ref: '#/components/headers/RequestId'
-            X-RateLimit-Limit:
-              $ref: '#/components/headers/RateLimitLimit'
-            X-RateLimit-Remaining:
-              $ref: '#/components/headers/RateLimitRemaining'
-            X-RateLimit-Reset:
-              $ref: '#/components/headers/RateLimitReset'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        default:
-          $ref: '#/components/responses/Error'
   /usage:
     parameters:
     - $ref: '#/components/parameters/TamarindVersion'
@@ -1095,7 +1088,7 @@ paths:
         on JSON pages). Items are in the order of their dimension values, months oldest first.
 
         Nothing is recomputed: a figure the stored rows don't hold exactly is refused, not estimated.
-        Rows from before a breakdown was stored (every row before 2026 has no weighted hours, and the
+        Rows from before a breakdown was stored (every row before 2026 has no compute hours, and the
         source, custom-tool and pipeline breakdowns came later) make a query that needs that breakdown
         422 `not_supported`, naming the months.
 
@@ -1718,11 +1711,11 @@ paths:
         single tool. `source` matches a run only if the run recorded its channel.
 
         A value `kind`, `status`, `source`, `order` or `scope` doesn't take is 400
-        `validation_failed`, and so are these, not built yet, rather than a silently wider list:
+        `validation_failed`, and so are these, not supported yet, rather than a silently wider list:
         `projectId`, `apiKeyId`, `createdAfter` and `createdBefore`. Past its 15-second deadline a
         read is 503 `jobs_dependency_unavailable`.
 
-        Organization scope (decision 74). With
+        Organization scope. With
         `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
         under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
         organization shares within itself or you're its admin or its service account, otherwise
@@ -1837,12 +1830,12 @@ paths:
       - $ref: '#/components/parameters/Order'
       - name: projectId
         in: query
-        description: Not built yet, so any value is 400.
+        description: Not supported yet, so any value is 400.
         schema:
           type: string
       - name: apiKeyId
         in: query
-        description: Only jobs submitted with this key. Not built yet, so any value is 400.
+        description: Only jobs submitted with this key. Not supported yet, so any value is 400.
         schema:
           type: string
       - $ref: '#/components/parameters/OwnershipScope'
@@ -1876,13 +1869,13 @@ paths:
           default: false
       - name: createdAfter
         in: query
-        description: Not built yet, so any value is 400.
+        description: Not supported yet, so any value is 400.
         schema:
           type: string
           format: date-time
       - name: createdBefore
         in: query
-        description: Not built yet, so any value is 400.
+        description: Not supported yet, so any value is 400.
         schema:
           type: string
           format: date-time
@@ -2135,7 +2128,7 @@ paths:
       summary: Estimate a job's runtime and cost without running it
       description: |
         Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-        weighted hours and the job count that today's estimator computes for the submit budget gate,
+        compute hours and the job count that today's estimator computes for the submit budget gate,
         fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
         from its first 500 rows and scaled to its full row count, with a note saying so; more than
         30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
@@ -2254,6 +2247,9 @@ paths:
         required: true
         content:
           application/json:
+            example:
+              names:
+              - my-boltz-run
             schema:
               type: object
               additionalProperties: false
@@ -2367,7 +2363,7 @@ paths:
         verdict. With `lowPriority: true`, a caller or job that can't have the tier is an error at
         `/lowPriority` with the same `code` `submitJob` would refuse with. A body that fails this
         request schema, such as one with no `tool` or an unknown top-level field, is 422, because there
-        is nothing to check; so is a `gpu` (not built yet). Any other non-2xx response means it could
+        is nothing to check; so is a `gpu` (not supported yet). Any other non-2xx response means it could
         not run.
 
         Validation stops at its first refusal, so the family that refused is `failed` and the families
@@ -2560,11 +2556,7 @@ paths:
         answer is 503 `service_unavailable`, and the same request again finishes the rest. A job or
         batch deleted or moved to another account while this runs is 404.
 
-        Another member's job is 404 for now. Once built (decision 74), `projectId` on it follows
-        today's API: only in an organization that doesn't share within itself, where its admin's key
-        can file it under an organization project or one of the admin's own, and a key the job is
-        shared with can only clear it (null). A refusal of a job you can read is 403, otherwise 404.
-        `displayName` stays the owner's.
+        Another member's job is 404 for now.
       x-change: reshaped
       x-replaces:
       - PUT /updateJobProject
@@ -2720,7 +2712,7 @@ paths:
         `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
         `/reason`, because the run has nowhere to keep it.
 
-        Another member's job follows today's API (decision 74): only in an organization that doesn't
+        Another member's job follows today's API: only in an organization that doesn't
         share within itself, for its live admin's own key, or for a key the job is shared with, and
         only while the job's owner is on the organization's roster. A refusal of a job you can read is
         403 `forbidden`, otherwise 404. On another member's job, the answer's `settings` is `{}` and
@@ -2966,8 +2958,8 @@ paths:
         `organization_export_disabled`. In practice v1 refuses such an organization at authentication
         first, with 403 `organization_read_disabled`.
 
-        Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-        Authentication in the introduction), a batch only when that rule admits every job in it, and
+        Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+        the introduction), a batch only when that rule admits every job in it, and
         one that rule refuses is the same 404.
       x-change: reshaped
       x-replaces:
@@ -3056,7 +3048,7 @@ paths:
         `nextCursor` says there's more.
 
         Another member's job or batch is listed for exactly the callers who may download its
-        zip, under today's `/result` rule for a key (decision 74; today's API has no key route
+        zip, under today's `/result` rule for a key (today's API has no key route
         that lists a member's files), a batch only when that rule admits every job in it, and one
         that rule refuses is the same 404.
       x-change: new
@@ -3135,7 +3127,7 @@ paths:
         path with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control
         character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client
         accepts gzip, as every response is. Another member's job or batch follows today's
-        `/result` rule for a key (decision 74), a batch only when that rule admits every job in it, and
+        `/result` rule for a key, a batch only when that rule admits every job in it, and
         one that rule refuses is the same 404.
       x-change: reshaped
       x-replaces:
@@ -3196,8 +3188,8 @@ paths:
         none, so it answers 200 with empty `content` (today's catalog says "No log file found"). Each
         job in a batch has its own log at its `job_` id.
 
-        Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-        Authentication in the introduction), a batch only when that rule admits every job in it, and
+        Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+        the introduction), a batch only when that rule admits every job in it, and
         one that rule refuses is the same 404.
       x-change: new
       x-replaces:
@@ -8135,6 +8127,82 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Error'
+  /molecules/properties:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    patch:
+      operationId: updateMoleculeProperties
+      x-build: 'merged (website#8005)'
+      tags:
+      - Molecules
+      summary: Update Molecule Properties
+      description: |-
+        Merge different properties into many molecules, e.g. wet-lab results for a group: up to 5,000
+        items and 10 MiB per request.
+
+        Name each molecule by `moleculeId`, or by `name` within `groupId`. Keys you send are added or
+        overwritten, a key set to `null` is removed, keys you leave out are untouched; tool scores
+        aren't editable here. Items are written or refused one by one, never all-or-nothing: the
+        response counts the molecules written and lists, by position in `items`, those not found,
+        refused (with the reason) or named ambiguously. Items naming the same molecule are merged into
+        one write and share its outcome.
+
+        An unknown `groupId`, or another organization's, is 404 `molecule_group_not_found`. Where your
+        organization hides members' data from each other, a coworker's group answers the same way, and
+        a coworker's molecule named by `moleculeId` comes back in `notFound`. A name without
+        `groupId`, an item with both keys or neither, a `groupId` that isn't a UUID, no items or more
+        than 5,000, NaN or Infinity in `properties`, or a field the body doesn't define is 422
+        `validation_failed`. A body over the gateway's 10 MiB (`maxRequestBytes` on `getMe`) is the
+        gateway's own 413, not a Problem (see "Errors" above). For one molecule, `updateMoleculeMetadata` merges `properties` the same way.
+      x-change: carried
+      x-replaces:
+      - PATCH /molecules/properties
+      x-clients:
+        sdk: molecules.updateProperties
+        cli: molecules update-properties
+        mcp: updateMoleculeProperties
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMoleculePropertiesRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateMoleculePropertiesResponse'
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
   /molecules/schemas:
     parameters:
     - $ref: '#/components/parameters/TamarindVersion'
@@ -10818,6 +10886,1573 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Error'
+  /benchmarks:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: listBenchmarks
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: List Benchmarks
+      description: '`scope=mine` (default): your benchmarks. `scope=org`: every benchmark in your organization, read-only,
+        when the organization shares teammates'' work (otherwise your own, as pipelines and molecules list). `groupId`:
+        only the benchmarks whose dataset is that Molecules group (same scoping). `createdBy`: only that member''s
+        benchmarks (an email, compared case-insensitively), within the same scoping: it never shows a benchmark the
+        scope hides. `nextCursor` is opaque: send it back as `cursor` unchanged. A cursor that was changed, made up or
+        taken from another list is 400 `invalid_cursor`. Behind the `benchmarks-new` flag (off: 404 `not_found`); a
+        caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - GET /benchmarks
+      x-clients:
+        sdk: benchmarks.list
+        cli: benchmarks list
+        mcp: listBenchmarks
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(mine|org|public)$
+          default: mine
+      - name: groupId
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      - name: createdBy
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 320
+          - type: 'null'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Create Benchmark
+      description: 'Create a benchmark and, unless `autoRun` is false, launch its runs. With an `Idempotency-Key`,
+        a retry with the same key returns the benchmark the first request created, whatever the retried body says,
+        and its launch; if that benchmark was since deleted, the retry is refused (409 `idempotency_key_reused`).
+        Without a key, every request creates a new benchmark. Behind the `benchmarks-new` flag (off: 404 `not_found`);
+        a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks
+      x-clients:
+        sdk: benchmarks.create
+        cli: benchmarks create
+        mcp: createBenchmark
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBenchmarkRequest'
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/validate:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    post:
+      operationId: validateBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Validate Benchmark
+      description: 'Dry run of a create body, or of an update body (with `benchmarkId`): the definition as it would
+        be saved, its problems and warnings, and the estimate of what would launch. Starts nothing, so it is safe
+        to repeat. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks/validate
+      x-clients:
+        sdk: benchmarks.validate
+        cli: benchmarks validate
+        mcp: validateBenchmark
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: A create body, or an update body with `benchmarkId`.
+              anyOf:
+              - $ref: '#/components/schemas/CreateBenchmarkRequest'
+              - $ref: '#/components/schemas/UpdateBenchmarkRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkValidation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/update:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    post:
+      operationId: updateBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Update Benchmark
+      description: 'Change a benchmark (`benchmarkId` in the body) and launch what the change makes pending. The change
+        applies to the latest version. With an `Idempotency-Key`, a retry with the same key re-applies the change
+        and returns the launch the first request made instead of starting another. Behind the `benchmarks-new` flag
+        (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks/update
+      x-clients:
+        sdk: benchmarks.update
+        cli: benchmarks update
+        mcp: updateBenchmark
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBenchmarkRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/leaderboards:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: listBenchmarkLeaderboards
+      x-build: merged (website#8129)
+      tags:
+      - Benchmarks
+      summary: List Benchmark Leaderboards
+      description: 'Every benchmark''s leaderboard as of its latest saved results, newest first, in one call: each
+        model''s value, `n` and rank per metric, each metric''s best models (`best`, several on a tie) and the board''s
+        primary metric. Not paged: there is no cursor, and `limit` (1-500, default 100) caps the list. `scope` as
+        for `listBenchmarks`: `mine` (default), `org` (the organization''s, when it shares teammates'' work) or `public`
+        (Tamarind''s published benchmarks, readable by every account); `task` and `tool` (benchmarks with a model
+        of that tool) narrow it. A benchmark appears once its results have been saved since leaderboards were kept.
+        One whose group you can''t read now, or whose saved results were built under another score-sharing setting,
+        is left out and counted in `withheld`. Starts no jobs, but a read may request a snapshot refresh: a benchmark
+        left out for its score-sharing setting is queued to have its results saved again, in the background, so it
+        comes back. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - GET /benchmarks/leaderboards
+      x-clients:
+        sdk: benchmarks.leaderboards
+        cli: benchmarks leaderboards
+        mcp: getBenchmarkLeaderboards
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(mine|org|public)$
+          default: mine
+      - name: task
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(structure_prediction|property_prediction|design|custom)$
+          - type: 'null'
+      - name: tool
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkLeaderboardList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/{benchmarkId}:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/BenchmarkId'
+    get:
+      operationId: getBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Get Benchmark
+      description: 'A benchmark you own or can read in your organization: its definition, status and spend, with `canEdit`
+        and `canPublish`. A hosted board answers by its `public:*` id (`source: hosted`), with its own descriptor.
+        Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - GET /benchmarks/{benchmarkId}
+      x-clients:
+        sdk: benchmarks.get
+        cli: benchmarks get
+        mcp: getBenchmark
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Delete Benchmark
+      description: 'Deletes a benchmark you own. It is archived, and no longer listed or read; a public one comes
+        down from public listing first, and stays as it was if that fails. Behind the `benchmarks-new` flag (off:
+        404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - DELETE /benchmarks/{benchmarkId}
+      x-clients:
+        sdk: benchmarks.delete
+        cli: benchmarks delete
+        mcp: deleteBenchmark
+      responses:
+        '204':
+          description: Deleted.
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/{benchmarkId}/estimate:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/BenchmarkId'
+    post:
+      operationId: estimateBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Estimate Benchmark
+      description: 'Price what a run would launch now. Starts nothing, so it is safe to repeat. Behind the `benchmarks-new`
+        flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks/{benchmarkId}/estimate
+      x-clients:
+        sdk: benchmarks.estimate
+        cli: benchmarks estimate
+        mcp: estimateBenchmark
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunBenchmarkRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkEstimate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/{benchmarkId}/run:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/BenchmarkId'
+    post:
+      operationId: runBenchmark
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Run Benchmark
+      description: 'Launch the benchmark''s pending cells (`retry`: also failed and stopped ones; `rerun`: every cell).
+        With an `Idempotency-Key`, a retry with the same key returns the launch the first request made instead of
+        starting another. Without one, a launch already in progress is reported, not doubled. Behind the `benchmarks-new`
+        flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks/{benchmarkId}/run
+      x-clients:
+        sdk: benchmarks.run
+        cli: benchmarks run
+        mcp: runBenchmark
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunBenchmarkRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkRunLaunch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/{benchmarkId}/runs/{runId}/stop:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/BenchmarkId'
+    - $ref: '#/components/parameters/RunId'
+    post:
+      operationId: stopBenchmarkRun
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Stop Benchmark Run
+      description: 'Stops one of the benchmark''s runs and answers `{"stopped": runId}`. Stopping a run that has
+        already stopped answers the same, so it is safe to repeat. A run that isn''t one of this benchmark''s is 404
+        `run_not_found`. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller
+        in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - POST /benchmarks/{benchmarkId}/runs/{runId}/stop
+      x-clients:
+        sdk: benchmarks.stopRun
+        cli: benchmarks stop-run
+        mcp: stopBenchmarkRun
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkRunStopped'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /benchmarks/{benchmarkId}/results:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/BenchmarkId'
+    get:
+      operationId: getBenchmarkResults
+      x-build: 'merged (website#8053)'
+      tags:
+      - Benchmarks
+      summary: Benchmark Results
+      description: 'One page of a benchmark''s results. `format=json` (the default) answers `resultSchema`, `statistics`,
+        `subtasks` (when it has any), `items` and `nextCursor`, at most 4 MB a page: a row split across pages carries
+        `designsContinued: true`. `nextCursor` is opaque: send it back as `cursor` unchanged; one that was changed,
+        made up or taken from another list is 400 `invalid_cursor`. `format=csv` answers the whole table as
+        `text/csv`, gzipped when the client accepts it. Over 4 MB gzipped it is a 303 to a short-lived signed URL,
+        only for a key sent as `Authorization: Bearer`: with `x-api-key` it is 422 `redirect_needs_bearer`, because
+        clients forward that header to the redirect target. Fetch the URL without your key. `format` is a query
+        parameter, not `Accept`. `task`, `subset` and `target` apply to hosted boards only: on
+        your own benchmark they are 400 `invalid_filter`. Behind the `benchmarks-new` flag (off: 404 `not_found`);
+        a caller in no organization is 403 `organization_required`.'
+      x-change: carried
+      x-replaces:
+      - GET /benchmarks/{benchmarkId}/results
+      x-clients:
+        sdk: benchmarks.results
+        cli: benchmarks results
+        mcp: getBenchmarkResults
+      parameters:
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(json|csv)$
+          default: json
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 0
+          default: 100
+      - name: models
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+      - name: metrics
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: array
+            items:
+              type: string
+          - type: 'null'
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(full|compact)$
+          default: full
+      - name: statistics
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^(all|none)$
+          default: all
+      - name: task
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+      - name: subset
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+      - name: target
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchmarkResults'
+            text/csv:
+              schema:
+                type: string
+                description: 'With `format=csv`: the whole table.'
+        '303':
+          description: 'With `format=csv`, a table over 4 MB gzipped: a redirect to a short-lived signed URL, for a key sent
+            as `Authorization: Bearer` only (with `x-api-key`: 422 `redirect_needs_bearer`).'
+          headers:
+            Location:
+              description: The signed URL. Do not send your API key to it.
+              schema:
+                type: string
+                format: uri
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/catalog:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: getAgentBuilderCatalog
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Get what agents are built from
+      description: 'What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind
+        agent starts with. The response is the agent service''s JSON as it stores it, in snake_case: the one deliberate
+        exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/catalog
+      x-clients:
+        sdk: agentBuilder.getCatalog
+        cli: agent-builder catalog
+        mcp: getAgentBuilder
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentBuilderCatalog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/agents:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: listAgents
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: List your agents and your organization's
+      description: 'Your own agents, drafts and published, and the ones colleagues published to your organization,
+        newest first. The response is the agent service''s JSON as it stores it, in snake_case: the one deliberate
+        exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/agents
+      x-clients:
+        sdk: agentBuilder.listAgents
+        cli: agent-builder agents list
+        mcp: getAgentBuilder
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Create an agent
+      description: 'Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types`
+        must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is the agent
+        service''s JSON as it stores it, in snake_case: the one deliberate exception to v1''s camelCase, so it reads
+        the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - POST /agent-builder/agents
+      x-clients:
+        sdk: agentBuilder.createAgent
+        cli: agent-builder agents create
+        mcp: saveAgent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAgentRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/agents/{agentId}:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/AgentId'
+    get:
+      operationId: getAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Get an agent
+      description: 'An agent and the version you read of it: its latest for its creator, the published one for a colleague,
+        or the one `version` names. The response is the agent service''s JSON as it stores it, in snake_case: the
+        one deliberate exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/agents/{id}
+      x-clients:
+        sdk: agentBuilder.getAgent
+        cli: agent-builder agents get
+        mcp: getAgentBuilder
+      parameters:
+      - name: version
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 9999999999
+            minimum: 1
+          - type: 'null'
+          description: An older version to read. The latest when left out.
+          title: Version
+        description: An older version to read. The latest when left out.
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updateAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Save a new version of an agent
+      description: 'Saves a new version with only what changes, by the agent''s creator. A version that moved on since
+        you read it is 409 `agent_builder_conflict`: read the agent again. Tool names are checked as on create. The
+        response is the agent service''s JSON as it stores it, in snake_case: the one deliberate exception to v1''s
+        camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - POST /agent-builder/agents/{id}/changes
+      x-clients:
+        sdk: agentBuilder.updateAgent
+        cli: agent-builder agents update
+        mcp: saveAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAgentRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/agents/{agentId}/publish:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/AgentId'
+    post:
+      operationId: publishAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Publish a version of an agent to your organization
+      description: 'Publishes one saved version to your organization, by the agent''s creator. Members'' new chats
+        with it start with that version; chats already started keep theirs. The response is the agent service''s JSON
+        as it stores it, in snake_case: the one deliberate exception to v1''s camelCase, so it reads the same as the
+        agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - POST /agent-builder/agents/{id}/publish
+      x-clients:
+        sdk: agentBuilder.publishAgent
+        cli: agent-builder agents publish
+        mcp: saveAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishAgentRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPublication'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/agents/{agentId}/unpublish:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/AgentId'
+    post:
+      operationId: unpublishAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Take a published agent back to a draft
+      description: 'By its creator, or an admin of its organization. Whether you''re an admin is read live from your
+        sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`, which
+        you can retry. Unlike the website, v1 doesn''t demote an admin whose SSO groups no longer permit admin; it
+        only refuses them. The response is the agent service''s JSON as it stores it, in snake_case: the one deliberate
+        exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - POST /agent-builder/agents/{id}/unpublish
+      x-clients:
+        sdk: agentBuilder.unpublishAgent
+        cli: agent-builder agents unpublish
+        mcp: saveAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnpublishAgentRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPublication'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/tamarind-agent:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: getTamarindAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Get your Tamarind agent settings
+      description: 'Your layer of the Tamarind agent''s settings, and your organization''s beneath it (none outside
+        an organization). The response is the agent service''s JSON as it stores it, in snake_case: the one deliberate
+        exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/default
+      x-clients:
+        sdk: agentBuilder.getTamarindAgent
+        cli: agent-builder tamarind-agent get
+        mcp: getAgentBuilder
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TamarindAgentSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: updateTamarindAgent
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Save your Tamarind agent settings
+      description: 'Replaces your own layer of the Tamarind agent''s settings. Chats already started keep what they
+        started with. Tool names are checked as on an agent''s save. The response is the agent service''s JSON as
+        it stores it, in snake_case: the one deliberate exception to v1''s camelCase, so it reads the same as the
+        agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - PUT /agent-builder/default
+      x-clients:
+        sdk: agentBuilder.updateTamarindAgent
+        cli: agent-builder tamarind-agent update
+        mcp: saveAgent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTamarindAgentRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TamarindAgentSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/skills:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    get:
+      operationId: listSkills
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: List your skills and your organization's
+      description: 'Your personal skills and your organization''s, newest first. The response is the agent service''s
+        JSON as it stores it, in snake_case: the one deliberate exception to v1''s camelCase, so it reads the same
+        as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/skills
+      x-clients:
+        sdk: agentBuilder.listSkills
+        cli: agent-builder skills list
+        mcp: getAgentBuilder
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createSkill
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Create a skill
+      description: 'Saves a new personal skill from its SKILL.md and other files. An organization skill needs an organization
+        admin, which an API key never is (403), as on the website. Unlike the website, v1 takes no `source` (where
+        an imported skill''s folder came from). The response is the agent service''s JSON as it stores it, in snake_case:
+        the one deliberate exception to v1''s camelCase, so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - POST /agent-builder/skills
+      x-clients:
+        sdk: agentBuilder.createSkill
+        cli: agent-builder skills create
+        mcp: saveSkill
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSkillRequest'
+        required: true
+      responses:
+        '201':
+          description: Created
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /agent-builder/skills/{skillId}:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/SkillId'
+    get:
+      operationId: getSkill
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Get a skill and its files
+      description: 'A skill and its latest version''s files, or the version `version` names. The response is the agent
+        service''s JSON as it stores it, in snake_case: the one deliberate exception to v1''s camelCase, so it reads
+        the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - GET /agent-builder/skills/{id}
+      x-clients:
+        sdk: agentBuilder.getSkill
+        cli: agent-builder skills get
+        mcp: getAgentBuilder
+      parameters:
+      - name: version
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 9999999999
+            minimum: 1
+          - type: 'null'
+          description: An older version to read. The latest when left out.
+          title: Version
+        description: An older version to read. The latest when left out.
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: updateSkill
+      x-build: 'merged (website#8007)'
+      tags:
+      - Agent Builder
+      summary: Save a new version of a skill
+      description: 'Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version
+        by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`. The response
+        is the agent service''s JSON as it stores it, in snake_case: the one deliberate exception to v1''s camelCase,
+        so it reads the same as the agent builder everywhere else.'
+      x-change: carried
+      x-replaces:
+      - PUT /agent-builder/skills/{id}
+      x-clients:
+        sdk: agentBuilder.updateSkill
+        cli: agent-builder skills update
+        mcp: saveSkill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSkillRequest'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
 components:
   securitySchemes:
     bearerAuth:
@@ -10958,6 +12593,38 @@ components:
         type: string
         examples:
         - key_8f3a1c2e9b7d4f60a1b2c3d4e5f60718
+    AgentId:
+      name: agentId
+      in: path
+      required: true
+      description: An agent id. A malformed one is 404 `not_found`.
+      schema:
+        type: string
+        examples:
+        - agt_0123456789abcdef0123
+    SkillId:
+      name: skillId
+      in: path
+      required: true
+      description: A skill id. A malformed one is 404 `not_found`.
+      schema:
+        type: string
+        examples:
+        - skl_0123456789abcdef0123
+    BenchmarkId:
+      name: benchmarkId
+      in: path
+      required: true
+      description: A benchmark id, or a hosted board's `public:*` id where a read takes one.
+      schema:
+        type: string
+    RunId:
+      name: runId
+      in: path
+      required: true
+      description: One of the benchmark's runs, as a launch's `runId` names it.
+      schema:
+        type: string
     ProjectId:
       name: projectId
       in: path
@@ -11042,13 +12709,14 @@ components:
     Unauthorized:
       description: No key (`authentication_required`), or a key that is unknown, revoked or expired
         (`invalid_api_key`, one answer for all three), or an unclaimed agent trial past its lifetime
-        (`agent_trial_expired`).
+        (`agent_trial_expired`), or a service account's client secret sent as a key
+        (`client_secret_not_api_key`, so trade it for a token at the token endpoint).
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://docs.tamarind.bio/errors/invalid_api_key
+            type: https://app.tamarind.bio/api-docs/errors/invalid_api_key
             title: Authentication required
             status: 401
             code: invalid_api_key
@@ -11122,7 +12790,11 @@ components:
       description: The request conflicts with the resource's current state. Examples are `job_name_conflict`,
         `tool_lifetime_changed`, `job_already_finished`, `archive_failed`, and `idempotency_in_progress` and
         `job_still_starting`, which also send `Retry-After`. On project notes, a stale `version` is
-        `version_conflict` with the `currentVersion`.
+        `version_conflict` with the `currentVersion`. On benchmarks, a stale update is `revision_conflict`,
+        a change to a model or evaluator that already has results is `model_immutable` or
+        `evaluator_immutable`, and a create retried after its benchmark was deleted is
+        `idempotency_key_reused`. On the agent builder, every conflict is
+        `agent_builder_conflict`, with the agent service's own sentence as `detail`.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
@@ -11158,8 +12830,12 @@ components:
         X-RateLimit-Reset:
           $ref: '#/components/headers/RateLimitReset'
     PayloadTooLarge:
-      description: The request body or the file asked for is over the limit (`payload_too_large`). Each
+      description: >-
+        The request body or the file asked for is over the limit (`payload_too_large`). Each
         operation gives its limit. For a large batch, upload the rows as a file and submit it as a `source`.
+        A body over the gateway's 10 MiB is refused before the app sees it, as the gateway's own 413
+        (`{"message":"Request Entity Too Large"}`, with no `Content-Type` and none of the headers
+        below), not this Problem: see "Errors" above.
       content:
         application/problem+json:
           schema:
@@ -11182,7 +12858,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://docs.tamarind.bio/errors/validation_failed
+            type: https://app.tamarind.bio/api-docs/errors/validation_failed
             title: The request is invalid
             status: 422
             code: validation_failed
@@ -11369,6 +13045,216 @@ components:
         X-RateLimit-Reset:
           $ref: '#/components/headers/RateLimitReset'
   schemas:
+    AgentSaved:
+      type: object
+      additionalProperties: true
+      description: The agent and the version just saved, as the agent service stores it, in snake_case.
+      required:
+      - agent
+      - version
+      properties:
+        agent:
+          type: object
+          additionalProperties: true
+          description: The agent.
+        version:
+          type: object
+          additionalProperties: true
+          description: The version just saved.
+    AgentPublication:
+      type: object
+      additionalProperties: true
+      description: The agent after the change, as the agent service stores it, in snake_case.
+      required:
+      - agent
+      properties:
+        agent:
+          type: object
+          additionalProperties: true
+          description: The agent.
+    AgentList:
+      type: object
+      additionalProperties: true
+      description: Your agents and your colleagues' published ones, as the agent service stores it, in snake_case.
+      required:
+      - org
+      - agents
+      - org_agents
+      - starting_agent
+      properties:
+        org:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Your organization, or null outside one.
+        agents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Your own agents, drafts and published, newest first.
+        org_agents:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Agents colleagues published to your organization, newest first.
+        starting_agent:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The agent your new chats start with, while you can still use it.
+    AgentDetail:
+      type: object
+      additionalProperties: true
+      description: One agent and one of its versions, as the agent service stores it, in snake_case.
+      required:
+      - agent
+      - version
+      - custom_skill_updates
+      properties:
+        agent:
+          type: object
+          additionalProperties: true
+          description: The agent.
+        version:
+          type: object
+          additionalProperties: true
+          description: 'The version read: the latest, or the one `version` names.'
+        custom_skill_updates:
+          type: array
+          description: Newer versions of custom skills this version uses; empty unless you can save the agent.
+          items:
+            type: object
+            required:
+            - id
+            - name
+            - pinned
+            - latest
+            properties:
+              id:
+                type: string
+                description: The custom skill's id.
+              name:
+                type: string
+                description: The skill's name.
+              pinned:
+                type: integer
+                description: The version this agent version uses.
+              latest:
+                type: integer
+                description: The skill's newest version.
+    AgentBuilderCatalog:
+      type: object
+      additionalProperties: true
+      description: What the agent editor offers, as the agent service stores it, in snake_case.
+      required:
+      - capabilities
+      - subagents
+      - skills
+      - efforts
+      - default_effort
+      properties:
+        capabilities:
+          type: array
+          description: The capability groups, each with the tools it switches on.
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              label:
+                type: string
+              tools:
+                type: array
+                items:
+                  type: string
+        subagents:
+          type: array
+          description: The built-in subagents.
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              label:
+                type: string
+              description:
+                type: string
+              used_by:
+                type: array
+                items:
+                  type: string
+        skills:
+          type: array
+          description: The built-in skills.
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              description:
+                type: string
+              kind:
+                type: string
+                enum:
+                - workflow
+                - general
+        efforts:
+          type: array
+          items:
+            type: string
+          description: The efforts an agent may start a chat on.
+        default_effort:
+          type: string
+          description: The effort an agent that sets none gets.
+        models:
+          type: array
+          description: The models a Tamarind staff member may pick; absent for everyone else.
+          items:
+            type: object
+            required:
+            - id
+            - label
+            properties:
+              id:
+                type: string
+                description: The model's id.
+              label:
+                type: string
+                description: Its name in the picker, the id itself when it has none.
+    AnalysisConfigIn:
+      properties:
+        designPick:
+          type: string
+          enum:
+          - reduce
+          - best
+          - all
+          title: Designpick
+          default: reduce
+      additionalProperties: false
+      type: object
+      title: AnalysisConfigIn
+      description: 'How the analysis tabs read a design model on an input: its designs combined by each metric''s `designReduce`
+
+        (as the leaderboard does), its best design, or every design.'
+    AllOfGate:
+      properties:
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+        pass:
+          type: string
+          pattern: ^(>=|<=|>|<)-?\d+(\.\d+)?([eE]-?\d+)?$
+          title: Pass
+      additionalProperties: false
+      type: object
+      required:
+      - metric
+      - pass
+      title: AllOfGate
     AntibodySequence:
       type: object
       description: 'An antibody, for `modality: antibody`.'
@@ -11388,6 +13274,7 @@ components:
       type: object
       required:
       - id
+      - type
       - name
       - prefix
       - last4
@@ -11403,6 +13290,14 @@ components:
       properties:
         id:
           type: string
+        type:
+          type: string
+          enum:
+          - apiKey
+          - clientSecret
+          description: '`clientSecret` for an OAuth-only service account''s secret (see `ServiceAccount.oauthOnly`). It
+            works only at the token endpoint, as the client secret, with `serviceAccountId` as the client ID, and is
+            refused as a key (401 `client_secret_not_api_key`). `apiKey` for every other key.'
         name:
           type: string
           description: The name the keys page shows. A key saved without one is `Original key` (the original key) or
@@ -11501,7 +13396,8 @@ components:
         properties:
           secret:
             type: string
-            description: The full key, a UUID. Returned once, then never again.
+            description: 'The full key, a UUID. For `type: clientSecret`, it''s the client secret. Returned once,
+              then never again.'
             examples:
             - 3f2b8c1e-5d4a-4e9b-8a7c-1d2e3f4a5b6c
     AppendNoteResponse:
@@ -11519,6 +13415,1744 @@ components:
       - note
       - entry
       type: object
+    PropertyAxisIn:
+      properties:
+        property:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Property
+      additionalProperties: false
+      type: object
+      required:
+      - property
+      title: PropertyAxisIn
+      description: 'A scatter axis read from the rows instead of a metric: a row property (a measured value such as
+        log10 KD), the
+
+        same on every model''s point for a row.'
+    PanelIn:
+      properties:
+        title:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Title
+        charts:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/ScatterChartIn'
+            - $ref: '#/components/schemas/HistogramChartIn'
+            - $ref: '#/components/schemas/BoxChartIn'
+            - $ref: '#/components/schemas/ViolinChartIn'
+            - $ref: '#/components/schemas/ConfusionChartIn'
+            - $ref: '#/components/schemas/CoverageChartIn'
+            discriminator:
+              propertyName: type
+              mapping:
+                box: '#/components/schemas/BoxChartIn'
+                confusion: '#/components/schemas/ConfusionChartIn'
+                coverage: '#/components/schemas/CoverageChartIn'
+                histogram: '#/components/schemas/HistogramChartIn'
+                scatter: '#/components/schemas/ScatterChartIn'
+                violin: '#/components/schemas/ViolinChartIn'
+          type: array
+          maxItems: 8
+          title: Charts
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      title: PanelIn
+    ModelSpecIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9_-]{1,40}$
+          title: Key
+        label:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Label
+        tool:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Tool
+        modelId:
+          anyOf:
+          - type: string
+            maxLength: 128
+            minLength: 1
+          - type: 'null'
+          title: Modelid
+        modelName:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Modelname
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+        inputMap:
+          additionalProperties:
+            type: string
+          type: object
+          title: Inputmap
+        outputs:
+          additionalProperties:
+            type: string
+          type: object
+          title: Outputs
+        rowSettings:
+          additionalProperties:
+            additionalProperties: true
+            type: object
+          type: object
+          title: Rowsettings
+        designs:
+          anyOf:
+          - $ref: '#/components/schemas/DesignsSource'
+          - type: 'null'
+        color:
+          anyOf:
+          - type: string
+            pattern: ^#[0-9a-fA-F]{6}$
+          - type: 'null'
+          title: Color
+        run:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Run
+        kind:
+          anyOf:
+          - type: string
+            enum:
+            - tool
+            - design
+          - type: 'null'
+          title: Kind
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      - tool
+      title: ModelSpecIn
+    MinCoverage:
+      properties:
+        minCoverage:
+          type: number
+          maximum: 1.0
+          exclusiveMinimum: 0.0
+          title: Mincoverage
+      additionalProperties: false
+      type: object
+      required:
+      - minCoverage
+      title: MinCoverage
+    MetricSpecIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Key
+        label:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Label
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/FromEvaluator'
+          - $ref: '#/components/schemas/FromModelOutput'
+          - $ref: '#/components/schemas/FromProperty'
+          - $ref: '#/components/schemas/FromRowScore'
+          - $ref: '#/components/schemas/FromDesignProperty'
+          - $ref: '#/components/schemas/FromCompare'
+          - $ref: '#/components/schemas/FromAllOf'
+          title: Source
+        better:
+          anyOf:
+          - type: string
+            enum:
+            - max
+            - min
+          - type: 'null'
+          title: Better
+        aggregate:
+          type: string
+          title: Aggregate
+          default: mean
+        designReduce:
+          type: string
+          title: Designreduce
+          default: mean
+        ranked:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Ranked
+        tieMargin:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Tiemargin
+        decimals:
+          anyOf:
+          - type: integer
+            maximum: 10.0
+            minimum: 0.0
+          - type: 'null'
+          title: Decimals
+        groupBy:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Groupby
+        groupAggregate:
+          type: string
+          enum:
+          - mean
+          - median
+          title: Groupaggregate
+          default: mean
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      - source
+      title: MetricSpecIn
+    MetricColorsIn:
+      properties:
+        mode:
+          type: string
+          enum:
+          - heatmap
+          - cutoffs
+          title: Mode
+          default: heatmap
+        tiers:
+          items:
+            $ref: '#/components/schemas/ColorTierIn'
+          type: array
+          maxItems: 6
+          title: Tiers
+        direction:
+          anyOf:
+          - $ref: '#/components/schemas/HeatmapDirectionIn'
+          - type: 'null'
+        range:
+          anyOf:
+          - $ref: '#/components/schemas/HeatmapRangeIn'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      title: MetricColorsIn
+      description: 'How the Results board colours one metric: a row-wise heatmap, or cutoff tiers. A heatmap reads the
+        metric''s
+
+        `better` on every row unless `direction` says to follow a row column, and scales each row on its own unless
+
+        `range` fixes the scale.'
+    LeaderboardConfigIn:
+      properties:
+        sortBy:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,60}$
+          - type: 'null'
+          title: Sortby
+        dir:
+          type: string
+          enum:
+          - best
+          - worst
+          title: Dir
+          default: best
+        star:
+          type: string
+          enum:
+          - rank1
+          - none
+          title: Star
+          default: rank1
+      additionalProperties: false
+      type: object
+      title: LeaderboardConfigIn
+    IntervalsConfigIn:
+      properties:
+        level:
+          type: number
+          maximum: 0.999
+          minimum: 0.5
+          title: Level
+          default: 0.95
+        baseline:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_-]{1,40}$
+          - type: 'null'
+          title: Baseline
+      additionalProperties: false
+      type: object
+      title: IntervalsConfigIn
+      description: 'Confidence intervals on the leaderboard''s values (a percentile bootstrap over the inputs), and
+        optionally each
+
+        model''s paired difference against a baseline model. Left out, nothing changes and no interval is computed.'
+    HistogramChartIn:
+      properties:
+        type:
+          type: string
+          const: histogram
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - metric
+      title: HistogramChartIn
+      description: The spread of one metric's per-input values, one series per model.
+    HeatmapRangeIn:
+      properties:
+        min:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min
+        max:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max
+      additionalProperties: false
+      type: object
+      title: HeatmapRangeIn
+      description: 'A heatmap on a fixed scale instead of each row''s own: values from `min` (worst end when higher
+        is better) to
+
+        `max` take the full gradient, and values outside clamp to the ends. E.g. DockQ 0-1, RMSD 0-5. Either end may
+        be
+
+        left out, and that end is the row''s own lowest (or highest) value.'
+    HeatmapDirectionIn:
+      properties:
+        byColumn:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Bycolumn
+        positiveClass:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Positiveclass
+        threshold:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Threshold
+        positiveIf:
+          type: string
+          enum:
+          - '>='
+          - <=
+          title: Positiveif
+          default: '>='
+      additionalProperties: false
+      type: object
+      required:
+      - byColumn
+      title: HeatmapDirectionIn
+      description: 'A heatmap that reads the metric''s direction on some rows and the reverse on the rest: the rows
+        whose
+
+        `byColumn` (a row property) is `positiveClass`, or reaches `threshold` (`positiveIf` ">=" or "<="), are the
+
+        positive ones. E.g. ipTM against `binding = true`: on a binder the most confident model is best, on a non-binder
+
+        the least. Rows with no value in the column stay uncoloured.'
+    HeadToHeadConfigIn:
+      properties:
+        metric:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,60}$
+          - type: 'null'
+          title: Metric
+        a:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_-]{1,40}$
+          - type: 'null'
+          title: A
+        b:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_-]{1,40}$
+          - type: 'null'
+          title: B
+      additionalProperties: false
+      type: object
+      title: HeadToHeadConfigIn
+    HardestConfigIn:
+      properties:
+        metric:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,60}$
+          - type: 'null'
+          title: Metric
+        model:
+          anyOf:
+          - type: string
+            pattern: ^[a-z0-9_-]{1,40}$
+          - type: 'null'
+          title: Model
+        n:
+          type: integer
+          maximum: 10000.0
+          minimum: 0.0
+          title: N
+          default: 24
+        across:
+          type: string
+          enum:
+          - model
+          - mean
+          - min
+          title: Across
+          default: model
+      additionalProperties: false
+      type: object
+      title: HardestConfigIn
+      description: The Hardest inputs tab's opening view.
+    FromRowScore:
+      properties:
+        rowScore:
+          type: string
+          maxLength: 400
+          minLength: 3
+          title: Rowscore
+      additionalProperties: false
+      type: object
+      required:
+      - rowScore
+      title: FromRowScore
+    FromProperty:
+      properties:
+        property:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Property
+      additionalProperties: false
+      type: object
+      required:
+      - property
+      title: FromProperty
+    FromModelOutput:
+      properties:
+        modelOutput:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Modeloutput
+        chain:
+          anyOf:
+          - type: integer
+            maximum: 10000.0
+            minimum: 0.0
+          - type: string
+            enum:
+            - mean
+            - min
+            - max
+          - type: 'null'
+          title: Chain
+      additionalProperties: false
+      type: object
+      required:
+      - modelOutput
+      title: FromModelOutput
+    FromEvaluator:
+      properties:
+        evaluator:
+          type: string
+          pattern: ^[a-z0-9_-]{1,40}$
+          title: Evaluator
+        column:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Column
+        chain:
+          anyOf:
+          - type: integer
+            maximum: 10000.0
+            minimum: 0.0
+          - type: string
+            enum:
+            - mean
+            - min
+            - max
+          - type: 'null'
+          title: Chain
+      additionalProperties: false
+      type: object
+      required:
+      - evaluator
+      - column
+      title: FromEvaluator
+    FromDesignProperty:
+      properties:
+        designProperty:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Designproperty
+      additionalProperties: false
+      type: object
+      required:
+      - designProperty
+      title: FromDesignProperty
+    FromCompare:
+      properties:
+        compare:
+          $ref: '#/components/schemas/Compare'
+      additionalProperties: false
+      type: object
+      required:
+      - compare
+      title: FromCompare
+    FromAllOf:
+      properties:
+        allOf:
+          items:
+            $ref: '#/components/schemas/AllOfGate'
+          type: array
+          maxItems: 6
+          minItems: 2
+          title: Allof
+      additionalProperties: false
+      type: object
+      required:
+      - allOf
+      title: FromAllOf
+    EvaluatorSpecIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9_-]{1,40}$
+          title: Key
+        label:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Label
+        tool:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Tool
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+        inputMap:
+          additionalProperties:
+            type: string
+          type: object
+          title: Inputmap
+        appliesTo:
+          anyOf:
+          - type: string
+            const: all
+          - items:
+              type: string
+            type: array
+          title: Appliesto
+          default: all
+        rowSettings:
+          additionalProperties:
+            additionalProperties: true
+            type: object
+          type: object
+          title: Rowsettings
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      - tool
+      title: EvaluatorSpecIn
+    EvaluatorColumn:
+      properties:
+        evaluator:
+          type: string
+          pattern: ^[a-z0-9_-]{1,40}$
+          title: Evaluator
+        column:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Column
+      additionalProperties: false
+      type: object
+      required:
+      - evaluator
+      - column
+      title: EvaluatorColumn
+    DistributionsConfigIn:
+      properties:
+        view:
+          type: string
+          enum:
+          - bars
+          - curves
+          title: View
+          default: bars
+        bins:
+          type: integer
+          maximum: 100.0
+          minimum: 3.0
+          title: Bins
+          default: 10
+        sharedAxis:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Sharedaxis
+      additionalProperties: false
+      type: object
+      title: DistributionsConfigIn
+    DesignsSource:
+      properties:
+        group:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Group
+        rowBy:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Rowby
+      additionalProperties: false
+      type: object
+      required:
+      - group
+      - rowBy
+      title: DesignsSource
+      description: 'Imported designs for a `dataset` pseudo-model: molecules of another group, attached to rows by a
+        property.'
+    DesignPropertyRef:
+      properties:
+        designProperty:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Designproperty
+      additionalProperties: false
+      type: object
+      required:
+      - designProperty
+      title: DesignPropertyRef
+    CreateBenchmarkRequest:
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Name
+        description:
+          type: string
+          maxLength: 4000
+          title: Description
+          default: ''
+        task:
+          type: string
+          enum:
+          - structure_prediction
+          - property_prediction
+          - design
+          - custom
+          title: Task
+          default: custom
+        groupId:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Groupid
+        autoRun:
+          type: boolean
+          title: Autorun
+          default: true
+        maxWeightedHours:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Maxweightedhours
+        models:
+          items:
+            $ref: '#/components/schemas/ModelSpecIn'
+          type: array
+          maxItems: 50
+          title: Models
+        evaluators:
+          items:
+            $ref: '#/components/schemas/EvaluatorSpecIn'
+          type: array
+          maxItems: 50
+          title: Evaluators
+        metrics:
+          items:
+            $ref: '#/components/schemas/MetricSpecIn'
+          type: array
+          maxItems: 200
+          title: Metrics
+        resultsConfig:
+          $ref: '#/components/schemas/ResultsConfigIn'
+        methods:
+          type: string
+          maxLength: 10000
+          title: Methods
+          default: ''
+        subtasks:
+          items:
+            $ref: '#/components/schemas/SubtaskIn'
+          type: array
+          maxItems: 20
+          title: Subtasks
+        author:
+          type: string
+          maxLength: 200
+          title: Author
+          default: ''
+        citation:
+          type: string
+          maxLength: 4000
+          title: Citation
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - groupId
+      title: CreateBenchmarkRequest
+    CoverageChartIn:
+      properties:
+        type:
+          type: string
+          const: coverage
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+        coverage:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Coverage
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - metric
+      title: CoverageChartIn
+      description: 'A score comparison against a class (AUROC, mean difference, …) over only the units each model is
+        confident
+
+        about, swept over a cutoff: the metric over the units kept, and how many are kept. A unit is a group for a
+
+        per-group metric (kept when any of its rows scores at or above the cutoff) and a row otherwise. `coverage` adds
+        a
+
+        readout of the metric over that fraction of units the model is most confident about (0.5: the most confident
+
+        half).'
+    ConfusionChartIn:
+      properties:
+        type:
+          type: string
+          const: confusion
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+        threshold:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Threshold
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - metric
+      title: ConfusionChartIn
+      description: 'A 2x2 confusion matrix (TP, FP, FN, TN) per model for one classification comparison metric. A score
+        is cut at
+
+        `threshold`, else at the metric''s own `threshold`, else at the cut that maximizes Youden''s J for each model;
+        a
+
+        predicted label needs no cut.'
+    Compare:
+      properties:
+        prediction:
+          anyOf:
+          - type: string
+          - $ref: '#/components/schemas/EvaluatorColumn'
+          - $ref: '#/components/schemas/FromProperty'
+          - $ref: '#/components/schemas/FromRowScore'
+          - $ref: '#/components/schemas/DesignPropertyRef'
+          title: Prediction
+        truth:
+          anyOf:
+          - type: string
+          - $ref: '#/components/schemas/DesignPropertyRef'
+          - $ref: '#/components/schemas/EvaluatorColumn'
+          title: Truth
+        stat:
+          type: string
+          enum:
+          - abs_error
+          - pearson
+          - spearman
+          - kendall
+          - rmse
+          - bias
+          - r2
+          - within_tolerance
+          - accuracy
+          - f1
+          - precision
+          - recall
+          - mcc
+          - auroc
+          - auprc
+          - hit_rate
+          - enrichment
+          - tp
+          - fp
+          - fn
+          - tn
+          - specificity
+          - fpr
+          - npv
+          - balanced_accuracy
+          - mean_difference
+          - cohens_d
+          title: Stat
+        positiveClass:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Positiveclass
+        tolerance:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Tolerance
+        topFraction:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Topfraction
+        scoreDirection:
+          anyOf:
+          - type: string
+            enum:
+            - higher
+            - lower
+          - type: 'null'
+          title: Scoredirection
+        threshold:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Threshold
+      additionalProperties: false
+      type: object
+      required:
+      - prediction
+      - truth
+      - stat
+      title: Compare
+    ColorTierIn:
+      properties:
+        label:
+          type: string
+          maxLength: 60
+          minLength: 1
+          title: Label
+        min:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Min
+        max:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max
+        color:
+          type: string
+          enum:
+          - green
+          - lightgreen
+          - yellow
+          - orange
+          - red
+          - blue
+          - purple
+          - gray
+          title: Color
+      additionalProperties: false
+      type: object
+      required:
+      - label
+      - color
+      title: ColorTierIn
+      description: 'One cutoff tier: values >= `min` (or <= `max`) take its colour; the strictest tier a value reaches
+        wins.'
+    BoxChartIn:
+      properties:
+        type:
+          type: string
+          const: box
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+        level:
+          anyOf:
+          - type: string
+            enum:
+            - input
+            - design
+          - type: 'null'
+          title: Level
+        groupBy:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Groupby
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - metric
+      title: BoxChartIn
+      description: The spread of one metric's values as a box plot with every value overlaid, one box per model.
+    BoardSortIn:
+      properties:
+        key:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Key
+        dir:
+          type: string
+          enum:
+          - asc
+          - desc
+          title: Dir
+          default: asc
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      title: BoardSortIn
+    BoardConfigIn:
+      properties:
+        sort:
+          anyOf:
+          - $ref: '#/components/schemas/BoardSortIn'
+          - type: 'null'
+        hiddenMetrics:
+          items:
+            type: string
+          type: array
+          title: Hiddenmetrics
+        bestInRow:
+          type: string
+          enum:
+          - unique
+          - ties
+          - 'off'
+          title: Bestinrow
+          default: unique
+      additionalProperties: false
+      type: object
+      title: BoardConfigIn
+      description: The Results board's opening view.
+    BenchmarkValidation:
+      type: object
+      description: 'A dry run: the definition as it would be saved, and what is wrong with it.'
+      required:
+      - valid
+      - definition
+      - problems
+      - warnings
+      - estimate
+      properties:
+        valid:
+          type: boolean
+        definition:
+          type: object
+          additionalProperties: true
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchmarkFinding'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchmarkFinding'
+        estimate:
+          anyOf:
+          - $ref: '#/components/schemas/BenchmarkEstimate'
+          - type: 'null'
+    BenchmarkUpdated:
+      allOf:
+      - $ref: '#/components/schemas/Benchmark'
+      - type: object
+        properties:
+          launch:
+            description: What the change launched; null when it made nothing pending.
+            anyOf:
+            - $ref: '#/components/schemas/BenchmarkLaunch'
+            - type: 'null'
+    BenchmarkSummary:
+      type: object
+      additionalProperties: true
+      description: A benchmark as a list shows it.
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        task:
+          anyOf:
+          - type: string
+          - type: 'null'
+        groupId:
+          type: string
+        owner:
+          type: string
+        mine:
+          type: boolean
+        visibility:
+          type: string
+        models:
+          type: array
+          items:
+            type: string
+          description: Model keys.
+        evaluators:
+          type: array
+          items:
+            type: string
+          description: Evaluator keys.
+        modelTools:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              tool:
+                anyOf:
+                - type: string
+                - type: 'null'
+        evaluatorTools:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              tool:
+                anyOf:
+                - type: string
+                - type: 'null'
+        author:
+          type: string
+        status:
+          type: string
+        lastRunAt:
+          anyOf:
+          - type: string
+          - type: 'null'
+        createdAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        updatedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    BenchmarkRunStopped:
+      type: object
+      required:
+      - stopped
+      properties:
+        stopped:
+          type: string
+          description: The run stopped.
+    BenchmarkRunLaunch:
+      type: object
+      required:
+      - launch
+      properties:
+        launch:
+          anyOf:
+          - $ref: '#/components/schemas/BenchmarkLaunch'
+          - type: 'null'
+    BenchmarkResults:
+      type: object
+      description: One page of results (`format=json`).
+      required:
+      - resultSchema
+      - statistics
+      - items
+      - nextCursor
+      properties:
+        resultSchema:
+          type: object
+          additionalProperties: true
+          description: The columns of `items`.
+        statistics:
+          type: object
+          additionalProperties: true
+          description: 'Each metric''s statistics (`statistics=none`: left out).'
+        subtasks:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Per subtask, when the benchmark has subtasks.
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: 'One per row. A row split across pages carries `designsContinued: true`.'
+        nextCursor:
+          description: Opaque. The next page's `cursor`, as it is; null on the last page.
+          anyOf:
+          - type: string
+          - type: 'null'
+    BenchmarkPage:
+      type: object
+      required:
+      - items
+      - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchmarkSummary'
+        nextCursor:
+          description: Opaque. The next page's `cursor`, as it is; null on the last page.
+          anyOf:
+          - type: string
+          - type: 'null'
+    BenchmarkLeaderboardList:
+      type: object
+      required:
+      - items
+      - withheld
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchmarkLeaderboardEntry'
+        withheld:
+          type: integer
+          minimum: 0
+          description: 'How many benchmarks were left out: their group isn''t readable to you now, or their saved results
+            were built under another score-sharing setting (queued to be saved again).'
+    BenchmarkLeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required:
+      - benchmarkId
+      - name
+      - task
+      - snapshotId
+      - savedAt
+      - revision
+      - current
+      - complete
+      - leaderboard
+      properties:
+        benchmarkId:
+          type: string
+        name:
+          type: string
+        task:
+          type: string
+          enum:
+          - structure_prediction
+          - property_prediction
+          - design
+          - custom
+        snapshotId:
+          type: string
+          description: The saved results this leaderboard is from.
+        savedAt:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          description: The benchmark revision the results were saved for.
+        current:
+          type: boolean
+          description: Whether the benchmark hasn't been edited since its results were saved.
+        complete:
+          type: boolean
+          description: Whether no cell was still pending or running when the results were saved.
+        leaderboard:
+          $ref: '#/components/schemas/BenchmarkLeaderboard'
+    BenchmarkLeaderboard:
+      type: object
+      required:
+      - schema
+      - primary
+      - models
+      - metrics
+      properties:
+        schema:
+          type: string
+          description: The summary format, `leaderboard/v1`.
+        primary:
+          anyOf:
+          - type: string
+            description: The board's primary metric's `key`.
+          - type: 'null'
+        models:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            - tool
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              tool:
+                anyOf:
+                - type: string
+                - type: 'null'
+        metrics:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            - better
+            - ranked
+            - best
+            - values
+            properties:
+              key:
+                type: string
+              label:
+                anyOf:
+                - type: string
+                - type: 'null'
+              better:
+                anyOf:
+                - type: string
+                  enum:
+                  - max
+                  - min
+                - type: 'null'
+              ranked:
+                anyOf:
+                - type: boolean
+                - type: 'null'
+              best:
+                type: array
+                items:
+                  type: string
+                description: 'The models ranked first: several on a tie.'
+              values:
+                type: object
+                description: Each model's result, by model `key`.
+                additionalProperties:
+                  type: object
+                  required:
+                  - value
+                  - n
+                  - rank
+                  properties:
+                    value:
+                      type: number
+                    n:
+                      anyOf:
+                      - type: integer
+                      - type: 'null'
+                    rank:
+                      anyOf:
+                      - type: integer
+                      - type: 'null'
+    BenchmarkLaunch:
+      type: object
+      description: What a create, update or run launched.
+      required:
+      - launched
+      - reason
+      - runId
+      - estimate
+      - cells
+      - skipped
+      - error
+      properties:
+        launched:
+          type: boolean
+        reason:
+          description: Why it launched, or why not (`launch_in_progress`, `budget_exceeded`, …).
+          anyOf:
+          - type: string
+          - type: 'null'
+        runId:
+          description: The run it started.
+          anyOf:
+          - type: string
+          - type: 'null'
+        estimate:
+          anyOf:
+          - $ref: '#/components/schemas/BenchmarkEstimate'
+          - type: 'null'
+        cells:
+          type: integer
+          description: The results it will compute.
+        skipped:
+          type: array
+          description: Results it didn't start, and why.
+          items:
+            type: object
+            properties:
+              row:
+                type: string
+              model:
+                anyOf:
+                - type: string
+                - type: 'null'
+              evaluator:
+                anyOf:
+                - type: string
+                - type: 'null'
+              reason:
+                type: string
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+    BenchmarkFinding:
+      type: object
+      description: A problem or warning in a benchmark's definition.
+      required:
+      - code
+      - pointer
+      - detail
+      properties:
+        code:
+          type: string
+        pointer:
+          type: string
+          description: A JSON pointer into the request body.
+        detail:
+          type: string
+    BenchmarkEstimate:
+      type: object
+      description: What a launch would cost.
+      required:
+      - weightedHours
+      - jobs
+      - notes
+      properties:
+        weightedHours:
+          type: number
+        jobs:
+          type: integer
+        cells:
+          type: integer
+          description: 'On `estimateBenchmark`: the results the run would compute.'
+        notes:
+          type: array
+          items:
+            type: string
+    BenchmarkDetail:
+      allOf:
+      - $ref: '#/components/schemas/Benchmark'
+      - type: object
+        properties:
+          canEdit:
+            type: boolean
+            description: 'Whether you can change it: true for its owner.'
+          canPublish:
+            type: boolean
+    BenchmarkCreated:
+      allOf:
+      - $ref: '#/components/schemas/Benchmark'
+      - type: object
+        properties:
+          launch:
+            description: 'What it launched; null with `autoRun: false`.'
+            anyOf:
+            - $ref: '#/components/schemas/BenchmarkLaunch'
+            - type: 'null'
+          warnings:
+            type: array
+            items:
+              $ref: '#/components/schemas/BenchmarkFinding'
+    Benchmark:
+      type: object
+      additionalProperties: true
+      description: 'A benchmark: who owns it, its status and spend, and the definition''s fields as `createBenchmark`
+        takes them (`models`, `evaluators`, `metrics`, `resultsConfig`, `subtasks`, …).'
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        task:
+          anyOf:
+          - type: string
+          - type: 'null'
+        groupId:
+          type: string
+          description: The Molecules group whose molecules are its rows.
+        owner:
+          type: string
+          description: The owner's email.
+        visibility:
+          type: string
+        autoRun:
+          type: boolean
+        maxWeightedHours:
+          anyOf:
+          - type: number
+          - type: 'null'
+        status:
+          type: object
+          additionalProperties: true
+          properties:
+            state:
+              type: string
+            numInputs:
+              type: object
+              description: The dataset's input molecules, and how many no run has started yet.
+              properties:
+                total:
+                  type: integer
+                new:
+                  type: integer
+            cells:
+              type: object
+              additionalProperties: true
+            spentWeightedHours:
+              type: number
+            pendingEstimate:
+              anyOf:
+              - type: object
+                properties:
+                  weightedHours:
+                    type: number
+              - type: 'null'
+        createdAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        updatedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    PublishAgentRequest:
+      properties:
+        version:
+          type: integer
+          minimum: 1.0
+          title: Version
+          description: The saved version to publish to your organization.
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      title: PublishAgentBody
+    CreateSkillRequest:
+      properties:
+        skillMd:
+          type: string
+          title: Skillmd
+          description: The whole SKILL.md, starting with its `---` header.
+        files:
+          additionalProperties:
+            type: string
+          type: object
+          title: Files
+          description: The skill's other files, path to text.
+          default: {}
+        scope:
+          type: string
+          enum:
+          - personal
+          - org
+          title: Scope
+          description: '`org` needs an organization admin, which an API key never is.'
+          default: personal
+      additionalProperties: false
+      type: object
+      required:
+      - skillMd
+      title: CreateSkillBody
+    CreateAgentRequest:
+      properties:
+        definition:
+          additionalProperties: true
+          type: object
+          title: Definition
+          description: The agent's definition. Only `name` is required.
+      additionalProperties: false
+      type: object
+      required:
+      - definition
+      title: CreateAgentBody
+    ResultsConfigIn:
+      properties:
+        truth:
+          items:
+            type: string
+          type: array
+          title: Truth
+        hiddenProperties:
+          items:
+            type: string
+          type: array
+          title: Hiddenproperties
+        metricOrder:
+          items:
+            type: string
+          type: array
+          title: Metricorder
+        hiddenModels:
+          items:
+            type: string
+          type: array
+          title: Hiddenmodels
+        colors:
+          additionalProperties:
+            $ref: '#/components/schemas/MetricColorsIn'
+          type: object
+          maxProperties: 200
+          title: Colors
+        analysis:
+          anyOf:
+          - $ref: '#/components/schemas/AnalysisConfigIn'
+          - type: 'null'
+        leaderboard:
+          anyOf:
+          - $ref: '#/components/schemas/LeaderboardConfigIn'
+          - type: 'null'
+        hardest:
+          anyOf:
+          - $ref: '#/components/schemas/HardestConfigIn'
+          - type: 'null'
+        headToHead:
+          anyOf:
+          - $ref: '#/components/schemas/HeadToHeadConfigIn'
+          - type: 'null'
+        tabs:
+          anyOf:
+          - $ref: '#/components/schemas/TabsConfigIn'
+          - type: 'null'
+        board:
+          anyOf:
+          - $ref: '#/components/schemas/BoardConfigIn'
+          - type: 'null'
+        distributions:
+          anyOf:
+          - $ref: '#/components/schemas/DistributionsConfigIn'
+          - type: 'null'
+        ranking:
+          anyOf:
+          - $ref: '#/components/schemas/RankingConfigIn'
+          - type: 'null'
+        intervals:
+          anyOf:
+          - $ref: '#/components/schemas/IntervalsConfigIn'
+          - type: 'null'
+        structures:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Structures
+        panels:
+          items:
+            $ref: '#/components/schemas/PanelIn'
+          type: array
+          maxItems: 6
+          title: Panels
+      additionalProperties: false
+      type: object
+      title: ResultsConfigIn
+    RemoveKeys:
+      properties:
+        models:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          title: Models
+        evaluators:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          title: Evaluators
+        metrics:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          title: Metrics
+        subtasks:
+          items:
+            type: string
+          type: array
+          maxItems: 20
+          title: Subtasks
+      additionalProperties: false
+      type: object
+      title: RemoveKeys
+    RankingConfigIn:
+      properties:
+        rows:
+          anyOf:
+          - type: string
+            enum:
+            - shared
+            - own
+          - $ref: '#/components/schemas/MinCoverage'
+          title: Rows
+          default: shared
+        includeRunning:
+          type: boolean
+          title: Includerunning
+          default: false
+        failed:
+          type: string
+          enum:
+          - skip
+          - count
+          title: Failed
+          default: skip
+      additionalProperties: false
+      type: object
+      title: RankingConfigIn
+      description: 'Which rows a metric is computed on.
+
+
+        `shared` (the default): the rows every ranked model has a value for, so no model is scored on easier rows.
+
+        `own`: each model on all of its own rows (its `n` says how many). `{"minCoverage": x}`: shared rows over the
+
+        models with values on at least that share of the rows; the others are shown on their own rows, unranked.
+
+        `includeRunning`: a model still running takes part with the values it has, instead of sitting out.
+
+        `failed`: `skip` (the default) leaves a row where the model''s job failed or was stopped out of the comparison;
+
+        `count` keeps it as one non-pass of a `pass_rate` metric (other aggregates and comparisons are unchanged).'
     ResultsPreparing:
       type: object
       required:
@@ -13716,6 +17350,496 @@ components:
       - Deployed
       type: string
       description: Today's custom tool statuses.
+    UpdateBenchmarkRequest:
+      properties:
+        benchmarkId:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Benchmarkid
+        name:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Name
+        description:
+          anyOf:
+          - type: string
+            maxLength: 4000
+          - type: 'null'
+          title: Description
+        task:
+          anyOf:
+          - type: string
+            enum:
+            - structure_prediction
+            - property_prediction
+            - design
+            - custom
+          - type: 'null'
+          title: Task
+        autoRun:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Autorun
+        maxWeightedHours:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: 'null'
+          title: Maxweightedhours
+        resultsConfig:
+          anyOf:
+          - $ref: '#/components/schemas/ResultsConfigIn'
+          - type: 'null'
+        methods:
+          anyOf:
+          - type: string
+            maxLength: 10000
+          - type: 'null'
+          title: Methods
+        author:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Author
+        citation:
+          anyOf:
+          - type: string
+            maxLength: 4000
+          - type: 'null'
+          title: Citation
+        models:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ModelSpecIn'
+            type: array
+            maxItems: 50
+          - type: 'null'
+          title: Models
+        evaluators:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/EvaluatorSpecIn'
+            type: array
+            maxItems: 50
+          - type: 'null'
+          title: Evaluators
+        metrics:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/MetricSpecIn'
+            type: array
+            maxItems: 200
+          - type: 'null'
+          title: Metrics
+        subtasks:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/SubtaskIn'
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Subtasks
+        remove:
+          $ref: '#/components/schemas/RemoveKeys'
+      additionalProperties: false
+      type: object
+      required:
+      - benchmarkId
+      title: UpdateBenchmarkRequest
+      description: Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove`
+        only.
+    TabsConfigIn:
+      properties:
+        hidden:
+          items:
+            type: string
+            enum:
+            - leaderboard
+            - results
+            - distributions
+            - predictions
+            - worst
+            - headToHead
+            - methodology
+          type: array
+          title: Hidden
+      additionalProperties: false
+      type: object
+      title: TabsConfigIn
+    SubtaskIn:
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z0-9_-]{1,40}$
+          title: Key
+        label:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Label
+        rows:
+          anyOf:
+          - $ref: '#/components/schemas/RowsByProperty'
+          - $ref: '#/components/schemas/RowsByGroup'
+          title: Rows
+        evaluators:
+          items:
+            type: string
+          type: array
+          maxItems: 50
+          title: Evaluators
+        metrics:
+          items:
+            type: string
+          type: array
+          maxItems: 200
+          title: Metrics
+        modelSettings:
+          additionalProperties:
+            additionalProperties: true
+            type: object
+          type: object
+          maxProperties: 50
+          title: Modelsettings
+        order:
+          anyOf:
+          - type: integer
+            maximum: 1000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Order
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      - rows
+      title: SubtaskIn
+      description: 'A slice of the benchmark''s rows scored by its own evaluators and metrics (FoldBench''s protein-protein,
+
+        antibody-antigen and protein-ligand tasks in one benchmark).
+
+
+        `evaluators` and `metrics` name the benchmark''s own evaluator and metric keys. An evaluator named by one or
+        more
+
+        subtasks runs only on their rows; one named by none runs on every row, as without subtasks. A metric named by
+        a
+
+        subtask is shown on its tab over its rows, and on the overall view pooled over every subtask that names it.
+        A
+
+        metric named by none goes where the evaluators it reads run (when all of them are subtasks''), else applies
+        to
+
+        every row. `modelSettings` overrides a model''s settings on the subtask''s rows (model key -> settings). A row
+        may
+
+        match several subtasks.
+
+
+        Once a subtask has results, what decided its jobs is locked: `rows`, the `evaluators` it names (it may gain
+        more)
+
+        and `modelSettings`. `label`, `order` and `metrics` change freely.'
+    ScatterChartIn:
+      properties:
+        type:
+          type: string
+          const: scatter
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        x:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,60}$
+          - $ref: '#/components/schemas/PropertyAxisIn'
+          title: X
+        y:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,60}$
+          - $ref: '#/components/schemas/PropertyAxisIn'
+          title: Y
+        fitLine:
+          type: boolean
+          title: Fitline
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - x
+      - y
+      title: ScatterChartIn
+      description: 'One point per input and model: metric `x` against metric `y`, coloured by model. Either axis may
+        instead be a row
+
+        property (`{"property": "log10_kd"}`), plotting each model''s metric against a measured value.'
+    RunBenchmarkRequest:
+      properties:
+        retry:
+          type: boolean
+          title: Retry
+          default: false
+        rerun:
+          type: boolean
+          title: Rerun
+          default: false
+      additionalProperties: false
+      type: object
+      title: RunBenchmarkRequest
+    RowsByProperty:
+      properties:
+        property:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Property
+        equals:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: boolean
+          - type: integer
+          - type: number
+          - items:
+              anyOf:
+              - type: string
+                maxLength: 200
+              - type: boolean
+              - type: integer
+              - type: number
+            type: array
+          title: Equals
+      additionalProperties: false
+      type: object
+      required:
+      - property
+      - equals
+      title: RowsByProperty
+      description: The rows whose property `property` equals `equals` (one value or any of a list).
+    RowsByGroup:
+      properties:
+        groupId:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Groupid
+      additionalProperties: false
+      type: object
+      required:
+      - groupId
+      title: RowsByGroup
+      description: The benchmark's rows that are also members of another MolDB group.
+    UpdateTamarindAgentRequest:
+      properties:
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+          description: 'The items it switches on or off, `{kind: {id: true|false}}`.'
+        agent:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Agent
+          description: Its other settings. Left out, the saved ones are kept.
+        expectedVersion:
+          type: integer
+          minimum: 0.0
+          title: Expectedversion
+          description: The `default.version` you read; 0 when it was never saved.
+      additionalProperties: false
+      type: object
+      required:
+      - settings
+      - expectedVersion
+      title: UpdateTamarindAgentBody
+    UpdateSkillRequest:
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1.0
+          title: Expectedversion
+          description: The `version.version` you read.
+        skillMd:
+          type: string
+          title: Skillmd
+        files:
+          additionalProperties:
+            type: string
+          type: object
+          title: Files
+          default: {}
+        keepFiles:
+          anyOf:
+          - $ref: '#/components/schemas/SkillKeepFiles'
+          - type: 'null'
+          description: Files to keep as they are in a saved version, by path, instead of sent.
+      additionalProperties: false
+      type: object
+      required:
+      - expectedVersion
+      - skillMd
+      title: UpdateSkillBody
+    UpdateAgentRequest:
+      properties:
+        definition:
+          additionalProperties: true
+          type: object
+          title: Definition
+          description: 'Only what changes: a key left out keeps what is saved.'
+        expectedVersion:
+          type: integer
+          minimum: 1.0
+          title: Expectedversion
+          description: The `version.version` you read.
+      additionalProperties: false
+      type: object
+      required:
+      - definition
+      - expectedVersion
+      title: UpdateAgentBody
+    UnpublishAgentRequest:
+      properties: {}
+      additionalProperties: false
+      type: object
+      title: UnpublishAgentBody
+    TamarindAgentSettings:
+      type: object
+      additionalProperties: true
+      description: Your settings for the Tamarind agent and your organization's beneath them, as the agent service stores
+        it, in snake_case.
+      required:
+      - default
+      - org_default
+      properties:
+        default:
+          type: object
+          additionalProperties: true
+          description: Your own settings.
+        org_default:
+          anyOf:
+          - type: object
+            additionalProperties: true
+          - type: 'null'
+          description: Your organization's settings, with its `org`; null outside an organization.
+    TamarindAgentSaved:
+      type: object
+      additionalProperties: true
+      description: Your settings for the Tamarind agent as saved, as the agent service stores it, in snake_case.
+      required:
+      - default
+      properties:
+        default:
+          type: object
+          additionalProperties: true
+          description: Your own settings.
+    SkillSaved:
+      type: object
+      additionalProperties: true
+      description: The skill and the version just saved, as the agent service stores it, in snake_case.
+      required:
+      - skill
+      - version
+      properties:
+        skill:
+          type: object
+          additionalProperties: true
+          description: The skill.
+        version:
+          type: object
+          additionalProperties: true
+          description: The version just saved.
+    SkillList:
+      type: object
+      additionalProperties: true
+      description: Your skills and your organization's, as the agent service stores it, in snake_case.
+      required:
+      - org
+      - skills
+      - org_skills
+      properties:
+        org:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Your organization, or null outside one.
+        skills:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Your own skills.
+        org_skills:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: Your organization's skills.
+    SkillKeepFiles:
+      properties:
+        version:
+          type: integer
+          minimum: 1.0
+          title: Version
+        paths:
+          items:
+            type: string
+          type: array
+          title: Paths
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      - paths
+      title: KeepFiles
+    SkillDetail:
+      type: object
+      additionalProperties: true
+      description: One skill, one of its versions and its files, as the agent service stores it, in snake_case.
+      required:
+      - skill
+      - version
+      - files
+      - files_inline
+      - file_sizes
+      properties:
+        skill:
+          type: object
+          additionalProperties: true
+          description: The skill.
+        version:
+          type: object
+          additionalProperties: true
+          description: 'The version read: the latest, or the one `version` names.'
+        files:
+          type: object
+          additionalProperties:
+            type: string
+          description: Each file's text by path, when `files_inline`; empty otherwise.
+        files_inline:
+          type: boolean
+          description: 'False for a skill over the inline limit (2 MB): `files` is then empty. Change one with `updateSkill`''s
+            `keepFiles`.'
+        file_sizes:
+          type: object
+          additionalProperties:
+            type: integer
+          description: Each file's size in bytes, by path.
     ValidateCustomToolConfigRequest:
       additionalProperties: false
       properties:
@@ -13974,7 +18098,7 @@ components:
           type:
           - number
           - 'null'
-          description: The total weighted (compute) hours, the figure your budget is checked against at
+          description: The total compute hours, the figure your budget is checked against at
             submit, at the low-priority price when the request sets `lowPriority`, and for a batch over 500 rows
             scaled from its first 500. Null on the Free tier, with a note saying so.
         notes:
@@ -14549,8 +18673,7 @@ components:
               description: EFFECTIVE role for THIS credential, which may be lower than the person's role in the
                 app. A service account's key is `admin`; any other API key is `member`, an organization admin's
                 own key included. That key acts as admin on `/service-accounts` and `GET /api-keys?scope=org`, and
-                in reading and canceling members' jobs as far as today's API lets an admin's key (decision 74),
-                and, once built, in refiling them.
+                in reading and canceling members' jobs as far as today's API lets an admin's key.
         credential:
           type: object
           required:
@@ -14566,8 +18689,9 @@ components:
               - oauth
               - session
               - agentTrial
-              description: '`agentTrial` for an unclaimed agent trial''s key, else `apiKey`. v1 takes API keys only,
-                so `oauth` and `session` don''t occur yet.'
+              description: '`oauth` for an access token from the token endpoint (a service account''s, or a CLI
+                login''s). `agentTrial` for an unclaimed agent trial''s key. Otherwise `apiKey`. v1 takes no session,
+                so `session` doesn''t occur.'
             keyId:
               type:
               - string
@@ -15718,6 +19842,77 @@ components:
       - mode
       - scanProgress
       type: object
+    MoleculePropertiesItem:
+      additionalProperties: false
+      description: 'One molecule''s properties: name it by `moleculeId`, or by `name` within the request''s group.
+        Exactly one of the two.'
+      properties:
+        moleculeId:
+          anyOf:
+          - maxLength: 200
+            minLength: 1
+            type: string
+          - type: 'null'
+          title: Moleculeid
+        name:
+          anyOf:
+          - maxLength: 500
+            minLength: 1
+            type: string
+          - type: 'null'
+          description: The molecule's name in the request's `groupId`, which is then required.
+          title: Name
+        properties:
+          additionalProperties: true
+          description: Merged into the molecule's properties. Keys you send are added or overwritten; a key set to
+            `null` is removed; keys you leave out are untouched. Tool scores are not editable here. NaN and
+            Infinity are refused.
+          title: Properties
+          type: object
+      required:
+      - properties
+      type: object
+    MoleculePropertiesOutcome:
+      description: An item, or several items naming the same molecule, that was not written as sent.
+      properties:
+        indexes:
+          description: Positions in the request's `items`.
+          items:
+            type: integer
+          title: Indexes
+          type: array
+        moleculeId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The molecule, as sent or as its name resolved. Null for a name that resolved to no molecule,
+            or to several.
+          title: Moleculeid
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The name sent, when the molecule was named by `name`.
+          title: Name
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Why it was refused, on a `rejected` entry; null elsewhere.
+          title: Reason
+        moleculeIds:
+          description: For an ambiguous name, every molecule carrying it; empty otherwise.
+          items:
+            type: string
+          title: Moleculeids
+          type: array
+      required:
+      - indexes
+      - moleculeId
+      - name
+      - reason
+      - moleculeIds
+      type: object
     MoleculeSchema:
       description: The spec's `Schema`.
       properties:
@@ -15916,18 +20111,12 @@ components:
       required:
       - slug
       - name
-      - parentSlug
       properties:
         slug:
           type: string
         name:
           type: string
           description: The organization's slug for now.
-        parentSlug:
-          type:
-          - string
-          - 'null'
-          description: The organization whose sub-organizations include this one. Null when none does.
     OrganizationMember:
       type: object
       required:
@@ -15966,20 +20155,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrganizationMember'
-        nextCursor:
-          type:
-          - string
-          - 'null'
-    OrganizationPage:
-      type: object
-      required:
-      - items
-      - nextCursor
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Organization'
         nextCursor:
           type:
           - string
@@ -16412,7 +20587,7 @@ components:
           description: How many jobs the run would create.
         weightedHours:
           type: number
-          description: The total weighted (compute) hours, the figure your budget is checked against at submit.
+          description: The total compute hours, the figure your budget is checked against at submit.
         estimateFailed:
           type: boolean
           description: True when the run could not be priced. The figures are then not a quote, and a zero is
@@ -17072,7 +21247,8 @@ components:
         type:
           type: string
           format: uri
-          description: '`https://docs.tamarind.bio/errors/<code>`, the docs page for this `code`.'
+          description: '`https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. It opens for a caller
+            the v1 API is on for, signed in to the app.'
         title:
           type: string
           description: A short summary of the HTTP status, such as `Resource not found` or `Conflict`. Don't switch on
@@ -17084,9 +21260,10 @@ components:
           type: string
           description: |
             Stable and machine-readable. Switch on this. New codes can be added at any time. Each has a docs
-            page at `https://docs.tamarind.bio/errors/<code>`.
+            page at `https://app.tamarind.bio/api-docs/errors/<code>`.
 
-            Any operation: `authentication_required`, `invalid_api_key`, `agent_trial_expired`,
+            Any operation: `authentication_required`, `invalid_api_key`, `client_secret_not_api_key`,
+            `agent_trial_expired`,
             `organization_read_disabled`, `organization_access_unavailable`, `account_not_ready`, `forbidden`,
             `not_found`, `method_not_allowed`, `unsupported_version`, `validation_failed`, `invalid_cursor`,
             `payload_too_large`, `rate_limited`, `service_unavailable`, `lane_at_capacity`, `internal_error`.
@@ -17118,6 +21295,10 @@ components:
             `job_access_unavailable`.
             Custom tools: their own `custom_tool_*` codes, plus `invalid_custom_tool_config`,
             `invalid_custom_tool_source`, `tool_access_denied` and `upstream_failed`.
+            Benchmarks: `organization_required`, `benchmark_not_found`, `run_not_found`, `invalid_filter`. A
+            benchmark's definition problems answer with the first problem's own code, each with its page under
+            Benchmarks.
+            Agent builder: `agent_builder_conflict`.
             A retired operation will answer 410 `endpoint_moved`.
         detail:
           type: string
@@ -17660,6 +21841,7 @@ components:
       - email
       - createdAt
       - createdBy
+      - oauthOnly
       properties:
         id:
           type: string
@@ -17669,6 +21851,12 @@ components:
         email:
           type: string
           description: The account's address, `<name>@<organization slug>.serviceaccount` (see `createServiceAccount`).
+        oauthOnly:
+          type: boolean
+          description: Its credentials are client secrets, which work only at the token endpoint, with this account's
+            `id` as the client ID, never as a key. Set when the account is created while OAuth-only service accounts
+            are on for whoever creates it. False for every account made before then, whose keys work as they always
+            have.
         createdAt:
           type:
           - string
@@ -17790,7 +21978,7 @@ components:
             (422 `out_of_range` at `/sharedSettings`).
         inputs:
           type: array
-          description: One molecule-input list per row, for tools that take them. Not built yet on a batch, so any
+          description: One molecule-input list per row, for tools that take them. Not supported yet on a batch, so any
             value is 422 `not_supported` at `/inputs`; put the values in the rows' settings.
           items:
             type: array
@@ -17824,7 +22012,7 @@ components:
             No business maximum; a number a job can't store is 422 `out_of_range`.
         gpu:
           type: string
-          description: Request a specific GPU type for every job. Premium only. Not built yet, so any value is 422 at
+          description: Request a specific GPU type for every job. Premium only. Not supported yet, so any value is 422 at
             `/gpu`.
         lowPriority:
           type: boolean
@@ -17904,7 +22092,7 @@ components:
             $ref: '#/components/schemas/JobName'
         inputs:
           type: array
-          description: One molecule-input list per row, for tools that take them. Not built yet on a batch, so any
+          description: One molecule-input list per row, for tools that take them. Not supported yet on a batch, so any
             value is 422 `not_supported` at `/inputs` (a failed verdict on `validateJob`); put the values in each
             row's settings.
           items:
@@ -17939,7 +22127,7 @@ components:
             No business maximum; a number a job can't store is 422 `out_of_range`.
         gpu:
           type: string
-          description: Request a specific GPU type for every job. Premium only. Not built yet, so any value is 422 at
+          description: Request a specific GPU type for every job. Premium only. Not supported yet, so any value is 422 at
             `/gpu`.
         lowPriority:
           type: boolean
@@ -18037,11 +22225,11 @@ components:
             this field). No business maximum; a number a job can't store is 422 `out_of_range`.
         gpu:
           type: string
-          description: Request a specific GPU type. Premium only. Not built yet, so any value is 422 at `/gpu`.
+          description: Request a specific GPU type. Premium only. Not supported yet, so any value is 422 at `/gpu`.
         lowPriority:
           type: boolean
           default: false
-          description: 'Run at the low-priority tier: 20% off the weighted hours, no completion guarantee (they target finishing within a week), and a job not started within 7 days stops with no charge. For T2 GPU tools in Premium organizations
+          description: 'Run at the low-priority tier: 20% off the compute hours, no completion guarantee (they target finishing within a week), and a job not started within 7 days stops with no charge. For T2 GPU tools in Premium organizations
             that have it enabled. When it isn''t available for this caller or this job, the request is refused
             with 422 `validation_failed` and an error at `/lowPriority` whose `code` is the reason, never run at full
             price. Optional.'
@@ -18834,6 +23022,63 @@ components:
           - type: 'null'
           title: Source
       type: object
+    UpdateMoleculePropertiesRequest:
+      additionalProperties: false
+      description: 'Body for `PATCH /molecules/properties`: different properties for many molecules in one
+        request.'
+      properties:
+        groupId:
+          anyOf:
+          - maxLength: 200
+            minLength: 1
+            type: string
+          - type: 'null'
+          description: The group the molecules are in, by id (a UUID). Required when any item is keyed by `name`.
+            With it, only this group's molecules are written; an id outside it is reported in `notFound`.
+          title: Groupid
+        items:
+          items:
+            $ref: '#/components/schemas/MoleculePropertiesItem'
+          maxItems: 5000
+          minItems: 1
+          title: Items
+          type: array
+      required:
+      - items
+      type: object
+    UpdateMoleculePropertiesResponse:
+      properties:
+        updated:
+          description: Molecules written. Items naming the same molecule count once.
+          title: Updated
+          type: integer
+        notFound:
+          description: Ids or names that resolved to no molecule you can write (in `groupId`, when given).
+          items:
+            $ref: '#/components/schemas/MoleculePropertiesOutcome'
+          title: Notfound
+          type: array
+        rejected:
+          description: 'Molecules a guard refused, with the reason: a key that shadows a tool score, a value the
+            group''s schema rejects, or an item with no properties.'
+          items:
+            $ref: '#/components/schemas/MoleculePropertiesOutcome'
+          title: Rejected
+          type: array
+        ambiguous:
+          description: Names carried by more than one molecule in the group. Names are normally unique within a
+            group; when one isn't, its items are listed here and nothing is written for them. Send their `moleculeId`
+            instead.
+          items:
+            $ref: '#/components/schemas/MoleculePropertiesOutcome'
+          title: Ambiguous
+          type: array
+      required:
+      - updated
+      - notFound
+      - rejected
+      - ambiguous
+      type: object
     UpdateMoleculeSchemaRequest:
       additionalProperties: false
       description: |-
@@ -19193,3 +23438,42 @@ components:
           type: string
           description: The name you sent, trimmed and checked. Present only when the request included `name`; a name
             the submit would generate isn't predicted. Absent when the name was blank or is what failed.
+
+    ViolinChartIn:
+      properties:
+        type:
+          type: string
+          const: violin
+          title: Type
+        title:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+          title: Title
+        metric:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,60}$
+          title: Metric
+        level:
+          anyOf:
+          - type: string
+            enum:
+            - input
+            - design
+          - type: 'null'
+          title: Level
+        groupBy:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Groupby
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - metric
+      title: ViolinChartIn
+      description: The same values as `BoxChartIn`, drawn as a violin.

@@ -152,8 +152,8 @@ def sync_detailed(
     `organization_export_disabled`. In practice v1 refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -228,8 +228,8 @@ def sync(
     `organization_export_disabled`. In practice v1 refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -299,8 +299,8 @@ async def asyncio_detailed(
     `organization_export_disabled`. In practice v1 refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -373,8 +373,8 @@ async def asyncio(
     `organization_export_disabled`. In practice v1 refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:

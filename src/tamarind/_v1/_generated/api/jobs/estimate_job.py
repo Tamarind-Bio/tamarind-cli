@@ -107,7 +107,7 @@ def sync_detailed(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    weighted hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count that today's estimator computes for the submit budget gate,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
@@ -164,7 +164,7 @@ def sync(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    weighted hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count that today's estimator computes for the submit budget gate,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
@@ -216,7 +216,7 @@ async def asyncio_detailed(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    weighted hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count that today's estimator computes for the submit budget gate,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
@@ -271,7 +271,7 @@ async def asyncio(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    weighted hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count that today's estimator computes for the submit budget gate,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that

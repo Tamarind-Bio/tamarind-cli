@@ -173,7 +173,7 @@
    "body": null,
    "cli": "keys revoke",
    "confirmFirst": false,
-   "description": "Revokes a key you created with a person's key, or, for an organization admin, a service account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A service account's key can't revoke keys: 403 `org_admin_required`.",
+   "description": "Revokes a key you created with a person's key, or, for an organization admin, a service account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a revoked key answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it at the token endpoint at once, and revokes every token it issued. Tokens from the account's other client secrets keep working. If not every one of its tokens could be revoked, the secret stays revoked and the…",
    "headers": [],
    "links": false,
    "method": "DELETE",
@@ -242,7 +242,7 @@
    },
    "cli": "service-accounts create",
    "confirmFirst": false,
-   "description": "Create its keys with `POST /api-keys` and `serviceAccountId`. Organization admins only, with their own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is already taken (`Nightly Sync` and `nightly sync` are the same) is 409 `service_account_exists`.",
+   "description": "Create its keys with `POST /api-keys` and `serviceAccountId`. Organization admins only, with their own key. The account starts with no key. Its `email` is the name, trimmed, lower-cased and with each run of spaces made one hyphen, at `<organization slug>.serviceaccount`. A name whose email is already taken (`Nightly Sync` and `nightly sync` are the same) is 409 `service_account_exists`. It's OAuth-only (`oauthOnly`) when it's created while OAuth-only service accounts are on for you, and `createApiKey` then makes client secrets for it, not keys. When that can't be checked, nothing is created,…",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -392,44 +392,6 @@
     ]
    },
    "summary": "List your organization's members",
-   "tag": "Organization"
-  },
-  {
-   "body": null,
-   "cli": "org sub-orgs",
-   "confirmFirst": false,
-   "description": "The sub-organizations your organization lists that still exist, in slug order. Each one's `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal account is 404.",
-   "headers": [],
-   "links": false,
-   "method": "GET",
-   "operationId": "listSubOrganizations",
-   "paged": true,
-   "path": "/organization/sub-organizations",
-   "pathParams": [],
-   "query": [
-    {
-     "default": 50,
-     "description": "Page size.",
-     "name": "limit",
-     "option": "limit",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "description": "`nextCursor` from the previous page.",
-     "name": "cursor",
-     "option": "cursor",
-     "required": false,
-     "type": "string"
-    }
-   ],
-   "sdk": "organization.listSubOrganizations",
-   "success": {
-    "200": [
-     "application/json"
-    ]
-   },
-   "summary": "List your organization's sub-organizations",
    "tag": "Organization"
   },
   {
@@ -912,7 +874,7 @@
      "type": "string"
     },
     {
-     "description": "Not built yet, so any value is 400.",
+     "description": "Not supported yet, so any value is 400.",
      "name": "projectId",
      "option": "project-id",
      "required": false,
@@ -969,7 +931,7 @@
      "type": "boolean"
     },
     {
-     "description": "Not built yet, so any value is 400.",
+     "description": "Not supported yet, so any value is 400.",
      "format": "date-time",
      "name": "createdAfter",
      "option": "created-after",
@@ -977,7 +939,7 @@
      "type": "string"
     },
     {
-     "description": "Not built yet, so any value is 400.",
+     "description": "Not supported yet, so any value is 400.",
      "format": "date-time",
      "name": "createdBefore",
      "option": "created-before",
@@ -1052,7 +1014,7 @@
    },
    "cli": "jobs estimate",
    "confirmFirst": false,
-   "description": "Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the weighted hours and the job count that today's estimator computes for the submit budget gate, fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced from its first 500 rows and scaled to its full row count, with a note saying so; more than 30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`, `weightedHours` is the low-priority price,…",
+   "description": "Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the compute hours and the job count that today's estimator computes for the submit budget gate, fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced from its first 500 rows and scaled to its full row count, with a note saying so; more than 30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`, `weightedHours` is the low-priority price, a…",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -1382,7 +1344,7 @@
    "body": null,
    "cli": "jobs download",
    "confirmFirst": false,
-   "description": "Takes a `job_` or `batch_` id and a `path` from `listJobFiles`; a `run_` id is 404, and so is a path with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for a key (decision 74), a batch only when that rule admits every job in it, and one that rule refuses is the same 404.",
+   "description": "Takes a `job_` or `batch_` id and a `path` from `listJobFiles`; a `run_` id is 404, and so is a path with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for a key, a batch only when that rule admits every job in it, and one that rule refuses is the same 404.",
    "headers": [],
    "links": true,
    "method": "GET",
@@ -3427,6 +3389,34 @@
    "tag": "Molecules"
   },
   {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "molecules update-properties",
+   "confirmFirst": false,
+   "description": "Merge different properties into many molecules, e.g. wet-lab results for a group: up to 5,000 items and 10 MiB per request.",
+   "headers": [],
+   "links": false,
+   "method": "PATCH",
+   "operationId": "updateMoleculeProperties",
+   "paged": false,
+   "path": "/molecules/properties",
+   "pathParams": [],
+   "query": [],
+   "sdk": "molecules.updateProperties",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Update Molecule Properties",
+   "tag": "Molecules"
+  },
+  {
    "body": null,
    "cli": "molecules schemas",
    "confirmFirst": false,
@@ -4556,13 +4546,849 @@
    },
    "summary": "Get an order's results and download links",
    "tag": "Assays"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks list",
+   "confirmFirst": false,
+   "description": "`scope=mine` (default): your benchmarks. `scope=org`: every benchmark in your organization, read-only, when the organization shares teammates' work (otherwise your own, as pipelines and molecules list). `groupId`: only the benchmarks whose dataset is that Molecules group (same scoping). `createdBy`: only that member's benchmarks (an email, compared case-insensitively), within the same scoping: it never shows a benchmark the scope hides. `nextCursor` is opaque: send it back as `cursor` unchanged. A cursor that was changed, made up or taken from another list is 400 `invalid_cursor`. Behind the…",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listBenchmarks",
+   "paged": true,
+   "path": "/benchmarks",
+   "pathParams": [],
+   "query": [
+    {
+     "description": "",
+     "name": "cursor",
+     "option": "cursor",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": 25,
+     "description": "",
+     "name": "limit",
+     "option": "limit",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": "mine",
+     "description": "",
+     "name": "scope",
+     "option": "scope",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "format": "uuid",
+     "name": "groupId",
+     "option": "group-id",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "createdBy",
+     "option": "created-by",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "sdk": "benchmarks.list",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List Benchmarks",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "benchmarks create",
+   "confirmFirst": false,
+   "description": "Create a benchmark and, unless `autoRun` is false, launch its runs. With an `Idempotency-Key`, a retry with the same key returns the benchmark the first request created, whatever the retried body says, and its launch; if that benchmark was since deleted, the retry is refused (409 `idempotency_key_reused`). Without a key, every request creates a new benchmark. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [
+    "Idempotency-Key"
+   ],
+   "links": false,
+   "method": "POST",
+   "operationId": "createBenchmark",
+   "paged": false,
+   "path": "/benchmarks",
+   "pathParams": [],
+   "query": [],
+   "sdk": "benchmarks.create",
+   "success": {
+    "201": [
+     "application/json"
+    ]
+   },
+   "summary": "Create Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "benchmarks validate",
+   "confirmFirst": false,
+   "description": "Dry run of a create body, or of an update body (with `benchmarkId`): the definition as it would be saved, its problems and warnings, and the estimate of what would launch. Starts nothing, so it is safe to repeat. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "validateBenchmark",
+   "paged": false,
+   "path": "/benchmarks/validate",
+   "pathParams": [],
+   "query": [],
+   "sdk": "benchmarks.validate",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Validate Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "benchmarks update",
+   "confirmFirst": false,
+   "description": "Change a benchmark (`benchmarkId` in the body) and launch what the change makes pending. The change applies to the latest version. With an `Idempotency-Key`, a retry with the same key re-applies the change and returns the launch the first request made instead of starting another. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [
+    "Idempotency-Key"
+   ],
+   "links": false,
+   "method": "POST",
+   "operationId": "updateBenchmark",
+   "paged": false,
+   "path": "/benchmarks/update",
+   "pathParams": [],
+   "query": [],
+   "sdk": "benchmarks.update",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Update Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks leaderboards",
+   "confirmFirst": false,
+   "description": "Every benchmark's leaderboard as of its latest saved results, newest first, in one call: each model's value, `n` and rank per metric, each metric's best models (`best`, several on a tie) and the board's primary metric. Not paged: there is no cursor, and `limit` (1-500, default 100) caps the list. `scope` as for `listBenchmarks`: `mine` (default), `org` (the organization's, when it shares teammates' work) or `public` (Tamarind's published benchmarks, readable by every account); `task` and `tool` (benchmarks with a model of that tool) narrow it. A benchmark appears once its results have been sa…",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listBenchmarkLeaderboards",
+   "paged": false,
+   "path": "/benchmarks/leaderboards",
+   "pathParams": [],
+   "query": [
+    {
+     "default": "mine",
+     "description": "",
+     "name": "scope",
+     "option": "scope",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "task",
+     "option": "task",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "tool",
+     "option": "tool",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": 100,
+     "description": "",
+     "name": "limit",
+     "option": "limit",
+     "required": false,
+     "type": "integer"
+    }
+   ],
+   "sdk": "benchmarks.leaderboards",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List Benchmark Leaderboards",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks get",
+   "confirmFirst": false,
+   "description": "A benchmark you own or can read in your organization: its definition, status and spend, with `canEdit` and `canPublish`. A hosted board answers by its `public:*` id (`source: hosted`), with its own descriptor. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getBenchmark",
+   "paged": false,
+   "path": "/benchmarks/{benchmarkId}",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    }
+   ],
+   "query": [],
+   "sdk": "benchmarks.get",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Get Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks delete",
+   "confirmFirst": false,
+   "description": "Deletes a benchmark you own. It is archived, and no longer listed or read; a public one comes down from public listing first, and stays as it was if that fails. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [],
+   "links": false,
+   "method": "DELETE",
+   "operationId": "deleteBenchmark",
+   "paged": false,
+   "path": "/benchmarks/{benchmarkId}",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    }
+   ],
+   "query": [],
+   "sdk": "benchmarks.delete",
+   "success": {
+    "204": []
+   },
+   "summary": "Delete Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": false
+   },
+   "cli": "benchmarks estimate",
+   "confirmFirst": false,
+   "description": "Price what a run would launch now. Starts nothing, so it is safe to repeat. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "estimateBenchmark",
+   "paged": false,
+   "path": "/benchmarks/{benchmarkId}/estimate",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    }
+   ],
+   "query": [],
+   "sdk": "benchmarks.estimate",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Estimate Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": false
+   },
+   "cli": "benchmarks run",
+   "confirmFirst": false,
+   "description": "Launch the benchmark's pending cells (`retry`: also failed and stopped ones; `rerun`: every cell). With an `Idempotency-Key`, a retry with the same key returns the launch the first request made instead of starting another. Without one, a launch already in progress is reported, not doubled. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [
+    "Idempotency-Key"
+   ],
+   "links": false,
+   "method": "POST",
+   "operationId": "runBenchmark",
+   "paged": false,
+   "path": "/benchmarks/{benchmarkId}/run",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    }
+   ],
+   "query": [],
+   "sdk": "benchmarks.run",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Run Benchmark",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks stop-run",
+   "confirmFirst": false,
+   "description": "Stops one of the benchmark's runs and answers `{\"stopped\": runId}`. Stopping a run that has already stopped answers the same, so it is safe to repeat. A run that isn't one of this benchmark's is 404 `run_not_found`. Behind the `benchmarks-new` flag (off: 404 `not_found`); a caller in no organization is 403 `organization_required`.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "stopBenchmarkRun",
+   "paged": false,
+   "path": "/benchmarks/{benchmarkId}/runs/{runId}/stop",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    },
+    {
+     "description": "One of the benchmark's runs, as a launch's `runId` names it.",
+     "name": "runId"
+    }
+   ],
+   "query": [],
+   "sdk": "benchmarks.stopRun",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Stop Benchmark Run",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "benchmarks results",
+   "confirmFirst": false,
+   "description": "One page of a benchmark's results. `format=json` (the default) answers `resultSchema`, `statistics`, `subtasks` (when it has any), `items` and `nextCursor`, at most 4 MB a page: a row split across pages carries `designsContinued: true`. `nextCursor` is opaque: send it back as `cursor` unchanged; one that was changed, made up or taken from another list is 400 `invalid_cursor`. `format=csv` answers the whole table as `text/csv`, gzipped when the client accepts it. Over 4 MB gzipped it is a 303 to a short-lived signed URL, only for a key sent as `Authorization: Bearer`: with `x-api-key` it is 42…",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getBenchmarkResults",
+   "paged": true,
+   "path": "/benchmarks/{benchmarkId}/results",
+   "pathParams": [
+    {
+     "description": "A benchmark id, or a hosted board's `public:*` id where a read takes one.",
+     "name": "benchmarkId"
+    }
+   ],
+   "query": [
+    {
+     "default": "json",
+     "description": "",
+     "name": "format",
+     "option": "format",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "cursor",
+     "option": "cursor",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": 100,
+     "description": "",
+     "name": "limit",
+     "option": "limit",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "commaJoined": false,
+     "description": "",
+     "items": "string",
+     "name": "models",
+     "option": "models",
+     "required": false,
+     "type": "array"
+    },
+    {
+     "commaJoined": false,
+     "description": "",
+     "items": "string",
+     "name": "metrics",
+     "option": "metrics",
+     "required": false,
+     "type": "array"
+    },
+    {
+     "default": "full",
+     "description": "",
+     "name": "view",
+     "option": "view",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": "all",
+     "description": "",
+     "name": "statistics",
+     "option": "statistics",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "task",
+     "option": "task",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "subset",
+     "option": "subset",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "description": "",
+     "name": "target",
+     "option": "target",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "sdk": "benchmarks.results",
+   "success": {
+    "200": [
+     "application/json",
+     "text/csv"
+    ]
+   },
+   "summary": "Benchmark Results",
+   "tag": "Benchmarks"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder catalog",
+   "confirmFirst": false,
+   "description": "What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getAgentBuilderCatalog",
+   "paged": false,
+   "path": "/agent-builder/catalog",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.getCatalog",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Get what agents are built from",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder agents list",
+   "confirmFirst": false,
+   "description": "Your own agents, drafts and published, and the ones colleagues published to your organization, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listAgents",
+   "paged": false,
+   "path": "/agent-builder/agents",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.listAgents",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List your agents and your organization's",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder agents create",
+   "confirmFirst": false,
+   "description": "Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types` must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "createAgent",
+   "paged": false,
+   "path": "/agent-builder/agents",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.createAgent",
+   "success": {
+    "201": [
+     "application/json"
+    ]
+   },
+   "summary": "Create an agent",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder agents get",
+   "confirmFirst": false,
+   "description": "An agent and the version you read of it: its latest for its creator, the published one for a colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getAgent",
+   "paged": false,
+   "path": "/agent-builder/agents/{agentId}",
+   "pathParams": [
+    {
+     "description": "An agent id.",
+     "name": "agentId"
+    }
+   ],
+   "query": [
+    {
+     "description": "An older version to read.",
+     "name": "version",
+     "option": "version",
+     "required": false,
+     "type": "integer"
+    }
+   ],
+   "sdk": "agentBuilder.getAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Get an agent",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder agents update",
+   "confirmFirst": false,
+   "description": "Saves a new version with only what changes, by the agent's creator. A version that moved on since you read it is 409 `agent_builder_conflict`: read the agent again. Tool names are checked as on create. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "PATCH",
+   "operationId": "updateAgent",
+   "paged": false,
+   "path": "/agent-builder/agents/{agentId}",
+   "pathParams": [
+    {
+     "description": "An agent id.",
+     "name": "agentId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.updateAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Save a new version of an agent",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder agents publish",
+   "confirmFirst": false,
+   "description": "Publishes one saved version to your organization, by the agent's creator. Members' new chats with it start with that version; chats already started keep theirs. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "publishAgent",
+   "paged": false,
+   "path": "/agent-builder/agents/{agentId}/publish",
+   "pathParams": [
+    {
+     "description": "An agent id.",
+     "name": "agentId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.publishAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Publish a version of an agent to your organization",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder agents unpublish",
+   "confirmFirst": false,
+   "description": "By its creator, or an admin of its organization. Whether you're an admin is read live from your sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`, which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "unpublishAgent",
+   "paged": false,
+   "path": "/agent-builder/agents/{agentId}/unpublish",
+   "pathParams": [
+    {
+     "description": "An agent id.",
+     "name": "agentId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.unpublishAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Take a published agent back to a draft",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder tamarind-agent get",
+   "confirmFirst": false,
+   "description": "Your layer of the Tamarind agent's settings, and your organization's beneath it (none outside an organization). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getTamarindAgent",
+   "paged": false,
+   "path": "/agent-builder/tamarind-agent",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.getTamarindAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Get your Tamarind agent settings",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder tamarind-agent update",
+   "confirmFirst": false,
+   "description": "Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they started with. Tool names are checked as on an agent's save. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "PUT",
+   "operationId": "updateTamarindAgent",
+   "paged": false,
+   "path": "/agent-builder/tamarind-agent",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.updateTamarindAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Save your Tamarind agent settings",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder skills list",
+   "confirmFirst": false,
+   "description": "Your personal skills and your organization's, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listSkills",
+   "paged": false,
+   "path": "/agent-builder/skills",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.listSkills",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List your skills and your organization's",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder skills create",
+   "confirmFirst": false,
+   "description": "Saves a new personal skill from its SKILL.md and other files. An organization skill needs an organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes no `source` (where an imported skill's folder came from). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "createSkill",
+   "paged": false,
+   "path": "/agent-builder/skills",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.createSkill",
+   "success": {
+    "201": [
+     "application/json"
+    ]
+   },
+   "summary": "Create a skill",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder skills get",
+   "confirmFirst": false,
+   "description": "A skill and its latest version's files, or the version `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "getSkill",
+   "paged": false,
+   "path": "/agent-builder/skills/{skillId}",
+   "pathParams": [
+    {
+     "description": "A skill id.",
+     "name": "skillId"
+    }
+   ],
+   "query": [
+    {
+     "description": "An older version to read.",
+     "name": "version",
+     "option": "version",
+     "required": false,
+     "type": "integer"
+    }
+   ],
+   "sdk": "agentBuilder.getSkill",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Get a skill and its files",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder skills update",
+   "confirmFirst": false,
+   "description": "Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "PUT",
+   "operationId": "updateSkill",
+   "paged": false,
+   "path": "/agent-builder/skills/{skillId}",
+   "pathParams": [
+    {
+     "description": "A skill id.",
+     "name": "skillId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.updateSkill",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Save a new version of a skill",
+   "tag": "Agent Builder"
   }
  ],
  "source": "openapi/api-v1.yaml",
  "tags": {
   "API Keys": "List, rename and revoke keys, and make a service account's keys.",
+  "Agent Builder": "The Tamarind agent's own agents and skills, behind the `agent-builder` flag.",
   "Assays": "Wet-lab orders with partner labs.",
   "Batches": "Run one tool across many independent inputs.",
+  "Benchmarks": "Custom benchmarks of models and tools on your molecules, behind the `benchmarks-new` flag.",
   "Custom Tools": "Package your own container as a tool.",
   "Files": "Your workspace files, used as tool inputs.",
   "Identity": "Who the caller is, and what it can do and spend.",

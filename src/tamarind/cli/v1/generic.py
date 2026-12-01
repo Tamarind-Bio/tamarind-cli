@@ -12,7 +12,9 @@ the manifest:
 - a request body is ``--input FILE`` (YAML or JSON, ``-`` for stdin) plus
   ``--set key=value`` (a YAML value; ``a.b=1`` sets a nested field);
 - ``Idempotency-Key`` and ``If-Match`` are ``--idempotency-key`` / ``--if-match``;
-- a list operation has ``--all`` to follow ``nextCursor`` to the end.
+- a list operation has ``--all`` to follow ``nextCursor`` to the end;
+- an operation that can answer with something other than JSON (a CSV) has
+  ``--output/-o FILE``; without it, that answer goes to stdout as it came.
 
 ``--json`` prints the v1 answer as it came; the human form is a table for a
 page and key/value lines for an object. Errors keep the CLI's exit codes.
@@ -20,6 +22,8 @@ page and key/value lines for an object. Errors keep the CLI's exit codes.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Any
 
 import click
@@ -181,7 +185,23 @@ def operation_params(op: dict[str, Any]) -> list[click.Parameter]:
         params.append(
             click.Option(["--yes", "-y", "yes"], is_flag=True, help="Skip confirmation.")
         )
+    if answers_other_than_json(op):
+        params.append(
+            click.Option(
+                ["--output", "-o", "output_path"],
+                help="Save the answer to this file (a CSV as it came; JSON as JSON).",
+            )
+        )
     return params
+
+
+def answers_other_than_json(op: dict[str, Any]) -> bool:
+    """A success answer the contract allows in a media type other than JSON (a CSV)."""
+    return any(
+        media != "application/json" and not media.endswith("+json")
+        for types in (op.get("success") or {}).values()
+        for media in types
+    )
 
 
 def destructive(op: dict[str, Any]) -> bool:
@@ -225,7 +245,31 @@ def run_operation(op: dict[str, Any], values: dict[str, Any]) -> None:
                 if_match=values.get("if_match"),
                 **query,
             )
+    destination = values.get("output_path")
+    if isinstance(result, (bytes, bytearray)) or destination:
+        _write_answer(result, destination, state)
+        return
     render.emit(result, state.output, show_urls=bool(values.get("show_urls")))
+
+
+def _write_answer(result: Any, destination: str | None, state: Any) -> None:
+    """A non-JSON answer as it came (stdout without ``--output``); with ``--output``, any
+    answer saved to that file and its path and size printed."""
+    if isinstance(result, (bytes, bytearray)):
+        data = bytes(result)
+    else:
+        import json
+
+        data = (json.dumps(render.redact(result), indent=2) + "\n").encode()
+    if not destination:
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        return
+    target = Path(destination)
+    if target.is_dir():
+        raise ValidationError(f"--output names a directory, not a file: {destination}")
+    target.write_bytes(data)
+    output.emit({"path": str(target), "bytes": len(data)}, state.output, human=str(target))
 
 
 def operation_command(op: dict[str, Any], name: str, *, hidden: bool = False) -> click.Command:

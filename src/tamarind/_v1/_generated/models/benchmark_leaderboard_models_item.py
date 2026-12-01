@@ -1,45 +1,44 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-if TYPE_CHECKING:
-    from ..models.organization import Organization
-
-
-T = TypeVar("T", bound="OrganizationPage")
+T = TypeVar("T", bound="BenchmarkLeaderboardModelsItem")
 
 
 @_attrs_define
-class OrganizationPage:
+class BenchmarkLeaderboardModelsItem:
     """
     Attributes:
-        items (list[Organization]):
-        next_cursor (None | str):
+        key (str):
+        label (None | str):
+        tool (None | str):
     """
 
-    items: list[Organization]
-    next_cursor: None | str
+    key: str
+    label: None | str
+    tool: None | str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        items = []
-        for items_item_data in self.items:
-            items_item = items_item_data.to_dict()
-            items.append(items_item)
+        key = self.key
 
-        next_cursor: None | str
-        next_cursor = self.next_cursor
+        label: None | str
+        label = self.label
+
+        tool: None | str
+        tool = self.tool
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "items": items,
-                "nextCursor": next_cursor,
+                "key": key,
+                "label": label,
+                "tool": tool,
             }
         )
 
@@ -47,30 +46,31 @@ class OrganizationPage:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.organization import Organization
-
         d = dict(src_dict)
-        items = []
-        _items = d.pop("items")
-        for items_item_data in _items:
-            items_item = Organization.from_dict(items_item_data)
+        key = d.pop("key")
 
-            items.append(items_item)
-
-        def _parse_next_cursor(data: object) -> None | str:
+        def _parse_label(data: object) -> None | str:
             if data is None:
                 return data
             return cast(None | str, data)
 
-        next_cursor = _parse_next_cursor(d.pop("nextCursor"))
+        label = _parse_label(d.pop("label"))
 
-        organization_page = cls(
-            items=items,
-            next_cursor=next_cursor,
+        def _parse_tool(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        tool = _parse_tool(d.pop("tool"))
+
+        benchmark_leaderboard_models_item = cls(
+            key=key,
+            label=label,
+            tool=tool,
         )
 
-        organization_page.additional_properties = d
-        return organization_page
+        benchmark_leaderboard_models_item.additional_properties = d
+        return benchmark_leaderboard_models_item
 
     @property
     def additional_keys(self) -> list[str]:

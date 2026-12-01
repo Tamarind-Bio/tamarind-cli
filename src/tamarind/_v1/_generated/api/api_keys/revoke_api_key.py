@@ -96,9 +96,14 @@ def sync_detailed(
     """Revoke a key, effective immediately
 
      Revokes a key you created with a person's key, or, for an organization admin, a service
-    account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key
+    account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a
+    revoked key
     answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A
-    service account's key can't revoke keys: 403 `org_admin_required`.
+    service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it
+    at the token endpoint at once, and revokes every token it issued. Tokens from the account's other
+    client secrets keep working. If not every one of its tokens could be revoked, the secret stays
+    revoked and the answer is 503 `service_unavailable`, retryable: revoke it again to finish (204 once
+    every token is revoked).
 
     Args:
         key_id (str):
@@ -133,9 +138,14 @@ def sync(
     """Revoke a key, effective immediately
 
      Revokes a key you created with a person's key, or, for an organization admin, a service
-    account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key
+    account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a
+    revoked key
     answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A
-    service account's key can't revoke keys: 403 `org_admin_required`.
+    service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it
+    at the token endpoint at once, and revokes every token it issued. Tokens from the account's other
+    client secrets keep working. If not every one of its tokens could be revoked, the secret stays
+    revoked and the answer is 503 `service_unavailable`, retryable: revoke it again to finish (204 once
+    every token is revoked).
 
     Args:
         key_id (str):
@@ -165,9 +175,14 @@ async def asyncio_detailed(
     """Revoke a key, effective immediately
 
      Revokes a key you created with a person's key, or, for an organization admin, a service
-    account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key
+    account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a
+    revoked key
     answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A
-    service account's key can't revoke keys: 403 `org_admin_required`.
+    service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it
+    at the token endpoint at once, and revokes every token it issued. Tokens from the account's other
+    client secrets keep working. If not every one of its tokens could be revoked, the secret stays
+    revoked and the answer is 503 `service_unavailable`, retryable: revoke it again to finish (204 once
+    every token is revoked).
 
     Args:
         key_id (str):
@@ -200,9 +215,14 @@ async def asyncio(
     """Revoke a key, effective immediately
 
      Revokes a key you created with a person's key, or, for an organization admin, a service
-    account's created key. Revoked keys stay listed with `status=revoked`. Revoking a revoked key
+    account's created key or client secret. Revoked keys stay listed with `status=revoked`. Revoking a
+    revoked key
     answers 204 again. The original key can't be revoked here: 409 `api_key_not_changeable`. A
-    service account's key can't revoke keys: 403 `org_admin_required`.
+    service account's key can't revoke keys: 403 `org_admin_required`. Revoking a client secret stops it
+    at the token endpoint at once, and revokes every token it issued. Tokens from the account's other
+    client secrets keep working. If not every one of its tokens could be revoked, the secret stays
+    revoked and the answer is 503 `service_unavailable`, retryable: revoke it again to finish (204 once
+    every token is revoked).
 
     Args:
         key_id (str):

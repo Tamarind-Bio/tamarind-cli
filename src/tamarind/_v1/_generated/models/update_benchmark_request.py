@@ -1,0 +1,436 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+
+from ..models.update_benchmark_request_task_type_0 import UpdateBenchmarkRequestTaskType0
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.evaluator_spec_in import EvaluatorSpecIn
+    from ..models.metric_spec_in import MetricSpecIn
+    from ..models.model_spec_in import ModelSpecIn
+    from ..models.remove_keys import RemoveKeys
+    from ..models.results_config_in import ResultsConfigIn
+    from ..models.subtask_in import SubtaskIn
+
+
+T = TypeVar("T", bound="UpdateBenchmarkRequest")
+
+
+@_attrs_define
+class UpdateBenchmarkRequest:
+    """Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove` only.
+
+    Attributes:
+        benchmark_id (str):
+        author (None | str | Unset):
+        auto_run (bool | None | Unset):
+        citation (None | str | Unset):
+        description (None | str | Unset):
+        evaluators (list[EvaluatorSpecIn] | None | Unset):
+        max_weighted_hours (float | None | Unset):
+        methods (None | str | Unset):
+        metrics (list[MetricSpecIn] | None | Unset):
+        models (list[ModelSpecIn] | None | Unset):
+        name (None | str | Unset):
+        remove (RemoveKeys | Unset):
+        results_config (None | ResultsConfigIn | Unset):
+        subtasks (list[SubtaskIn] | None | Unset):
+        task (None | Unset | UpdateBenchmarkRequestTaskType0):
+    """
+
+    benchmark_id: str
+    author: None | str | Unset = UNSET
+    auto_run: bool | None | Unset = UNSET
+    citation: None | str | Unset = UNSET
+    description: None | str | Unset = UNSET
+    evaluators: list[EvaluatorSpecIn] | None | Unset = UNSET
+    max_weighted_hours: float | None | Unset = UNSET
+    methods: None | str | Unset = UNSET
+    metrics: list[MetricSpecIn] | None | Unset = UNSET
+    models: list[ModelSpecIn] | None | Unset = UNSET
+    name: None | str | Unset = UNSET
+    remove: RemoveKeys | Unset = UNSET
+    results_config: None | ResultsConfigIn | Unset = UNSET
+    subtasks: list[SubtaskIn] | None | Unset = UNSET
+    task: None | Unset | UpdateBenchmarkRequestTaskType0 = UNSET
+
+    def to_dict(self) -> dict[str, Any]:
+        from ..models.results_config_in import ResultsConfigIn
+
+        benchmark_id = self.benchmark_id
+
+        author: None | str | Unset
+        if isinstance(self.author, Unset):
+            author = UNSET
+        else:
+            author = self.author
+
+        auto_run: bool | None | Unset
+        if isinstance(self.auto_run, Unset):
+            auto_run = UNSET
+        else:
+            auto_run = self.auto_run
+
+        citation: None | str | Unset
+        if isinstance(self.citation, Unset):
+            citation = UNSET
+        else:
+            citation = self.citation
+
+        description: None | str | Unset
+        if isinstance(self.description, Unset):
+            description = UNSET
+        else:
+            description = self.description
+
+        evaluators: list[dict[str, Any]] | None | Unset
+        if isinstance(self.evaluators, Unset):
+            evaluators = UNSET
+        elif isinstance(self.evaluators, list):
+            evaluators = []
+            for evaluators_type_0_item_data in self.evaluators:
+                evaluators_type_0_item = evaluators_type_0_item_data.to_dict()
+                evaluators.append(evaluators_type_0_item)
+
+        else:
+            evaluators = self.evaluators
+
+        max_weighted_hours: float | None | Unset
+        if isinstance(self.max_weighted_hours, Unset):
+            max_weighted_hours = UNSET
+        else:
+            max_weighted_hours = self.max_weighted_hours
+
+        methods: None | str | Unset
+        if isinstance(self.methods, Unset):
+            methods = UNSET
+        else:
+            methods = self.methods
+
+        metrics: list[dict[str, Any]] | None | Unset
+        if isinstance(self.metrics, Unset):
+            metrics = UNSET
+        elif isinstance(self.metrics, list):
+            metrics = []
+            for metrics_type_0_item_data in self.metrics:
+                metrics_type_0_item = metrics_type_0_item_data.to_dict()
+                metrics.append(metrics_type_0_item)
+
+        else:
+            metrics = self.metrics
+
+        models: list[dict[str, Any]] | None | Unset
+        if isinstance(self.models, Unset):
+            models = UNSET
+        elif isinstance(self.models, list):
+            models = []
+            for models_type_0_item_data in self.models:
+                models_type_0_item = models_type_0_item_data.to_dict()
+                models.append(models_type_0_item)
+
+        else:
+            models = self.models
+
+        name: None | str | Unset
+        if isinstance(self.name, Unset):
+            name = UNSET
+        else:
+            name = self.name
+
+        remove: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.remove, Unset):
+            remove = self.remove.to_dict()
+
+        results_config: dict[str, Any] | None | Unset
+        if isinstance(self.results_config, Unset):
+            results_config = UNSET
+        elif isinstance(self.results_config, ResultsConfigIn):
+            results_config = self.results_config.to_dict()
+        else:
+            results_config = self.results_config
+
+        subtasks: list[dict[str, Any]] | None | Unset
+        if isinstance(self.subtasks, Unset):
+            subtasks = UNSET
+        elif isinstance(self.subtasks, list):
+            subtasks = []
+            for subtasks_type_0_item_data in self.subtasks:
+                subtasks_type_0_item = subtasks_type_0_item_data.to_dict()
+                subtasks.append(subtasks_type_0_item)
+
+        else:
+            subtasks = self.subtasks
+
+        task: None | str | Unset
+        if isinstance(self.task, Unset):
+            task = UNSET
+        elif isinstance(self.task, UpdateBenchmarkRequestTaskType0):
+            task = self.task.value
+        else:
+            task = self.task
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "benchmarkId": benchmark_id,
+            }
+        )
+        if author is not UNSET:
+            field_dict["author"] = author
+        if auto_run is not UNSET:
+            field_dict["autoRun"] = auto_run
+        if citation is not UNSET:
+            field_dict["citation"] = citation
+        if description is not UNSET:
+            field_dict["description"] = description
+        if evaluators is not UNSET:
+            field_dict["evaluators"] = evaluators
+        if max_weighted_hours is not UNSET:
+            field_dict["maxWeightedHours"] = max_weighted_hours
+        if methods is not UNSET:
+            field_dict["methods"] = methods
+        if metrics is not UNSET:
+            field_dict["metrics"] = metrics
+        if models is not UNSET:
+            field_dict["models"] = models
+        if name is not UNSET:
+            field_dict["name"] = name
+        if remove is not UNSET:
+            field_dict["remove"] = remove
+        if results_config is not UNSET:
+            field_dict["resultsConfig"] = results_config
+        if subtasks is not UNSET:
+            field_dict["subtasks"] = subtasks
+        if task is not UNSET:
+            field_dict["task"] = task
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.evaluator_spec_in import EvaluatorSpecIn
+        from ..models.metric_spec_in import MetricSpecIn
+        from ..models.model_spec_in import ModelSpecIn
+        from ..models.remove_keys import RemoveKeys
+        from ..models.results_config_in import ResultsConfigIn
+        from ..models.subtask_in import SubtaskIn
+
+        d = dict(src_dict)
+        benchmark_id = d.pop("benchmarkId")
+
+        def _parse_author(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        author = _parse_author(d.pop("author", UNSET))
+
+        def _parse_auto_run(data: object) -> bool | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(bool | None | Unset, data)
+
+        auto_run = _parse_auto_run(d.pop("autoRun", UNSET))
+
+        def _parse_citation(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        citation = _parse_citation(d.pop("citation", UNSET))
+
+        def _parse_description(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        description = _parse_description(d.pop("description", UNSET))
+
+        def _parse_evaluators(data: object) -> list[EvaluatorSpecIn] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                evaluators_type_0 = []
+                _evaluators_type_0 = data
+                for evaluators_type_0_item_data in _evaluators_type_0:
+                    evaluators_type_0_item = EvaluatorSpecIn.from_dict(evaluators_type_0_item_data)
+
+                    evaluators_type_0.append(evaluators_type_0_item)
+
+                return evaluators_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[EvaluatorSpecIn] | None | Unset, data)
+
+        evaluators = _parse_evaluators(d.pop("evaluators", UNSET))
+
+        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+
+        def _parse_methods(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        methods = _parse_methods(d.pop("methods", UNSET))
+
+        def _parse_metrics(data: object) -> list[MetricSpecIn] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                metrics_type_0 = []
+                _metrics_type_0 = data
+                for metrics_type_0_item_data in _metrics_type_0:
+                    metrics_type_0_item = MetricSpecIn.from_dict(metrics_type_0_item_data)
+
+                    metrics_type_0.append(metrics_type_0_item)
+
+                return metrics_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[MetricSpecIn] | None | Unset, data)
+
+        metrics = _parse_metrics(d.pop("metrics", UNSET))
+
+        def _parse_models(data: object) -> list[ModelSpecIn] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                models_type_0 = []
+                _models_type_0 = data
+                for models_type_0_item_data in _models_type_0:
+                    models_type_0_item = ModelSpecIn.from_dict(models_type_0_item_data)
+
+                    models_type_0.append(models_type_0_item)
+
+                return models_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ModelSpecIn] | None | Unset, data)
+
+        models = _parse_models(d.pop("models", UNSET))
+
+        def _parse_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        name = _parse_name(d.pop("name", UNSET))
+
+        _remove = d.pop("remove", UNSET)
+        remove: RemoveKeys | Unset
+        if isinstance(_remove, Unset):
+            remove = UNSET
+        else:
+            remove = RemoveKeys.from_dict(_remove)
+
+        def _parse_results_config(data: object) -> None | ResultsConfigIn | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                results_config_type_0 = ResultsConfigIn.from_dict(data)
+
+                return results_config_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ResultsConfigIn | Unset, data)
+
+        results_config = _parse_results_config(d.pop("resultsConfig", UNSET))
+
+        def _parse_subtasks(data: object) -> list[SubtaskIn] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                subtasks_type_0 = []
+                _subtasks_type_0 = data
+                for subtasks_type_0_item_data in _subtasks_type_0:
+                    subtasks_type_0_item = SubtaskIn.from_dict(subtasks_type_0_item_data)
+
+                    subtasks_type_0.append(subtasks_type_0_item)
+
+                return subtasks_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[SubtaskIn] | None | Unset, data)
+
+        subtasks = _parse_subtasks(d.pop("subtasks", UNSET))
+
+        def _parse_task(data: object) -> None | Unset | UpdateBenchmarkRequestTaskType0:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                task_type_0 = UpdateBenchmarkRequestTaskType0(data)
+
+                return task_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | UpdateBenchmarkRequestTaskType0, data)
+
+        task = _parse_task(d.pop("task", UNSET))
+
+        update_benchmark_request = cls(
+            benchmark_id=benchmark_id,
+            author=author,
+            auto_run=auto_run,
+            citation=citation,
+            description=description,
+            evaluators=evaluators,
+            max_weighted_hours=max_weighted_hours,
+            methods=methods,
+            metrics=metrics,
+            models=models,
+            name=name,
+            remove=remove,
+            results_config=results_config,
+            subtasks=subtasks,
+            task=task,
+        )
+
+        return update_benchmark_request

@@ -34,12 +34,12 @@ class SubmitJobRequest:
             path. The estimate uses a default without it, and it is not checked against the file.
         csv_row_count (float | Unset): CSV rows of an uploaded input, when `settings` hold only its path. The estimate
             uses a default without it, and it is not checked against the file.
-        gpu (str | Unset): Request a specific GPU type. Premium only. Not built yet, so any value is 422 at `/gpu`.
+        gpu (str | Unset): Request a specific GPU type. Premium only. Not supported yet, so any value is 422 at `/gpu`.
         inputs (list[PipelineToolInputType0 | PipelineToolInputType1 | PipelineToolInputType2 | PipelineToolInputType3]
             | Unset): Named molecule inputs, for tools that take them. Not priced by `estimateJob` (422 there).
         kind (SubmitJobRequestKind | Unset): `job` (the default) for one job. Send `batch` to run the tool across many
             inputs. Default: SubmitJobRequestKind.JOB.
-        low_priority (bool | Unset): Run at the low-priority tier: 20% off the weighted hours, no completion guarantee
+        low_priority (bool | Unset): Run at the low-priority tier: 20% off the compute hours, no completion guarantee
             (they target finishing within a week), and a job not started within 7 days stops with no charge. For T2 GPU
             tools in Premium organizations that have it enabled. When it isn't available for this caller or this job, the
             request is refused with 422 `validation_failed` and an error at `/lowPriority` whose `code` is the reason, never

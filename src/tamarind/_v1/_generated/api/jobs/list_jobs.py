@@ -224,11 +224,11 @@ def sync_detailed(
     single tool. `source` matches a run only if the run recorded its channel.
 
     A value `kind`, `status`, `source`, `order` or `scope` doesn't take is 400
-    `validation_failed`, and so are these, not built yet, rather than a silently wider list:
+    `validation_failed`, and so are these, not supported yet, rather than a silently wider list:
     `projectId`, `apiKeyId`, `createdAfter` and `createdBefore`. Past its 15-second deadline a
     read is 503 `jobs_dependency_unavailable`.
 
-    Organization scope (decision 74). With
+    Organization scope. With
     `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
     under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
@@ -366,11 +366,11 @@ def sync(
     single tool. `source` matches a run only if the run recorded its channel.
 
     A value `kind`, `status`, `source`, `order` or `scope` doesn't take is 400
-    `validation_failed`, and so are these, not built yet, rather than a silently wider list:
+    `validation_failed`, and so are these, not supported yet, rather than a silently wider list:
     `projectId`, `apiKeyId`, `createdAfter` and `createdBefore`. Past its 15-second deadline a
     read is 503 `jobs_dependency_unavailable`.
 
-    Organization scope (decision 74). With
+    Organization scope. With
     `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
     under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
@@ -503,11 +503,11 @@ async def asyncio_detailed(
     single tool. `source` matches a run only if the run recorded its channel.
 
     A value `kind`, `status`, `source`, `order` or `scope` doesn't take is 400
-    `validation_failed`, and so are these, not built yet, rather than a silently wider list:
+    `validation_failed`, and so are these, not supported yet, rather than a silently wider list:
     `projectId`, `apiKeyId`, `createdAfter` and `createdBefore`. Past its 15-second deadline a
     read is 503 `jobs_dependency_unavailable`.
 
-    Organization scope (decision 74). With
+    Organization scope. With
     `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
     under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
@@ -643,11 +643,11 @@ async def asyncio(
     single tool. `source` matches a run only if the run recorded its channel.
 
     A value `kind`, `status`, `source`, `order` or `scope` doesn't take is 400
-    `validation_failed`, and so are these, not built yet, rather than a silently wider list:
+    `validation_failed`, and so are these, not supported yet, rather than a silently wider list:
     `projectId`, `apiKeyId`, `createdAfter` and `createdBefore`. Past its 15-second deadline a
     read is 503 `jobs_dependency_unavailable`.
 
-    Organization scope (decision 74). With
+    Organization scope. With
     `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
     under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
     organization shares within itself or you're its admin or its service account, otherwise

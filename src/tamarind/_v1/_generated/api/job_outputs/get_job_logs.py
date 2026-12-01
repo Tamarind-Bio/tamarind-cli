@@ -125,8 +125,8 @@ def sync_detailed(
     none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -182,8 +182,8 @@ def sync(
     none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -234,8 +234,8 @@ async def asyncio_detailed(
     none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:
@@ -289,8 +289,8 @@ async def asyncio(
     none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (decision 74, and
-    Authentication in the introduction), a batch only when that rule admits every job in it, and
+    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
     Args:

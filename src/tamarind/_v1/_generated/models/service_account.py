@@ -20,6 +20,10 @@ class ServiceAccount:
         email (str): The account's address, `<name>@<organization slug>.serviceaccount` (see `createServiceAccount`).
         id (str):
         name (str): The name it was created with. `Unnamed` for an old account saved without one.
+        oauth_only (bool): Its credentials are client secrets, which work only at the token endpoint, with this
+            account's `id` as the client ID, never as a key. Set when the account is created while OAuth-only service
+            accounts are on for whoever creates it. False for every account made before then, whose keys work as they always
+            have.
     """
 
     created_at: datetime.datetime | None
@@ -27,6 +31,7 @@ class ServiceAccount:
     email: str
     id: str
     name: str
+    oauth_only: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -45,6 +50,8 @@ class ServiceAccount:
 
         name = self.name
 
+        oauth_only = self.oauth_only
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -54,6 +61,7 @@ class ServiceAccount:
                 "email": email,
                 "id": id,
                 "name": name,
+                "oauthOnly": oauth_only,
             }
         )
 
@@ -91,12 +99,15 @@ class ServiceAccount:
 
         name = d.pop("name")
 
+        oauth_only = d.pop("oauthOnly")
+
         service_account = cls(
             created_at=created_at,
             created_by=created_by,
             email=email,
             id=id,
             name=name,
+            oauth_only=oauth_only,
         )
 
         service_account.additional_properties = d

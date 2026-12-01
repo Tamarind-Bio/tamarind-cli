@@ -23,9 +23,9 @@ class Estimate:
                 when there are none.
             per_job_runtime_seconds (float | None): The estimated runtime of one job, averaged across a batch. Null means
                 unknown, when the estimator has no runtime for the tool; it is never 0 for that.
-            weighted_hours (float | None): The total weighted (compute) hours, the figure your budget is checked against at
-                submit, at the low-priority price when the request sets `lowPriority`, and for a batch over 500 rows scaled from
-                its first 500. Null on the Free tier, with a note saying so.
+            weighted_hours (float | None): The total compute hours, the figure your budget is checked against at submit, at
+                the low-priority price when the request sets `lowPriority`, and for a batch over 500 rows scaled from its first
+                500. Null on the Free tier, with a note saying so.
     """
 
     job_count: int

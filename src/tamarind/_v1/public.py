@@ -2,7 +2,7 @@
 
 Today's methods keep their names and follow the server's switch on their own (see
 :mod:`tamarind._v1.classic`). The operations only v1 has are added beside them: new
-resources (``client.projects``, ``client.molecules``...) and new methods on today's
+resources (``client.projects``, ``client.molecules``, ``client.benchmarks``...) and new methods on today's
 resources (``client.jobs.get``, ``client.tools.facets``...). They take the v1
 arguments and return v1's answers (decoded JSON), and they send a request only when
 v1 is on for the key; otherwise they raise
@@ -69,9 +69,23 @@ _CLASSES = {
     "files": "Files",
     "pipelines": "Pipelines",
     "custom_tools": "CustomTools",
+    "benchmarks": "Benchmarks",
+    "agent_builder": "AgentBuilder",
 }
 # The resources only v1 has; the others are today's, with v1 methods added.
-NEW_RESOURCES = ("me", "api_keys", "service_accounts", "organization", "usage", "models", "projects", "molecules", "assays")
+NEW_RESOURCES = (
+    "me",
+    "api_keys",
+    "service_accounts",
+    "organization",
+    "usage",
+    "models",
+    "projects",
+    "molecules",
+    "assays",
+    "benchmarks",
+    "agent_builder",
+)
 
 
 def _class(path: tuple[str, ...]) -> type:

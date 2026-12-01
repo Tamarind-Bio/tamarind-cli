@@ -1,0 +1,248 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+
+from ..models.create_benchmark_request_task import CreateBenchmarkRequestTask
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.evaluator_spec_in import EvaluatorSpecIn
+    from ..models.metric_spec_in import MetricSpecIn
+    from ..models.model_spec_in import ModelSpecIn
+    from ..models.results_config_in import ResultsConfigIn
+    from ..models.subtask_in import SubtaskIn
+
+
+T = TypeVar("T", bound="CreateBenchmarkRequest")
+
+
+@_attrs_define
+class CreateBenchmarkRequest:
+    """
+    Attributes:
+        group_id (str):
+        name (str):
+        author (str | Unset):  Default: ''.
+        auto_run (bool | Unset):  Default: True.
+        citation (str | Unset):  Default: ''.
+        description (str | Unset):  Default: ''.
+        evaluators (list[EvaluatorSpecIn] | Unset):
+        max_weighted_hours (float | None | Unset):
+        methods (str | Unset):  Default: ''.
+        metrics (list[MetricSpecIn] | Unset):
+        models (list[ModelSpecIn] | Unset):
+        results_config (ResultsConfigIn | Unset):
+        subtasks (list[SubtaskIn] | Unset):
+        task (CreateBenchmarkRequestTask | Unset):  Default: CreateBenchmarkRequestTask.CUSTOM.
+    """
+
+    group_id: str
+    name: str
+    author: str | Unset = ""
+    auto_run: bool | Unset = True
+    citation: str | Unset = ""
+    description: str | Unset = ""
+    evaluators: list[EvaluatorSpecIn] | Unset = UNSET
+    max_weighted_hours: float | None | Unset = UNSET
+    methods: str | Unset = ""
+    metrics: list[MetricSpecIn] | Unset = UNSET
+    models: list[ModelSpecIn] | Unset = UNSET
+    results_config: ResultsConfigIn | Unset = UNSET
+    subtasks: list[SubtaskIn] | Unset = UNSET
+    task: CreateBenchmarkRequestTask | Unset = CreateBenchmarkRequestTask.CUSTOM
+
+    def to_dict(self) -> dict[str, Any]:
+        group_id = self.group_id
+
+        name = self.name
+
+        author = self.author
+
+        auto_run = self.auto_run
+
+        citation = self.citation
+
+        description = self.description
+
+        evaluators: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.evaluators, Unset):
+            evaluators = []
+            for evaluators_item_data in self.evaluators:
+                evaluators_item = evaluators_item_data.to_dict()
+                evaluators.append(evaluators_item)
+
+        max_weighted_hours: float | None | Unset
+        if isinstance(self.max_weighted_hours, Unset):
+            max_weighted_hours = UNSET
+        else:
+            max_weighted_hours = self.max_weighted_hours
+
+        methods = self.methods
+
+        metrics: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.metrics, Unset):
+            metrics = []
+            for metrics_item_data in self.metrics:
+                metrics_item = metrics_item_data.to_dict()
+                metrics.append(metrics_item)
+
+        models: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.models, Unset):
+            models = []
+            for models_item_data in self.models:
+                models_item = models_item_data.to_dict()
+                models.append(models_item)
+
+        results_config: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.results_config, Unset):
+            results_config = self.results_config.to_dict()
+
+        subtasks: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.subtasks, Unset):
+            subtasks = []
+            for subtasks_item_data in self.subtasks:
+                subtasks_item = subtasks_item_data.to_dict()
+                subtasks.append(subtasks_item)
+
+        task: str | Unset = UNSET
+        if not isinstance(self.task, Unset):
+            task = self.task.value
+
+        field_dict: dict[str, Any] = {}
+
+        field_dict.update(
+            {
+                "groupId": group_id,
+                "name": name,
+            }
+        )
+        if author is not UNSET:
+            field_dict["author"] = author
+        if auto_run is not UNSET:
+            field_dict["autoRun"] = auto_run
+        if citation is not UNSET:
+            field_dict["citation"] = citation
+        if description is not UNSET:
+            field_dict["description"] = description
+        if evaluators is not UNSET:
+            field_dict["evaluators"] = evaluators
+        if max_weighted_hours is not UNSET:
+            field_dict["maxWeightedHours"] = max_weighted_hours
+        if methods is not UNSET:
+            field_dict["methods"] = methods
+        if metrics is not UNSET:
+            field_dict["metrics"] = metrics
+        if models is not UNSET:
+            field_dict["models"] = models
+        if results_config is not UNSET:
+            field_dict["resultsConfig"] = results_config
+        if subtasks is not UNSET:
+            field_dict["subtasks"] = subtasks
+        if task is not UNSET:
+            field_dict["task"] = task
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.evaluator_spec_in import EvaluatorSpecIn
+        from ..models.metric_spec_in import MetricSpecIn
+        from ..models.model_spec_in import ModelSpecIn
+        from ..models.results_config_in import ResultsConfigIn
+        from ..models.subtask_in import SubtaskIn
+
+        d = dict(src_dict)
+        group_id = d.pop("groupId")
+
+        name = d.pop("name")
+
+        author = d.pop("author", UNSET)
+
+        auto_run = d.pop("autoRun", UNSET)
+
+        citation = d.pop("citation", UNSET)
+
+        description = d.pop("description", UNSET)
+
+        _evaluators = d.pop("evaluators", UNSET)
+        evaluators: list[EvaluatorSpecIn] | Unset = UNSET
+        if _evaluators is not UNSET:
+            evaluators = []
+            for evaluators_item_data in _evaluators:
+                evaluators_item = EvaluatorSpecIn.from_dict(evaluators_item_data)
+
+                evaluators.append(evaluators_item)
+
+        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+
+        methods = d.pop("methods", UNSET)
+
+        _metrics = d.pop("metrics", UNSET)
+        metrics: list[MetricSpecIn] | Unset = UNSET
+        if _metrics is not UNSET:
+            metrics = []
+            for metrics_item_data in _metrics:
+                metrics_item = MetricSpecIn.from_dict(metrics_item_data)
+
+                metrics.append(metrics_item)
+
+        _models = d.pop("models", UNSET)
+        models: list[ModelSpecIn] | Unset = UNSET
+        if _models is not UNSET:
+            models = []
+            for models_item_data in _models:
+                models_item = ModelSpecIn.from_dict(models_item_data)
+
+                models.append(models_item)
+
+        _results_config = d.pop("resultsConfig", UNSET)
+        results_config: ResultsConfigIn | Unset
+        if isinstance(_results_config, Unset):
+            results_config = UNSET
+        else:
+            results_config = ResultsConfigIn.from_dict(_results_config)
+
+        _subtasks = d.pop("subtasks", UNSET)
+        subtasks: list[SubtaskIn] | Unset = UNSET
+        if _subtasks is not UNSET:
+            subtasks = []
+            for subtasks_item_data in _subtasks:
+                subtasks_item = SubtaskIn.from_dict(subtasks_item_data)
+
+                subtasks.append(subtasks_item)
+
+        _task = d.pop("task", UNSET)
+        task: CreateBenchmarkRequestTask | Unset
+        if isinstance(_task, Unset):
+            task = UNSET
+        else:
+            task = CreateBenchmarkRequestTask(_task)
+
+        create_benchmark_request = cls(
+            group_id=group_id,
+            name=name,
+            author=author,
+            auto_run=auto_run,
+            citation=citation,
+            description=description,
+            evaluators=evaluators,
+            max_weighted_hours=max_weighted_hours,
+            methods=methods,
+            metrics=metrics,
+            models=models,
+            results_config=results_config,
+            subtasks=subtasks,
+            task=task,
+        )
+
+        return create_benchmark_request

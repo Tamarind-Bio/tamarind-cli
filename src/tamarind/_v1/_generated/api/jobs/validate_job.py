@@ -135,7 +135,7 @@ def sync_detailed(
     verdict. With `lowPriority: true`, a caller or job that can't have the tier is an error at
     `/lowPriority` with the same `code` `submitJob` would refuse with. A body that fails this
     request schema, such as one with no `tool` or an unknown top-level field, is 422, because there
-    is nothing to check; so is a `gpu` (not built yet). Any other non-2xx response means it could
+    is nothing to check; so is a `gpu` (not supported yet). Any other non-2xx response means it could
     not run.
 
     Validation stops at its first refusal, so the family that refused is `failed` and the families
@@ -207,7 +207,7 @@ def sync(
     verdict. With `lowPriority: true`, a caller or job that can't have the tier is an error at
     `/lowPriority` with the same `code` `submitJob` would refuse with. A body that fails this
     request schema, such as one with no `tool` or an unknown top-level field, is 422, because there
-    is nothing to check; so is a `gpu` (not built yet). Any other non-2xx response means it could
+    is nothing to check; so is a `gpu` (not supported yet). Any other non-2xx response means it could
     not run.
 
     Validation stops at its first refusal, so the family that refused is `failed` and the families
@@ -274,7 +274,7 @@ async def asyncio_detailed(
     verdict. With `lowPriority: true`, a caller or job that can't have the tier is an error at
     `/lowPriority` with the same `code` `submitJob` would refuse with. A body that fails this
     request schema, such as one with no `tool` or an unknown top-level field, is 422, because there
-    is nothing to check; so is a `gpu` (not built yet). Any other non-2xx response means it could
+    is nothing to check; so is a `gpu` (not supported yet). Any other non-2xx response means it could
     not run.
 
     Validation stops at its first refusal, so the family that refused is `failed` and the families
@@ -344,7 +344,7 @@ async def asyncio(
     verdict. With `lowPriority: true`, a caller or job that can't have the tier is an error at
     `/lowPriority` with the same `code` `submitJob` would refuse with. A body that fails this
     request schema, such as one with no `tool` or an unknown top-level field, is 422, because there
-    is nothing to check; so is a `gpu` (not built yet). Any other non-2xx response means it could
+    is nothing to check; so is a `gpu` (not supported yet). Any other non-2xx response means it could
     not run.
 
     Validation stops at its first refusal, so the family that refused is `failed` and the families

@@ -4,34 +4,29 @@ from typing import Any
 import httpx
 
 from ...client import AuthenticatedClient, Client
-from ...models.organization_page import OrganizationPage
+from ...models.create_skill_body import CreateSkillBody
 from ...models.problem import Problem
+from ...models.skill_saved import SkillSaved
 from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     *,
-    limit: int | Unset = 50,
-    cursor: str | Unset = UNSET,
+    body: CreateSkillBody,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
     if not isinstance(tamarind_version, Unset):
         headers["Tamarind-Version"] = tamarind_version
 
-    params: dict[str, Any] = {}
-
-    params["limit"] = limit
-
-    params["cursor"] = cursor
-
-    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
-
     _kwargs: dict[str, Any] = {
-        "method": "get",
-        "url": "/organization/sub-organizations",
-        "params": params,
+        "method": "post",
+        "url": "/agent-builder/skills",
     }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
 
     _kwargs["headers"] = headers
     return _kwargs
@@ -39,11 +34,11 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> OrganizationPage | Problem:
-    if response.status_code == 200:
-        response_200 = OrganizationPage.from_dict(response.json())
+) -> Problem | SkillSaved:
+    if response.status_code == 201:
+        response_201 = SkillSaved.from_dict(response.json())
 
-        return response_200
+        return response_201
 
     if response.status_code == 400:
         response_400 = Problem.from_dict(response.json())
@@ -64,6 +59,16 @@ def _parse_response(
         response_404 = Problem.from_dict(response.json())
 
         return response_404
+
+    if response.status_code == 409:
+        response_409 = Problem.from_dict(response.json())
+
+        return response_409
+
+    if response.status_code == 413:
+        response_413 = Problem.from_dict(response.json())
+
+        return response_413
 
     if response.status_code == 422:
         response_422 = Problem.from_dict(response.json())
@@ -87,7 +92,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
-) -> Response[OrganizationPage | Problem]:
+) -> Response[Problem | SkillSaved]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -99,32 +104,31 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
-    cursor: str | Unset = UNSET,
+    body: CreateSkillBody,
     tamarind_version: str | Unset = UNSET,
-) -> Response[OrganizationPage | Problem]:
-    """List your organization's sub-organizations
+) -> Response[Problem | SkillSaved]:
+    """Create a skill
 
-     The sub-organizations your organization lists that still exist, in slug order. Each one's
-    `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal
-    account is 404.
+     Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
+    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
+    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
+    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
+    as the agent builder everywhere else.
 
     Args:
-        limit (int | Unset):  Default: 50.
-        cursor (str | Unset):
         tamarind_version (str | Unset):
+        body (CreateSkillBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[OrganizationPage | Problem]
+        Response[Problem | SkillSaved]
     """
 
     kwargs = _get_kwargs(
-        limit=limit,
-        cursor=cursor,
+        body=body,
         tamarind_version=tamarind_version,
     )
 
@@ -138,33 +142,32 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
-    cursor: str | Unset = UNSET,
+    body: CreateSkillBody,
     tamarind_version: str | Unset = UNSET,
-) -> OrganizationPage | Problem | None:
-    """List your organization's sub-organizations
+) -> Problem | SkillSaved | None:
+    """Create a skill
 
-     The sub-organizations your organization lists that still exist, in slug order. Each one's
-    `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal
-    account is 404.
+     Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
+    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
+    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
+    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
+    as the agent builder everywhere else.
 
     Args:
-        limit (int | Unset):  Default: 50.
-        cursor (str | Unset):
         tamarind_version (str | Unset):
+        body (CreateSkillBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        OrganizationPage | Problem
+        Problem | SkillSaved
     """
 
     return sync_detailed(
         client=client,
-        limit=limit,
-        cursor=cursor,
+        body=body,
         tamarind_version=tamarind_version,
     ).parsed
 
@@ -172,32 +175,31 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
-    cursor: str | Unset = UNSET,
+    body: CreateSkillBody,
     tamarind_version: str | Unset = UNSET,
-) -> Response[OrganizationPage | Problem]:
-    """List your organization's sub-organizations
+) -> Response[Problem | SkillSaved]:
+    """Create a skill
 
-     The sub-organizations your organization lists that still exist, in slug order. Each one's
-    `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal
-    account is 404.
+     Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
+    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
+    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
+    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
+    as the agent builder everywhere else.
 
     Args:
-        limit (int | Unset):  Default: 50.
-        cursor (str | Unset):
         tamarind_version (str | Unset):
+        body (CreateSkillBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[OrganizationPage | Problem]
+        Response[Problem | SkillSaved]
     """
 
     kwargs = _get_kwargs(
-        limit=limit,
-        cursor=cursor,
+        body=body,
         tamarind_version=tamarind_version,
     )
 
@@ -209,34 +211,33 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
-    cursor: str | Unset = UNSET,
+    body: CreateSkillBody,
     tamarind_version: str | Unset = UNSET,
-) -> OrganizationPage | Problem | None:
-    """List your organization's sub-organizations
+) -> Problem | SkillSaved | None:
+    """Create a skill
 
-     The sub-organizations your organization lists that still exist, in slug order. Each one's
-    `parentSlug` is your organization, and its `name` is its slug. Any member can list them; a personal
-    account is 404.
+     Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
+    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
+    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
+    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
+    as the agent builder everywhere else.
 
     Args:
-        limit (int | Unset):  Default: 50.
-        cursor (str | Unset):
         tamarind_version (str | Unset):
+        body (CreateSkillBody):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        OrganizationPage | Problem
+        Problem | SkillSaved
     """
 
     return (
         await asyncio_detailed(
             client=client,
-            limit=limit,
-            cursor=cursor,
+            body=body,
             tamarind_version=tamarind_version,
         )
     ).parsed
