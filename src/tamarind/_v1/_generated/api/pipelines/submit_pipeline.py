@@ -154,10 +154,9 @@ def sync_detailed(
 
     The run records the channel it came from (`api`, or the `X-Tamarind-Client-Channel` you declare), as
     `POST /jobs` does. A `projectId` you can't use is 422 at `/projectId`, never silently dropped. An
-    `Idempotency-Key` is this operation's own, separate from `POST /jobs`; today's `POST
-    /pipelines/submit` is the same operation, so a key and request first sent there replay that run
-    here. A replay whose run isn't readable yet is 409 `idempotency_in_progress` (retry shortly); one
-    whose run you can no longer read is 404.
+    `Idempotency-Key` is this operation's own, separate from `POST /jobs`. A replay whose run isn't
+    readable yet is 409 `idempotency_in_progress` (retry shortly); one whose run you can no longer read
+    is 404.
 
     Choose from your pipelines or example templates to view example scripts.
 
@@ -245,10 +244,9 @@ def sync(
 
     The run records the channel it came from (`api`, or the `X-Tamarind-Client-Channel` you declare), as
     `POST /jobs` does. A `projectId` you can't use is 422 at `/projectId`, never silently dropped. An
-    `Idempotency-Key` is this operation's own, separate from `POST /jobs`; today's `POST
-    /pipelines/submit` is the same operation, so a key and request first sent there replay that run
-    here. A replay whose run isn't readable yet is 409 `idempotency_in_progress` (retry shortly); one
-    whose run you can no longer read is 404.
+    `Idempotency-Key` is this operation's own, separate from `POST /jobs`. A replay whose run isn't
+    readable yet is 409 `idempotency_in_progress` (retry shortly); one whose run you can no longer read
+    is 404.
 
     Choose from your pipelines or example templates to view example scripts.
 
@@ -331,10 +329,9 @@ async def asyncio_detailed(
 
     The run records the channel it came from (`api`, or the `X-Tamarind-Client-Channel` you declare), as
     `POST /jobs` does. A `projectId` you can't use is 422 at `/projectId`, never silently dropped. An
-    `Idempotency-Key` is this operation's own, separate from `POST /jobs`; today's `POST
-    /pipelines/submit` is the same operation, so a key and request first sent there replay that run
-    here. A replay whose run isn't readable yet is 409 `idempotency_in_progress` (retry shortly); one
-    whose run you can no longer read is 404.
+    `Idempotency-Key` is this operation's own, separate from `POST /jobs`. A replay whose run isn't
+    readable yet is 409 `idempotency_in_progress` (retry shortly); one whose run you can no longer read
+    is 404.
 
     Choose from your pipelines or example templates to view example scripts.
 
@@ -420,10 +417,9 @@ async def asyncio(
 
     The run records the channel it came from (`api`, or the `X-Tamarind-Client-Channel` you declare), as
     `POST /jobs` does. A `projectId` you can't use is 422 at `/projectId`, never silently dropped. An
-    `Idempotency-Key` is this operation's own, separate from `POST /jobs`; today's `POST
-    /pipelines/submit` is the same operation, so a key and request first sent there replay that run
-    here. A replay whose run isn't readable yet is 409 `idempotency_in_progress` (retry shortly); one
-    whose run you can no longer read is 404.
+    `Idempotency-Key` is this operation's own, separate from `POST /jobs`. A replay whose run isn't
+    readable yet is 409 `idempotency_in_progress` (retry shortly); one whose run you can no longer read
+    is 404.
 
     Choose from your pipelines or example templates to view example scripts.
 

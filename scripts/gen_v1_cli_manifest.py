@@ -123,7 +123,10 @@ def build(doc: dict[str, Any]) -> dict[str, Any]:
             if not op:
                 continue
             clients = op.get("x-clients") or {}
-            params = [contract.resolve(p) for p in [*shared, *op.get("parameters", [])]]
+            if not clients.get("cli"):
+                # No CLI command (its x-cli-excluded says why): nothing for the CLI to build.
+                continue
+            params =[contract.resolve(p) for p in [*shared, *op.get("parameters", [])]]
             path_params = [p for p in params if p.get("in") == "path"]
             order = re.findall(r"{([^}]+)}", path)
             path_params.sort(key=lambda p: order.index(p["name"]))

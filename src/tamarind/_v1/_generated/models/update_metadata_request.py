@@ -47,7 +47,7 @@ class UpdateMetadataRequest:
         Attributes:
             file_id (None | str | Unset):
             metadata (UpdateMetadataRequestMetadata | Unset): DEPRECATED alias for `properties`, kept for callers written
-                against the original v1 shape. Send `properties` instead; if both are sent, `properties` wins.
+                against its original shape. Send `properties` instead; if both are sent, `properties` wins.
             name (str | Unset):
             properties (UpdateMetadataRequestProperties | Unset):
             source (None | str | Unset):

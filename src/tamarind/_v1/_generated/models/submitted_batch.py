@@ -43,7 +43,7 @@ class SubmittedBatch:
                 `Running`. Null once the batch is finished.
             project_id (None | str):
             rerun_of (None | str): The `job_` id of the job whose rerun the tool split into this batch, on batches an
-                earlier v1 rerun created. `rerunJob` now reruns in place and never sets it, so it's null otherwise.
+                earlier rerun created. `rerunJob` now reruns in place and never sets it, so it's null otherwise.
             source (SubmissionChannel): The channel a job, batch or pipeline run was submitted through. Tamarind's SDK, CLI,
                 MCP and agents declare theirs with `X-Tamarind-Client-Channel` (see Attribution in the introduction); any other
                 API-key submit is `api`, and the app's is `web`.

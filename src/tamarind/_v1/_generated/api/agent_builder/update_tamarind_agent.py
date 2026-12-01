@@ -111,8 +111,8 @@ def sync_detailed(
 
      Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they
     started with. Tool names are checked as on an agent's save. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -148,8 +148,8 @@ def sync(
 
      Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they
     started with. Tool names are checked as on an agent's save. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -180,8 +180,8 @@ async def asyncio_detailed(
 
      Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they
     started with. Tool names are checked as on an agent's save. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -215,8 +215,8 @@ async def asyncio(
 
      Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they
     started with. Tool names are checked as on an agent's save. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):

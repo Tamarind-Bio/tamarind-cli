@@ -46,9 +46,6 @@ class SubmitInlineBatchRequest:
             PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not supported yet
             on a batch, so any value is 422 `not_supported` at `/inputs` (a failed verdict on `validateJob`); put the values
             in each row's settings.
-        low_priority (bool | Unset): Run every job at the low-priority tier, as for `submitJob`. Whether you may ask is
-            checked at submit (422 `validation_failed`, with the reason at `/lowPriority`); a row whose job can't run at the
-            tier is a row problem, which fails the batch after the 202. Optional. Default: False.
         max_runtime_seconds (int | Unset): Stop each job after this long. No business maximum; a number a job can't
             store is 422 `out_of_range`.
         model_id (str | Unset):
@@ -89,7 +86,6 @@ class SubmitInlineBatchRequest:
         ]
         | Unset
     ) = UNSET
-    low_priority: bool | Unset = False
     max_runtime_seconds: int | Unset = UNSET
     model_id: str | Unset = UNSET
     name: str | Unset = UNSET
@@ -143,8 +139,6 @@ class SubmitInlineBatchRequest:
 
                 inputs.append(inputs_item)
 
-        low_priority = self.low_priority
-
         max_runtime_seconds = self.max_runtime_seconds
 
         model_id = self.model_id
@@ -188,8 +182,6 @@ class SubmitInlineBatchRequest:
             field_dict["gpu"] = gpu
         if inputs is not UNSET:
             field_dict["inputs"] = inputs
-        if low_priority is not UNSET:
-            field_dict["lowPriority"] = low_priority
         if max_runtime_seconds is not UNSET:
             field_dict["maxRuntimeSeconds"] = max_runtime_seconds
         if model_id is not UNSET:
@@ -317,8 +309,6 @@ class SubmitInlineBatchRequest:
 
                 inputs.append(inputs_item)
 
-        low_priority = d.pop("lowPriority", UNSET)
-
         max_runtime_seconds = d.pop("maxRuntimeSeconds", UNSET)
 
         model_id = d.pop("modelId", UNSET)
@@ -353,7 +343,6 @@ class SubmitInlineBatchRequest:
             csv_row_count=csv_row_count,
             gpu=gpu,
             inputs=inputs,
-            low_priority=low_priority,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             name=name,

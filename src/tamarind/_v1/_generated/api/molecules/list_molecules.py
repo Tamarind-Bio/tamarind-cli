@@ -297,7 +297,7 @@ def sync_detailed(
     In the full view, each molecule includes its chains, scores, metadata, and files inline. Search
     by name or sequence, or filter by group, `owner`, `jobId`, property, or score.
 
-    Today's spellings `group` and `jobName` are 400 `validation_failed` naming the v1 parameter, rather
+    The spellings `group` and `jobName` are 400 `validation_failed` naming the parameter to use, rather
     than being ignored and giving an unfiltered list.
 
     Results are returned in pages. Use `nextCursor` to retrieve more results.
@@ -426,7 +426,7 @@ def sync(
     In the full view, each molecule includes its chains, scores, metadata, and files inline. Search
     by name or sequence, or filter by group, `owner`, `jobId`, property, or score.
 
-    Today's spellings `group` and `jobName` are 400 `validation_failed` naming the v1 parameter, rather
+    The spellings `group` and `jobName` are 400 `validation_failed` naming the parameter to use, rather
     than being ignored and giving an unfiltered list.
 
     Results are returned in pages. Use `nextCursor` to retrieve more results.
@@ -550,7 +550,7 @@ async def asyncio_detailed(
     In the full view, each molecule includes its chains, scores, metadata, and files inline. Search
     by name or sequence, or filter by group, `owner`, `jobId`, property, or score.
 
-    Today's spellings `group` and `jobName` are 400 `validation_failed` naming the v1 parameter, rather
+    The spellings `group` and `jobName` are 400 `validation_failed` naming the parameter to use, rather
     than being ignored and giving an unfiltered list.
 
     Results are returned in pages. Use `nextCursor` to retrieve more results.
@@ -677,7 +677,7 @@ async def asyncio(
     In the full view, each molecule includes its chains, scores, metadata, and files inline. Search
     by name or sequence, or filter by group, `owner`, `jobId`, property, or score.
 
-    Today's spellings `group` and `jobName` are 400 `validation_failed` naming the v1 parameter, rather
+    The spellings `group` and `jobName` are 400 `validation_failed` naming the parameter to use, rather
     than being ignored and giving an unfiltered list.
 
     Results are returned in pages. Use `nextCursor` to retrieve more results.

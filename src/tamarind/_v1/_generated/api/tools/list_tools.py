@@ -137,13 +137,12 @@ def sync_detailed(
     first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or
     licensing hides from you isn't listed, and neither is one your submit would be refused (your
     organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma
-    organization, or a domain restriction). One refusal stays listed, as today's `GET /api/tools` lists
-    it: the four Rosetta tools the app shows to everyone
+    organization, or a domain restriction). One refusal stays listed: the four Rosetta tools the app
+    shows to everyone
     and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and
     `bindome-bindcraft`) are listed for a caller without it, and a submit still refuses them (403
     `tool_not_available`). Without the licence the eight other Rosetta tools stay hidden, and an
-    organization policy that denies one of the four still hides it. As today's `GET /api/tools`
-    does, the list also leaves
+    organization policy that denies one of the four still hides it. The list also leaves
     out a tool with no display name of its own or one hidden from the app's tool pages, though it
     still answers by name on `getTool`, `getToolSchema` and a submit. `view=agent` lists the
     catalog as the Tamarind MCP and agents see it instead (see the parameter).
@@ -155,10 +154,11 @@ def sync_detailed(
     one, the list is empty. A custom tool's `finetune` is true only when it trains models and your
     organization has custom finetuning. To manage custom tools, see `listCustomTools`.
 
-    At launch this answers without a key too, like today's public `/tools.json`: without a key you
+    At launch this answers without a key too: without a key you
     get the public catalog, the tools a signed-out reader of the docs may see; with one, the tools
     its owner may run. Requests without a key share one overall rate limit. Until launch it needs a
-    key like every v1 operation, because the `api-v1` flag decides by the caller. Without a key,
+    key like every other operation, because while the API is in preview it is enabled per caller.
+    Without a key,
     `custom` and `view` are 400.
 
     Args:
@@ -221,13 +221,12 @@ def sync(
     first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or
     licensing hides from you isn't listed, and neither is one your submit would be refused (your
     organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma
-    organization, or a domain restriction). One refusal stays listed, as today's `GET /api/tools` lists
-    it: the four Rosetta tools the app shows to everyone
+    organization, or a domain restriction). One refusal stays listed: the four Rosetta tools the app
+    shows to everyone
     and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and
     `bindome-bindcraft`) are listed for a caller without it, and a submit still refuses them (403
     `tool_not_available`). Without the licence the eight other Rosetta tools stay hidden, and an
-    organization policy that denies one of the four still hides it. As today's `GET /api/tools`
-    does, the list also leaves
+    organization policy that denies one of the four still hides it. The list also leaves
     out a tool with no display name of its own or one hidden from the app's tool pages, though it
     still answers by name on `getTool`, `getToolSchema` and a submit. `view=agent` lists the
     catalog as the Tamarind MCP and agents see it instead (see the parameter).
@@ -239,10 +238,11 @@ def sync(
     one, the list is empty. A custom tool's `finetune` is true only when it trains models and your
     organization has custom finetuning. To manage custom tools, see `listCustomTools`.
 
-    At launch this answers without a key too, like today's public `/tools.json`: without a key you
+    At launch this answers without a key too: without a key you
     get the public catalog, the tools a signed-out reader of the docs may see; with one, the tools
     its owner may run. Requests without a key share one overall rate limit. Until launch it needs a
-    key like every v1 operation, because the `api-v1` flag decides by the caller. Without a key,
+    key like every other operation, because while the API is in preview it is enabled per caller.
+    Without a key,
     `custom` and `view` are 400.
 
     Args:
@@ -300,13 +300,12 @@ async def asyncio_detailed(
     first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or
     licensing hides from you isn't listed, and neither is one your submit would be refused (your
     organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma
-    organization, or a domain restriction). One refusal stays listed, as today's `GET /api/tools` lists
-    it: the four Rosetta tools the app shows to everyone
+    organization, or a domain restriction). One refusal stays listed: the four Rosetta tools the app
+    shows to everyone
     and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and
     `bindome-bindcraft`) are listed for a caller without it, and a submit still refuses them (403
     `tool_not_available`). Without the licence the eight other Rosetta tools stay hidden, and an
-    organization policy that denies one of the four still hides it. As today's `GET /api/tools`
-    does, the list also leaves
+    organization policy that denies one of the four still hides it. The list also leaves
     out a tool with no display name of its own or one hidden from the app's tool pages, though it
     still answers by name on `getTool`, `getToolSchema` and a submit. `view=agent` lists the
     catalog as the Tamarind MCP and agents see it instead (see the parameter).
@@ -318,10 +317,11 @@ async def asyncio_detailed(
     one, the list is empty. A custom tool's `finetune` is true only when it trains models and your
     organization has custom finetuning. To manage custom tools, see `listCustomTools`.
 
-    At launch this answers without a key too, like today's public `/tools.json`: without a key you
+    At launch this answers without a key too: without a key you
     get the public catalog, the tools a signed-out reader of the docs may see; with one, the tools
     its owner may run. Requests without a key share one overall rate limit. Until launch it needs a
-    key like every v1 operation, because the `api-v1` flag decides by the caller. Without a key,
+    key like every other operation, because while the API is in preview it is enabled per caller.
+    Without a key,
     `custom` and `view` are 400.
 
     Args:
@@ -382,13 +382,12 @@ async def asyncio(
     first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or
     licensing hides from you isn't listed, and neither is one your submit would be refused (your
     organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma
-    organization, or a domain restriction). One refusal stays listed, as today's `GET /api/tools` lists
-    it: the four Rosetta tools the app shows to everyone
+    organization, or a domain restriction). One refusal stays listed: the four Rosetta tools the app
+    shows to everyone
     and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and
     `bindome-bindcraft`) are listed for a caller without it, and a submit still refuses them (403
     `tool_not_available`). Without the licence the eight other Rosetta tools stay hidden, and an
-    organization policy that denies one of the four still hides it. As today's `GET /api/tools`
-    does, the list also leaves
+    organization policy that denies one of the four still hides it. The list also leaves
     out a tool with no display name of its own or one hidden from the app's tool pages, though it
     still answers by name on `getTool`, `getToolSchema` and a submit. `view=agent` lists the
     catalog as the Tamarind MCP and agents see it instead (see the parameter).
@@ -400,10 +399,11 @@ async def asyncio(
     one, the list is empty. A custom tool's `finetune` is true only when it trains models and your
     organization has custom finetuning. To manage custom tools, see `listCustomTools`.
 
-    At launch this answers without a key too, like today's public `/tools.json`: without a key you
+    At launch this answers without a key too: without a key you
     get the public catalog, the tools a signed-out reader of the docs may see; with one, the tools
     its owner may run. Requests without a key share one overall rate limit. Until launch it needs a
-    key like every v1 operation, because the `api-v1` flag decides by the caller. Without a key,
+    key like every other operation, because while the API is in preview it is enabled per caller.
+    Without a key,
     `custom` and `view` are 400.
 
     Args:

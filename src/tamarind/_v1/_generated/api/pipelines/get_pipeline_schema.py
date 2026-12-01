@@ -83,9 +83,8 @@ def sync_detailed(
     """Get the pipeline graph schema and authoring guide
 
      Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At
-    launch it answers without a key, as today's public pipeline guide does, and requests without a key
-    share one overall rate limit. Until launch it needs a key (401 without one) and, while v1 is behind
-    the `api-v1` flag, a caller the flag covers.
+    launch it answers without a key, and requests without a key share one overall rate limit. Until
+    launch it needs a key (401 without one) and, while the API is in preview, a caller it's enabled for.
 
     Args:
         tamarind_version (str | Unset):
@@ -117,9 +116,8 @@ def sync(
     """Get the pipeline graph schema and authoring guide
 
      Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At
-    launch it answers without a key, as today's public pipeline guide does, and requests without a key
-    share one overall rate limit. Until launch it needs a key (401 without one) and, while v1 is behind
-    the `api-v1` flag, a caller the flag covers.
+    launch it answers without a key, and requests without a key share one overall rate limit. Until
+    launch it needs a key (401 without one) and, while the API is in preview, a caller it's enabled for.
 
     Args:
         tamarind_version (str | Unset):
@@ -146,9 +144,8 @@ async def asyncio_detailed(
     """Get the pipeline graph schema and authoring guide
 
      Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At
-    launch it answers without a key, as today's public pipeline guide does, and requests without a key
-    share one overall rate limit. Until launch it needs a key (401 without one) and, while v1 is behind
-    the `api-v1` flag, a caller the flag covers.
+    launch it answers without a key, and requests without a key share one overall rate limit. Until
+    launch it needs a key (401 without one) and, while the API is in preview, a caller it's enabled for.
 
     Args:
         tamarind_version (str | Unset):
@@ -178,9 +175,8 @@ async def asyncio(
     """Get the pipeline graph schema and authoring guide
 
      Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At
-    launch it answers without a key, as today's public pipeline guide does, and requests without a key
-    share one overall rate limit. Until launch it needs a key (401 without one) and, while v1 is behind
-    the `api-v1` flag, a caller the flag covers.
+    launch it answers without a key, and requests without a key share one overall rate limit. Until
+    launch it needs a key (401 without one) and, while the API is in preview, a caller it's enabled for.
 
     Args:
         tamarind_version (str | Unset):

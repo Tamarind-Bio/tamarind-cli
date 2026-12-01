@@ -46,7 +46,7 @@ class CustomToolDetail:
         serves_models (bool): As on `CustomTool`.
         source_digest (None | str): SHA-256 digest of the current source archive after it has been admitted for a build.
             Null when the current source is unbuilt, absent, or hidden.
-        status (CustomToolStatus): Today's custom tool statuses.
+        status (CustomToolStatus): A custom tool's statuses.
         tags (list[str]):
         trainable (bool): As on `CustomTool`.
         updated_at (datetime.datetime):

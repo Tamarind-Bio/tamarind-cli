@@ -31,7 +31,7 @@ class PipelineNodeRun:
         output_count (int | None):
         output_group (None | str): The molecules group id this node run produced.
         started_at (datetime.datetime | None):
-        status (PipelineNodeRunStatus): Today's node statuses. `skipped`, and `cancelled` on older runs, mean the node
+        status (PipelineNodeRunStatus): A node run's statuses. `skipped`, and `cancelled` on older runs, mean the node
             never ran because an earlier step failed. `stopped` means a person halted it.
     """
 

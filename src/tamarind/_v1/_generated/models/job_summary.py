@@ -34,8 +34,6 @@ class JobSummary:
         id (str): The stable address of this job.
         kind (Literal['job']):
         links (JobSummaryLinks):
-        low_priority (bool): Whether the job runs at the low-priority tier (`lowPriority` at submit), as the job records
-            it. False for every other job.
         name (str): Unique per owner, chosen at submit or generated, and never changes.
         pipeline_run_id (None | str): The `run_` id of the pipeline run whose step launched this job. Null otherwise,
             and for a single-tool run's job, which stands for its run.
@@ -71,7 +69,6 @@ class JobSummary:
     id: str
     kind: Literal["job"]
     links: JobSummaryLinks
-    low_priority: bool
     name: str
     pipeline_run_id: None | str
     poll_after_seconds: int | None
@@ -116,8 +113,6 @@ class JobSummary:
         kind = self.kind
 
         links = self.links.to_dict()
-
-        low_priority = self.low_priority
 
         name = self.name
 
@@ -179,7 +174,6 @@ class JobSummary:
                 "id": id,
                 "kind": kind,
                 "links": links,
-                "lowPriority": low_priority,
                 "name": name,
                 "pipelineRunId": pipeline_run_id,
                 "pollAfterSeconds": poll_after_seconds,
@@ -254,8 +248,6 @@ class JobSummary:
             raise ValueError(f"kind must match const 'job', got '{kind}'")
 
         links = JobSummaryLinks.from_dict(d.pop("links"))
-
-        low_priority = d.pop("lowPriority")
 
         name = d.pop("name")
 
@@ -369,7 +361,6 @@ class JobSummary:
             id=id,
             kind=kind,
             links=links,
-            low_priority=low_priority,
             name=name,
             pipeline_run_id=pipeline_run_id,
             poll_after_seconds=poll_after_seconds,

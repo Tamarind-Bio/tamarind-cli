@@ -15,8 +15,8 @@ T = TypeVar("T", bound="PipelineEstimate")
 
 @_attrs_define
 class PipelineEstimate:
-    """A pipeline run's cost, before running, as today's pipeline estimator returns it. It has no runtime; one is added
-    when the estimator produces it.
+    """A pipeline run's cost, before running, as the pipeline estimator returns it. It has no runtime; one is added when
+    the estimator produces it.
 
         Attributes:
             assumptions (list[str]): What the estimate takes for granted: chiefly that every molecule passes every filter.

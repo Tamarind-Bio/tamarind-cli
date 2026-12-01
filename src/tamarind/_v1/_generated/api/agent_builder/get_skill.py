@@ -107,8 +107,8 @@ def sync_detailed(
     """Get a skill and its files
 
      A skill and its latest version's files, or the version `version` names. The response is the agent
-    service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it
-    reads the same as the agent builder everywhere else.
+    service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase,
+    so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -146,8 +146,8 @@ def sync(
     """Get a skill and its files
 
      A skill and its latest version's files, or the version `version` names. The response is the agent
-    service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it
-    reads the same as the agent builder everywhere else.
+    service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase,
+    so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -180,8 +180,8 @@ async def asyncio_detailed(
     """Get a skill and its files
 
      A skill and its latest version's files, or the version `version` names. The response is the agent
-    service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it
-    reads the same as the agent builder everywhere else.
+    service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase,
+    so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -217,8 +217,8 @@ async def asyncio(
     """Get a skill and its files
 
      A skill and its latest version's files, or the version `version` names. The response is the agent
-    service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it
-    reads the same as the agent builder everywhere else.
+    service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase,
+    so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):

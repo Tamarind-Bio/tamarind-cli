@@ -30,7 +30,7 @@ class CustomToolVersion:
         source_digest (None | str): SHA-256 digest of this version's source archive. Null when source is hidden.
         source_revision (None | str): Immutable source revision used by this version. Null when source is hidden.
         started_at (datetime.datetime):
-        status (CustomToolVersionStatus): Today's build statuses. `Stopped` means the build was canceled or failed, and
+        status (CustomToolVersionStatus): A build's statuses. `Stopped` means the build was canceled or failed, and
             `error` says why when that was recorded. `Complete` and `Stopped` are terminal.
         terminal (bool): Whether the build has reached a final status and will not run again.
         version (str): The version number, such as `v3`.

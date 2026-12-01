@@ -117,7 +117,7 @@ def sync_detailed(
      Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version
     by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`.
     The response is the agent service's JSON as it stores it, in snake_case: the one deliberate
-    exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    exception to the API's camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -157,7 +157,7 @@ def sync(
      Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version
     by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`.
     The response is the agent service's JSON as it stores it, in snake_case: the one deliberate
-    exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    exception to the API's camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -192,7 +192,7 @@ async def asyncio_detailed(
      Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version
     by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`.
     The response is the agent service's JSON as it stores it, in snake_case: the one deliberate
-    exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    exception to the API's camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
@@ -230,7 +230,7 @@ async def asyncio(
      Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version
     by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`.
     The response is the agent service's JSON as it stores it, in snake_case: the one deliberate
-    exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    exception to the API's camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
         skill_id (str):
