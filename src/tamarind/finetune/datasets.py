@@ -12,13 +12,15 @@ The fingerprint does not depend on row order (shuffling the validation set does 
 it) and does depend on how often a row occurs. Each row is reduced to a canonical form and
 hashed; the row hashes are added, and the sum is hashed with the row count.
 
-Canonical form of a row: a mapping is its items sorted by key; a sequence is its items in
-order; a number, string, bool or None is itself (a NaN is None, and an integral float such as
+Canonical form of a row: a mapping is its items in the order of its keys' own canonical forms
+(so the order it was built in does not matter, and the keys ``1`` and ``"1"`` differ); a sequence
+is its items in order; a number, string, bool or None is itself (a NaN is None, and an integral float such as
 ``3.0`` is still a float, so it differs from the integer ``3``); bytes are bytes; a set is its
 members in no order; an array or tensor is its dtype, shape and bytes, and a numpy or torch
 scalar is the number it holds. A pandas DataFrame is a sequence of mappings from column name to
 value, the index left out, and so is a dict of equal-length columns. A file's path stands for
-the file's lines. Anything else is its ``repr``.
+the file's lines. A date or timestamp is its ISO form under a tag of its own, so it is not the
+string that spells it. Anything else is its ``repr``.
 
 Nothing here raises into the training script, and nothing makes a network call.
 """
@@ -69,10 +71,18 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes] | None:
 
 
 def _update(digest: Any, value: Any, depth: int = 0) -> None:
-    """Feed ``value``'s canonical form into ``digest``. Every form starts with a one-byte tag and
-    carries its own length, so no two different values share an encoding."""
+    """Feed ``value``'s canonical form into ``digest``.
+
+    Every form starts with its own one-byte tag and carries its own length, and a value is never
+    turned into a value of another form before it is tagged (a date is not hashed as the string
+    that spells it, a mapping's key not as its ``str``), so no two different values share an
+    encoding. The one deliberate exception: a numpy or torch scalar is the Python number it
+    holds, so a row read through numpy and the same row read as plain Python agree.
+    """
     if depth > 32:
-        digest.update(b"?" + repr(type(value)).encode())
+        # Too deep to walk (or a cycle): the value as it prints, under a tag of its own.
+        text = repr(value).encode("utf-8", "replace")
+        digest.update(b"d%d:" % len(text) + text)
         return
     if value is None:
         digest.update(b"n")
@@ -87,7 +97,8 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
         if math.isnan(value):
             digest.update(b"n")
         else:
-            text = float.__repr__(value).encode()
+            # -0.0 == 0.0: equal numbers, one encoding.
+            text = float.__repr__(0.0 if value == 0 else value).encode()
             digest.update(b"f%d:" % len(text) + text)
     elif isinstance(value, str):
         text = str.encode(value, "utf-8", "surrogatepass")
@@ -96,10 +107,12 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
         raw = bytes(value)
         digest.update(b"y%d:" % len(raw) + raw)
     elif isinstance(value, Mapping):
-        items = sorted(((str(key), item) for key, item in value.items()), key=lambda pair: pair[0])
+        # Each key in its own canonical form (so 1 and "1" are different keys), the items in
+        # the order of those forms (so the order a mapping was built in is not part of it).
+        items = sorted(((_canonical_hash(key), item) for key, item in value.items()), key=_first)
         digest.update(b"m%d:" % len(items))
-        for key, item in items:
-            _update(digest, key, depth + 1)
+        for key_hash, item in items:
+            digest.update(key_hash)
             _update(digest, item, depth + 1)
     elif isinstance(value, (list, tuple)):
         digest.update(b"l%d:" % len(value))
@@ -107,15 +120,13 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
             _update(digest, item, depth + 1)
     elif isinstance(value, (set, frozenset)):
         # A set has no order of its own: its members' hashes, sorted.
-        members = sorted(_row_hash(item) for item in value)
+        members = sorted(_canonical_hash(item) for item in value)
         digest.update(b"e%d:" % len(members))
         for member in members:
-            digest.update(member.to_bytes(32, "big"))
+            digest.update(member)
     else:
         array = _array_parts(value)
         if array is not None and array[1] == ():
-            # A numpy or torch scalar is the Python number it holds, so a row read through
-            # numpy and the same row read as plain Python agree.
             try:
                 _update(digest, value.item(), depth + 1)
                 return
@@ -126,28 +137,52 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
             head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
             digest.update(head + raw)
             return
+        tolist = getattr(value, "tolist", None)
+        if callable(tolist) and hasattr(value, "shape"):
+            # An array of objects (its bytes are pointers, its repr is cut short): its items.
+            try:
+                listed = tolist()
+            except Exception:  # noqa: BLE001
+                listed = value
+            if isinstance(listed, (list, tuple)):
+                digest.update(b"o")
+                _update(digest, listed, depth + 1)
+                return
         item = getattr(value, "item", None)  # other scalar wrappers
         if callable(item):
             try:
-                _update(digest, item(), depth + 1)
-                return
+                held = item()
             except Exception:  # noqa: BLE001
-                pass
+                held = value
+            if held is not value:
+                _update(digest, held, depth + 1)
+                return
         isoformat = getattr(value, "isoformat", None)  # dates and timestamps
         if callable(isoformat):
             try:
-                _update(digest, "t:" + str(isoformat()), depth + 1)
-                return
+                spelt: bytes | None = str(isoformat()).encode("utf-8", "replace")
             except Exception:  # noqa: BLE001
-                pass
+                spelt = None
+            if spelt is not None:
+                digest.update(b"t%d:" % len(spelt) + spelt)
+                return
         text = repr(value).encode("utf-8", "replace")
         digest.update(b"r%d:" % len(text) + text)
 
 
-def _row_hash(row: Any) -> int:
+def _first(pair: tuple[bytes, Any]) -> bytes:
+    return pair[0]
+
+
+def _canonical_hash(value: Any) -> bytes:
+    """The 32-byte hash of ``value``'s canonical form."""
     digest = hashlib.sha256()
-    _update(digest, row)
-    return int.from_bytes(digest.digest(), "big")
+    _update(digest, value)
+    return digest.digest()
+
+
+def _row_hash(row: Any) -> int:
+    return int.from_bytes(_canonical_hash(row), "big")
 
 
 def _is_dataframe(data: Any) -> bool:
@@ -306,6 +341,15 @@ def log_dataset(
     runtime._append_line(path, record)
 
 
+def _is_position(item: Any) -> bool:
+    """A row position or a mask entry: a Python int or bool, or a numpy integer or boolean
+    scalar (what ``list(numpy_indices)`` holds, which is not an ``int``)."""
+    if isinstance(item, int):
+        return True
+    dtype = getattr(item, "dtype", None)
+    return getattr(dtype, "kind", "") in ("i", "u", "b") and getattr(item, "shape", None) == ()
+
+
 def _is_index(part: Any) -> bool:
     """True when ``part`` is a list or array of row positions (or a boolean mask), not rows."""
     dtype = getattr(part, "dtype", None)
@@ -318,14 +362,21 @@ def _is_index(part: Any) -> bool:
             return len(getattr(part, "shape", ())) == 1
         return False
     if isinstance(part, (list, tuple, range)):
-        return all(isinstance(item, int) for item in part)
+        return all(_is_position(item) for item in part)
     return False
 
 
 def _positions(part: Any) -> list[int]:
     values = part.tolist() if callable(getattr(part, "tolist", None)) else list(part)
+    # A list of numpy scalars: each as the Python value it holds.
+    values = [
+        item.item() if hasattr(item, "dtype") and callable(getattr(item, "item", None)) else item
+        for item in values
+    ]
     if values and all(isinstance(item, bool) for item in values):
         return [index for index, keep in enumerate(values) if keep]
+    if any(isinstance(item, bool) for item in values):
+        raise ValueError("row positions and mask entries are mixed in one part of the split")
     return [int(item) for item in values]
 
 

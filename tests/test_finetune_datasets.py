@@ -80,6 +80,46 @@ def test_values_of_different_types_or_boundaries_do_not_collide():
         assert datasets.fingerprint(left)[0] != datasets.fingerprint(right)[0], (left, right)
 
 
+def test_a_mapping_is_the_same_however_it_was_built_and_its_keys_keep_their_types():
+    # Keys whose str() coincide: the order they were inserted in must not show, and 1 is not "1".
+    assert datasets.fingerprint([{1: "a", "1": "b"}]) == datasets.fingerprint([{"1": "b", 1: "a"}])
+    assert datasets.fingerprint([{1: "a"}])[0] != datasets.fingerprint([{"1": "a"}])[0]
+    assert (
+        datasets.fingerprint([{1: "a", "1": "b"}])[0]
+        != datasets.fingerprint([{1: "b", "1": "a"}])[0]
+    )
+    assert datasets.fingerprint([{None: 1}])[0] != datasets.fingerprint([{"None": 1}])[0]
+    assert datasets.fingerprint([{(1, 2): "x"}])[0] != datasets.fingerprint([{"(1, 2)": "x"}])[0]
+
+
+def test_a_date_is_not_the_string_that_spells_it():
+    import datetime as dt
+
+    day = dt.date(2026, 1, 1)
+    for text in ("t:2026-01-01", "2026-01-01"):
+        assert datasets.fingerprint([day])[0] != datasets.fingerprint([text])[0]
+    assert datasets.fingerprint([day]) == datasets.fingerprint([dt.date(2026, 1, 1)])
+    assert datasets.fingerprint([day])[0] != datasets.fingerprint([dt.date(2026, 1, 2)])[0]
+    stamp = dt.datetime(2026, 1, 1, 12, 30)
+    assert (
+        datasets.fingerprint([{"at": stamp}])[0]
+        != datasets.fingerprint([{"at": stamp.isoformat()}])[0]
+    )
+
+
+def test_equal_numbers_have_one_encoding_and_deep_values_are_still_told_apart():
+    assert datasets.fingerprint([-0.0]) == datasets.fingerprint([0.0])
+
+    def nest(leaf, depth=40):
+        value = leaf
+        for _ in range(depth):
+            value = [value]
+        return value
+
+    assert datasets.fingerprint([nest("a")])[0] != datasets.fingerprint([nest("b")])[0]
+    assert datasets.fingerprint([nest("a")]) == datasets.fingerprint([nest("a")])
+
+
 def test_a_nan_is_a_missing_value_and_the_same_every_time():
     assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([float("nan")])
     assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([None])
@@ -185,6 +225,24 @@ def test_a_dataframe_is_its_rows_without_the_index():
     assert datasets.fingerprint(frame["sequence"]) == datasets.fingerprint(
         [row["sequence"] for row in ROWS]
     )
+
+
+def test_an_array_of_objects_is_its_items_not_its_shortened_print():
+    np = pytest.importorskip("numpy")
+    left = np.array([{"s": "x" * i} for i in range(3000)], dtype=object)
+    right = left.copy()
+    right[1500] = {"s": "changed"}  # in the middle, where a large array's repr is elided
+    assert datasets.fingerprint([left])[0] != datasets.fingerprint([right])[0]
+    assert datasets.fingerprint([left]) == datasets.fingerprint([left.copy()])
+
+
+def test_numpy_dates_and_keys_keep_their_types():
+    np = pytest.importorskip("numpy")
+    assert (
+        datasets.fingerprint([np.datetime64("2026-01-01")])[0]
+        != datasets.fingerprint(["2026-01-01"])[0]
+    )
+    assert datasets.fingerprint([{np.int64(1): "a"}]) == datasets.fingerprint([{1: "a"}])
 
 
 def test_numpy_values_are_the_numbers_they_hold():
@@ -372,6 +430,41 @@ def test_rows_need_no_dataset_to_refer_to(tmp_path: Path):
     train, validation = _recorded(tmp_path)
     assert train["hash"] == datasets.fingerprint(ROWS[:2])[0]
     assert validation["hash"] == datasets.fingerprint(ROWS[2:])[0]
+
+
+def test_numpy_integers_in_a_plain_list_are_positions_not_rows(tmp_path: Path):
+    np = pytest.importorskip("numpy")
+    other = [
+        dict(row, sequence=row["sequence"].lower()) for row in ROWS
+    ]  # another dataset, same size
+
+    @tm.splitter
+    def split(dataset):
+        index = np.array([0, 2, 1])
+        return list(index[:2]), list(index[2:])  # numpy.int64 items: not `int`
+
+    @tm.splitter
+    def split_by_mask(dataset):
+        mask = np.array([True, False, True])
+        return list(mask), list(~mask)
+
+    split(ROWS)
+    split(other)
+    split_by_mask(ROWS)
+    first_train, first_val, other_train, other_val, mask_train, mask_val = _recorded(tmp_path)
+    assert first_train["hash"] == mask_train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    assert first_val["hash"] == mask_val["hash"] == datasets.fingerprint([ROWS[1]])[0]
+    # The same positions over different data are different sets: the rows were hashed, not the numbers.
+    assert other_val["hash"] == datasets.fingerprint([other[1]])[0] != first_val["hash"]
+
+
+def test_positions_and_mask_entries_mixed_in_one_part_are_not_recorded(tmp_path: Path):
+    @tm.splitter
+    def split(dataset):
+        return [0, True], [1]
+
+    split(ROWS)
+    assert _recorded(tmp_path) == []
 
 
 def test_a_splitter_over_a_dataframe_takes_positions(tmp_path: Path):
