@@ -776,6 +776,45 @@ class _TensorScalar:
         return self.value
 
 
+def test_a_tensor_numpy_cannot_hold_keeps_its_dtype():
+    class Tensor:  # a torch tensor of a dtype with no numpy equivalent
+        __module__ = "torch"
+
+        def __init__(self, values, dtype):
+            self.values, self.dtype, self.shape = values, dtype, (len(values),)
+
+        def detach(self):
+            return self
+
+        def cpu(self):
+            return self
+
+        def numpy(self):
+            raise TypeError("Got unsupported ScalarType BFloat16")
+
+        def tolist(self):
+            return list(self.values)
+
+    half = Tensor([1.0, 2.0], "torch.bfloat16")
+    assert datasets.fingerprint([half]) == datasets.fingerprint(
+        [Tensor([1.0, 2.0], "torch.bfloat16")]
+    )
+    assert (
+        datasets.fingerprint([half])[0]
+        != datasets.fingerprint([Tensor([1.0, 2.0], "torch.other16")])[0]
+    )
+    assert (
+        datasets.fingerprint([half])[0]
+        != datasets.fingerprint([Tensor([1.0, 2.5], "torch.bfloat16")])[0]
+    )
+    assert datasets.fingerprint([half])[0] != datasets.fingerprint([[1.0, 2.0]])[0]
+    np = pytest.importorskip("numpy")
+    assert (
+        datasets.fingerprint([half])[0]
+        != datasets.fingerprint([np.array([1.0, 2.0], dtype=object)])[0]
+    )
+
+
 def test_zero_dimensional_tensors_in_a_plain_list_are_positions(tmp_path: Path):
     other = [dict(row, sequence=row["sequence"].lower()) for row in ROWS]
 

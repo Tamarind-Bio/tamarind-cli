@@ -160,8 +160,9 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
     elif _root(value) in ("numpy", "torch"):
         _update_array(digest, value, depth)
     elif _root(value) == "pandas" and callable(getattr(value, "tolist", None)):
-        # A Series, Index or pandas array held as one value: its items.
-        digest.update(b"o")
+        # A Series, Index or pandas array held as one value: its dtype and its items.
+        dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
+        digest.update(b"o%d:" % len(dtype_name) + dtype_name)
         _update(digest, list(value.tolist()), depth + 1)
     elif isinstance(value, _abc.Sequence):
         # range, deque, array.array, a user's Sequence: its items in order, as a list's.
@@ -233,7 +234,10 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
         # An array of objects (its bytes are pointers, its repr is cut short): its items.
         listed = tolist()
         if listed is not value:
-            digest.update(b"o")
+            # With its dtype, as every array form carries: a tensor of a dtype numpy cannot
+            # hold (bfloat16) is not the object array of the same Python numbers.
+            dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
+            digest.update(b"o%d:" % len(dtype_name) + dtype_name)
             _update(digest, listed, depth + 1)
             return
     raise ValueError(f"a row holds a {type(value).__name__} the SDK could not read")
