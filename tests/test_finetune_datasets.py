@@ -481,6 +481,31 @@ def test_a_numpy_datetime_is_a_date_at_every_resolution_never_a_bare_number():
     assert datasets.fingerprint([span])[0] != datasets.fingerprint([np.datetime64("1970-01-06")])[0]
 
 
+def test_equal_numbers_inside_a_float_array_have_one_encoding():
+    np = pytest.importorskip("numpy")
+    assert datasets.fingerprint(np.array([[0.0, 1.5]])) == datasets.fingerprint(
+        np.array([[-0.0, 1.5]])
+    )
+    plain = np.array([[np.nan, 1.5]])
+    payload = plain.copy()
+    payload.view(np.uint64)[0, 0] |= 0x1234  # the same NaN with other bits in it
+    assert np.isnan(payload[0, 0]) and plain.tobytes() != payload.tobytes()
+    assert datasets.fingerprint(plain) == datasets.fingerprint(payload)
+    assert (
+        datasets.fingerprint(np.array([[0.0, 1.5]]))[0]
+        != datasets.fingerprint(np.array([[0.0, 1.6]]))[0]
+    )
+    assert (
+        datasets.fingerprint(np.array([[0.0]], dtype="float32"))[0]
+        != datasets.fingerprint(np.array([[0.0]]))[0]
+    )
+    assert datasets.fingerprint(np.array([[0j, 1j]])) == datasets.fingerprint(
+        np.array([[complex(-0.0, -0.0), 1j]])
+    )
+    whole = np.array([[1, 2]])
+    assert datasets.fingerprint(whole) == datasets.fingerprint(whole.copy())
+
+
 def test_extended_precision_numbers_are_recorded_by_their_digits():
     np = pytest.importorskip("numpy")
     one = np.longdouble("1.1")

@@ -72,13 +72,21 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
             return None
     if _root(value) != "numpy":
         return None
-    tobytes = getattr(value, "tobytes", None)
     shape = getattr(value, "shape", None)
     dtype = getattr(value, "dtype", None)
-    if not callable(tobytes) or shape is None or dtype is None:
+    if shape is None or dtype is None:
         return None
     try:
         if getattr(dtype, "hasobject", False):  # an object array's bytes are pointers
+            return None
+        if getattr(dtype, "kind", "") in ("f", "c"):
+            # Equal numbers, one encoding, as for a scalar: -0.0 is 0.0, and every NaN (whatever
+            # bits it carries) is the one NaN. Adding 0.0 clears the sign of a zero.
+            numpy = sys.modules.get("numpy")
+            if numpy is not None:
+                value = numpy.where(numpy.isnan(value), numpy.nan, value).astype(dtype) + 0.0
+        tobytes = getattr(value, "tobytes", None)
+        if not callable(tobytes):
             return None
         kind = "x" if getattr(dtype, "char", "") in ("g", "G") else str(getattr(dtype, "kind", ""))
         return str(dtype), tuple(int(n) for n in shape), tobytes(), kind
