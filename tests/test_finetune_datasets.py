@@ -154,6 +154,13 @@ def test_a_value_with_no_form_of_its_own_is_refused(tmp_path: Path, capsys: pyte
     assert (
         datasets.fingerprint([{"id": 1, "handle": Handle()}], key="id")[1] == 1
     )  # key= leaves it out
+
+    class Other:  # another class that prints exactly as Point(1) does
+        def __repr__(self):
+            return "Point(1)"
+
+    assert datasets.fingerprint([Point(1)])[0] != datasets.fingerprint([Other()])[0]
+    assert datasets.fingerprint([Point(1)])[0] != datasets.fingerprint(["Point(1)"])[0]
     assert datasets.fingerprint([Point(1)]) == datasets.fingerprint([Point(1)])
     assert datasets.fingerprint([Point(1)])[0] != datasets.fingerprint([Point(2)])[0]
     tm.log_dataset([Handle()])

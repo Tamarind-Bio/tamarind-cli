@@ -20,7 +20,8 @@ members in no order; an array or tensor is its dtype, shape and bytes, and a num
 scalar is the number it holds. A pandas DataFrame is a sequence of mappings from column name to
 value, the index left out, and so is a dict of equal-length columns. A file's path stands for
 the file's lines. A date or timestamp is its ISO form under a tag of its own, so it is not the
-string that spells it. Anything else is its ``repr``, when its type defines one. A value with
+string that spells it. Anything else is its type's qualified name and its ``repr``, when its
+type defines one. A value with
 no form of its own (an object whose repr is its address), a row nested too deep to walk, and
 an iterator, which can be read only once, are refused: the set is then not recorded, rather
 than recorded under a fingerprint that would not mean what it says.
@@ -191,8 +192,12 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
                 f"a row holds a {type(value).__name__}, which has no value the SDK can "
                 "fingerprint; pass plain values, or key= the columns that identify a row"
             )
+        # Its type's qualified name with its repr: two classes that print alike are not alike.
+        kind_name = f"{type(value).__module__}.{type(value).__qualname__}".encode(
+            "utf-8", "replace"
+        )
         text = repr(value).encode("utf-8", "replace")
-        digest.update(b"r%d:" % len(text) + text)
+        digest.update(b"r%d:" % len(kind_name) + kind_name + b"%d:" % len(text) + text)
 
 
 def _first(pair: tuple[bytes, Any]) -> bytes:
