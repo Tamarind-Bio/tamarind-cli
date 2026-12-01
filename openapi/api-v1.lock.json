@@ -2,7 +2,7 @@
   "artifactSha256": "922cffbd489ac00de7586057626e5dc5758d6620ef69439b8af952140b162bc9",
   "generator": "openapi-python-client==0.28.4",
   "schemaVersion": 1,
-  "sourceCommit": "944d6d2ff79f17144b19b321300fb732871eb9c9",
+  "sourceCommit": "a581218644e18f3be9b50bb02efaa55584befe4e",
   "sourcePath": "documentation/api-redesign/openapi-v1.yaml",
   "sourceRepository": "Tamarind-Bio/tamarind-website"
 }
