@@ -19,6 +19,7 @@ needed before the image that holds the script's dependencies exists.
 from __future__ import annotations
 
 import functools
+import inspect
 import sys
 from typing import Any, Callable, Mapping, Sequence, TypeVar
 
@@ -183,6 +184,29 @@ def evaluator(
     return decorate(fn) if fn is not None else decorate
 
 
+def _dataset_argument(
+    target: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> Any:
+    """The dataset a splitter was called with: its FIRST parameter, however it was passed.
+
+    `split(rows, seed=3)` and `split(seed=3, dataset=rows)` both mean `rows`; the order keywords
+    were written in says nothing. When the first parameter was not passed at all (it took its
+    default), the answer is NO_DATASET, and a split given as row positions is then not recorded.
+    """
+    from tamarind.finetune import datasets as _datasets
+
+    if args:
+        return args[0]
+    try:
+        first = next(iter(inspect.signature(target).parameters.values()), None)
+    except (TypeError, ValueError):  # a callable with no readable signature
+        first = None
+    if first is not None and first.kind in (first.POSITIONAL_OR_KEYWORD, first.KEYWORD_ONLY):
+        if first.name in kwargs:
+            return kwargs[first.name]
+    return _datasets.NO_DATASET
+
+
 def splitter(fn: F | None = None) -> Any:
     """Mark a custom split: `split(dataset) -> (train, validation)` or `(train, validation, test)`.
 
@@ -201,8 +225,7 @@ def splitter(fn: F | None = None) -> Any:
                 # Imported lazily: the decorators are read at build time, the runtime is not.
                 from tamarind.finetune import datasets as _datasets
 
-                dataset = args[0] if args else next(iter(kwargs.values()), None)
-                _datasets.report_split(dataset, parts)
+                _datasets.report_split(_dataset_argument(target, args, kwargs), parts)
             except Exception as exc:  # noqa: BLE001 - recording must never end a training run
                 print(f"[tamarind] could not record the split's datasets: {exc}", file=sys.stderr)
             return parts

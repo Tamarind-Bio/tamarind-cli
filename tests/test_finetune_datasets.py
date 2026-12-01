@@ -103,6 +103,36 @@ def test_key_narrows_what_identifies_a_row():
     assert datasets.fingerprint(ROWS, key=["sequence", "label"]) == datasets.fingerprint(ROWS)
 
 
+def test_a_key_that_does_not_apply_to_every_row_is_an_error_not_a_fingerprint():
+    # A misspelt key must not hash None for every row: two different sets would then match.
+    with pytest.raises(KeyError):
+        datasets.fingerprint([{"sequence": "AAA"}], key="sequnce")
+    with pytest.raises(KeyError):
+        datasets.fingerprint(
+            [{"sequence": "AAA", "label": 1}, {"sequence": "BBB"}], key=["sequence", "label"]
+        )
+    with pytest.raises(ValueError):
+        datasets.fingerprint([("AAA", 1), ("BBB", 2)], key="sequence")
+    with pytest.raises(ValueError):
+        datasets.fingerprint(["AAA", "BBB"], key="sequence")
+    # A row that HAS the key with a None value is not a missing key.
+    assert datasets.fingerprint([{"sequence": None}], key="sequence")[1] == 1
+
+
+def test_key_does_not_apply_to_a_path(tmp_path: Path):
+    path = tmp_path / "a.csv"
+    path.write_text("seq,label\nMKT,1\n")
+    with pytest.raises(ValueError):
+        datasets.fingerprint(path, key="seq")
+
+
+def test_a_misspelt_key_records_nothing(tmp_path: Path, capsys: pytest.CaptureFixture):
+    tm.log_dataset([{"sequence": "AAA"}], key="sequnce")
+    tm.log_dataset([{"sequence": "BBB"}], key="sequnce")
+    assert _recorded(tmp_path) == []
+    assert "sequnce" in capsys.readouterr().err
+
+
 def test_a_dict_of_columns_is_its_rows():
     columns = {"sequence": ["MKT", "GAV", "LLP"], "label": [1.5, 0.25, -3.0]}
     assert datasets.fingerprint(columns) == datasets.fingerprint(ROWS)
@@ -134,6 +164,15 @@ def test_an_indexable_dataset_is_read_by_position():
     assert datasets.fingerprint(Windows()) == datasets.fingerprint(
         [(row["sequence"], row["label"]) for row in ROWS]
     )
+
+
+def test_a_dataframe_without_the_key_column_is_an_error():
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(ROWS)
+    with pytest.raises(KeyError):
+        datasets.fingerprint(frame, key="sequnce")
+    with pytest.raises(ValueError):
+        datasets.fingerprint(frame["sequence"], key="sequence")
 
 
 def test_a_dataframe_is_its_rows_without_the_index():
@@ -290,6 +329,49 @@ def test_the_same_split_in_another_order_is_the_same_validation_set(tmp_path: Pa
     split(ROWS, [0, 2, 1])
     _, first, _, second = _recorded(tmp_path)
     assert first["hash"] == second["hash"]
+
+
+def test_the_dataset_is_the_first_parameter_however_it_is_passed(tmp_path: Path):
+    @tm.splitter
+    def split(dataset, seed=0):
+        return [0, 2], [1]
+
+    split(ROWS, 3)
+    split(ROWS, seed=3)
+    split(dataset=ROWS, seed=3)
+    split(seed=3, dataset=ROWS)  # the seed is written first: it is still not the dataset
+    records = _recorded(tmp_path)
+    assert [record["role"] for record in records] == ["train", "validation"] * 4
+    assert {record["hash"] for record in records[0::2]} == {
+        datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    }
+    assert {record["hash"] for record in records[1::2]} == {datasets.fingerprint([ROWS[1]])[0]}
+
+
+def test_positions_with_no_dataset_to_refer_to_are_not_recorded(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+):
+    @tm.splitter
+    def split(dataset=ROWS, seed=0):
+        return [0, 2], [1]
+
+    assert split(seed=3) == (
+        [0, 2],
+        [1],
+    )  # the dataset took its default: the call does not carry it
+    assert _recorded(tmp_path) == []
+    assert "tm.log_dataset" in capsys.readouterr().err
+
+
+def test_rows_need_no_dataset_to_refer_to(tmp_path: Path):
+    @tm.splitter
+    def split(seed=0):
+        return ROWS[:2], ROWS[2:]
+
+    split(seed=3)
+    train, validation = _recorded(tmp_path)
+    assert train["hash"] == datasets.fingerprint(ROWS[:2])[0]
+    assert validation["hash"] == datasets.fingerprint(ROWS[2:])[0]
 
 
 def test_a_splitter_over_a_dataframe_takes_positions(tmp_path: Path):

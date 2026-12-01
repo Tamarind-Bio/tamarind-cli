@@ -122,7 +122,8 @@ tm.log_dataset(val, role="validation", name="fold 3")
   equal-length columns, any dataset with `len()` and integer indexing (a torch or Hugging Face
   `Dataset`), or the path of a file, whose lines are then its rows.
 - `key="sequence"` (or a list of columns) fingerprints only the columns that identify a row,
-  for a large set or one whose other columns are recomputed each run.
+  for a large set or one whose other columns are recomputed each run. Every row must have the
+  key: a misspelt or missing column is an error, and the set is then not recorded.
 - It never raises. A dataset it cannot read is noted on stderr and the run goes on unreported.
 
 With `@tm.splitter` there is nothing to call:
@@ -137,7 +138,8 @@ train_index, val_index = split(df)      # records the train and validation sets
 ```
 
 Each part may be a list of row positions (for a DataFrame, positions as `.iloc` takes them, not
-index labels), a boolean mask, or the rows themselves. The result is returned unchanged.
+index labels), a boolean mask, or the rows themselves. Positions refer to the function's first
+parameter, however it is passed. The result is returned unchanged.
 
 On an experiment's page, runs that reported the same validation set are ranked together, and
 runs that reported different ones (the folds of a cross-validation, say) are kept apart or

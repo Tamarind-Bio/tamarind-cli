@@ -181,10 +181,36 @@ def _columns_as_rows(data: Mapping[Any, Any]) -> Iterator[Any] | None:
     return (dict(zip(names, values)) for values in zip(*(column for _, column in columns)))
 
 
+def _key_names(key: Any) -> list[Any] | None:
+    if key is None:
+        return None
+    return [key] if isinstance(key, str) else list(key)
+
+
+def _narrow(row: Any, names: list[Any]) -> dict[str, Any]:
+    """``row`` reduced to the ``key`` columns. A row that lacks one, or is not a mapping, is an
+    error: a misspelt key that quietly hashed ``None`` for every row would give two different
+    datasets of one size the same fingerprint."""
+    if not isinstance(row, Mapping):
+        raise ValueError(
+            f"key={names!r} needs rows that are mappings (or a DataFrame); got a {type(row).__name__}"
+        )
+    missing = [name for name in names if name not in row]
+    if missing:
+        raise KeyError(
+            f"key column {missing[0]!r} is not in a row (it has {sorted(map(str, row))})"
+        )
+    return {str(name): row[name] for name in names}
+
+
 def _rows(data: Any, key: Any = None) -> Iterator[Any]:
-    """The rows of ``data``, each narrowed to ``key`` (a column name or a list of them) when given."""
+    """The rows of ``data``, each narrowed to ``key`` (a column name or a list of them) when given.
+    ``key`` either applies to every row or this raises: it is never quietly left out."""
+    names = _key_names(key)
     if isinstance(data, (str, os.PathLike)):
         # A path: the file's lines are its rows (a CSV's header is one of them).
+        if names is not None:
+            raise ValueError("key= does not apply to a file's path; pass the rows to use it")
         if not os.path.isfile(data):
             raise ValueError(f"{os.fspath(data)!r} is not a file; pass the rows or a file's path")
         yield from _file_lines(data)
@@ -198,25 +224,26 @@ def _rows(data: Any, key: Any = None) -> Iterator[Any]:
         data = list(rows)
     if _is_dataframe(data):
         frame = data
-        if key is not None:
-            frame = frame[[key] if isinstance(key, str) else list(key)]
+        if names is not None:
+            absent = [name for name in names if name not in frame.columns]
+            if absent:
+                raise KeyError(f"key column {absent[0]!r} is not in the DataFrame")
+            frame = frame[names]
         columns = [str(column) for column in frame.columns]
         for values in frame.itertuples(index=False, name=None):
             yield dict(zip(columns, values))
         return
     if hasattr(data, "to_frame") and hasattr(data, "iloc"):  # a pandas Series: its values
+        if names is not None:
+            raise ValueError("key= does not apply to a Series; pass the DataFrame to use it")
         yield from data.tolist()
         return
-    names = None if key is None else ([key] if isinstance(key, str) else list(key))
     if hasattr(data, "__len__") and hasattr(data, "__getitem__"):
         source: Iterable[Any] = (data[i] for i in range(len(data)))
     else:
         source = iter(data)
     for row in source:
-        if names is not None and isinstance(row, Mapping):
-            yield {name: row.get(name) for name in names}
-        else:
-            yield row
+        yield row if names is None else _narrow(row, names)
 
 
 def fingerprint(data: Any, key: Any = None) -> tuple[str, int]:
@@ -302,10 +329,16 @@ def _positions(part: Any) -> list[int]:
     return [int(item) for item in values]
 
 
+#: The splitter was called in a way that does not say which argument is the dataset.
+NO_DATASET: Any = object()
+
+
 def _take(dataset: Any, part: Any) -> Any:
     """The rows of ``dataset`` at the positions ``part`` names; ``part`` itself when it is rows."""
     if not _is_index(part):
         return part
+    if dataset is NO_DATASET:
+        raise ValueError("the dataset the row positions refer to could not be told from the call")
     positions = _positions(part)
     if _is_dataframe(dataset):
         return dataset.iloc[positions]
