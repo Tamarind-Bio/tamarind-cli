@@ -176,10 +176,8 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
     elif _root(value) in ("numpy", "torch"):
         _update_array(digest, value, depth)
     elif _root(value) == "pandas" and callable(getattr(value, "tolist", None)):
-        # A Series, Index or pandas array held as one value: its dtype and its items.
-        dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
-        digest.update(b"o%d:" % len(dtype_name) + dtype_name)
-        _update(digest, list(value.tolist()), depth + 1)
+        # A Series, Index or pandas array held as one value: its dtype, its shape and its items.
+        _update_items(digest, b"o", value, list(value.tolist()), depth)
     elif isinstance(value, _abc.Sequence):
         # range, deque, array.array, a user's Sequence: its items in order, as a list's.
         _update(digest, list(value), depth)
@@ -225,9 +223,7 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
         if getattr(value, "shape", None) == ():
             _update(digest, None if bool(mask) else value.tolist(), depth + 1)
             return
-        dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
-        digest.update(b"k%d:" % len(dtype_name) + dtype_name)
-        _update(digest, value.tolist(), depth + 1)
+        _update_items(digest, b"k", value, value.tolist(), depth)
         return
     array = _array_parts(value)
     if array is not None and array[1] == ():
@@ -266,11 +262,22 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
         if listed is not value:
             # With its dtype, as every array form carries: a tensor of a dtype numpy cannot
             # hold (bfloat16) is not the object array of the same Python numbers.
-            dtype_name = str(getattr(value, "dtype", "")).encode("utf-8", "replace")
-            digest.update(b"o%d:" % len(dtype_name) + dtype_name)
-            _update(digest, listed, depth + 1)
+            _update_items(digest, b"o", value, listed, depth)
             return
     raise ValueError(f"a row holds a {type(value).__name__} the SDK could not read")
+
+
+def _update_items(digest: Any, tag: bytes, value: Any, listed: Any, depth: int) -> None:
+    """An array read item by item: its tag, its dtype AND its shape, then its items. The shape
+    is not implied by the items: arrays of shape (0, 2) and (0, 3) both list as nothing."""
+    shape = getattr(value, "shape", None)
+    try:
+        dims = ",".join(str(int(n)) for n in shape) if shape is not None else "?"
+    except TypeError:
+        dims = "?"
+    head = f"{getattr(value, 'dtype', '')}:{dims}".encode("utf-8", "replace")
+    digest.update(tag + b"%d:" % len(head) + head)
+    _update(digest, listed, depth + 1)
 
 
 def _canonical_hash(value: Any, depth: int = 0) -> bytes:

@@ -534,6 +534,34 @@ def test_equal_numbers_inside_a_float_array_have_one_encoding():
     assert datasets.fingerprint(whole) == datasets.fingerprint(whole.copy())
 
 
+def test_an_array_read_item_by_item_keeps_its_shape():
+    np = pytest.importorskip("numpy")
+    # Both list as nothing: only the shape tells them apart.
+    assert (
+        datasets.fingerprint([np.empty((0, 2), dtype=object)])[0]
+        != datasets.fingerprint([np.empty((0, 3), dtype=object)])[0]
+    )
+    assert datasets.fingerprint([np.empty((0, 2), dtype=object)]) == datasets.fingerprint(
+        [np.empty((0, 2), dtype=object)]
+    )
+    assert (
+        datasets.fingerprint([np.ma.empty((0, 2))])[0]
+        != datasets.fingerprint([np.ma.empty((0, 3))])[0]
+    )
+    assert (
+        datasets.fingerprint([np.empty((0, 2), dtype=np.longdouble)])[0]
+        != datasets.fingerprint([np.empty((0, 3), dtype=np.longdouble)])[0]
+    )
+    pd = pytest.importorskip("pandas")
+    assert datasets.fingerprint([{"x": pd.Series([1, 2])}]) == datasets.fingerprint(
+        [{"x": pd.Series([1, 2])}]
+    )
+    assert (
+        datasets.fingerprint([{"x": pd.Series([1, 2])}])[0]
+        != datasets.fingerprint([{"x": pd.Series([1, 3])}])[0]
+    )
+
+
 def test_a_masked_array_is_what_it_shows_not_the_data_under_its_mask():
     np = pytest.importorskip("numpy")
     shown = np.ma.array([[1, 2]], mask=[[False, False]])
