@@ -20,8 +20,10 @@ members in no order; an array or tensor is its dtype, shape and bytes, and a num
 scalar is the number it holds. A pandas DataFrame is a sequence of mappings from column name to
 value, the index left out, and so is a dict of equal-length columns. A file's path stands for
 the file's lines. A date or timestamp is its ISO form under a tag of its own, so it is not the
-string that spells it. Anything else is its type's qualified name and its ``repr``, when its
-type defines one. A value with
+string that spells it. Any other ``Sequence`` is its items, as a list's. Anything else is its
+type's qualified name and its ``repr``, when its type defines one. None of this is decided by
+the methods a value happens to have: only Python's own types, numpy, torch and pandas values
+are read as numbers, dates or arrays, and a container of an unknown kind is refused. A value with
 no form of its own (an object whose repr is its address), a row nested too deep to walk, and
 an iterator, which can be read only once, are refused: the set is then not recorded, rather
 than recorded under a fingerprint that would not mean what it says.
@@ -31,6 +33,8 @@ Nothing here raises into the training script, and nothing makes a network call.
 
 from __future__ import annotations
 
+from collections import abc as _abc
+import datetime as _dt
 import hashlib
 import json
 import math
@@ -59,11 +63,13 @@ def _note(message: str) -> None:
 def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
     """``(dtype, shape, bytes, kind)`` of a numpy array or a tensor that converts to one, else
     None. ``kind`` is numpy's one-letter dtype kind (``i`` integer, ``f`` float, ``M`` datetime)."""
-    if hasattr(value, "detach") and hasattr(value, "cpu"):  # a torch tensor
+    if _root(value) == "torch":
         try:
             value = value.detach().cpu().numpy()
-        except Exception:  # noqa: BLE001 - fall through to the generic forms
+        except Exception:  # noqa: BLE001 - the caller refuses what it cannot read
             return None
+    if _root(value) != "numpy":
+        return None
     tobytes = getattr(value, "tobytes", None)
     shape = getattr(value, "shape", None)
     dtype = getattr(value, "dtype", None)
@@ -133,58 +139,31 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
         digest.update(b"e%d:" % len(members))
         for member in members:
             digest.update(member)
+    elif isinstance(value, (_dt.date, _dt.time)):
+        # A date, time or datetime (a pandas Timestamp is one): its ISO form under its own tag.
+        spelt = value.isoformat().encode("utf-8", "replace")
+        digest.update(b"t%d:" % len(spelt) + spelt)
+    elif _root(value) in ("numpy", "torch"):
+        _update_array(digest, value, depth)
+    elif _root(value) == "pandas" and callable(getattr(value, "tolist", None)):
+        # A Series, Index or pandas array held as one value: its items.
+        digest.update(b"o")
+        _update(digest, list(value.tolist()), depth + 1)
+    elif isinstance(value, _abc.Sequence):
+        # range, deque, array.array, a user's Sequence: its items in order, as a list's.
+        _update(digest, list(value), depth)
+    elif isinstance(value, _abc.Set):
+        _update(digest, frozenset(value), depth)
     else:
-        array = _array_parts(value)
-        if array is not None and array[1] == ():
-            kind = array[3]
-            if kind in ("b", "i", "u", "f", "c"):
-                # Only a NUMBER is unwrapped to the Python value it holds. A numpy datetime's
-                # item() can be a bare integer (nanosecond resolution), which is not a date.
-                try:
-                    _update(digest, value.item(), depth + 1)
-                    return
-                except Exception:  # noqa: BLE001
-                    pass
-            elif kind in ("M", "m"):
-                # A numpy datetime is its ISO form under the date tag (so it agrees with the
-                # Python date or datetime of the same spelling); a timedelta has its own.
-                spelling = str(value).encode("utf-8", "replace")
-                digest.update((b"t" if kind == "M" else b"q") + b"%d:" % len(spelling) + spelling)
-                return
-        if array is not None:
-            dtype, shape, raw, _ = array
-            head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
-            digest.update(head + raw)
-            return
-        tolist = getattr(value, "tolist", None)
-        if callable(tolist) and hasattr(value, "shape"):
-            # An array of objects (its bytes are pointers, its repr is cut short): its items.
-            try:
-                listed = tolist()
-            except Exception:  # noqa: BLE001
-                listed = value
-            if isinstance(listed, (list, tuple)):
-                digest.update(b"o")
-                _update(digest, listed, depth + 1)
-                return
-        item = getattr(value, "item", None)  # other scalar wrappers
-        if callable(item):
-            try:
-                held = item()
-            except Exception:  # noqa: BLE001
-                held = value
-            if held is not value:
-                _update(digest, held, depth + 1)
-                return
-        isoformat = getattr(value, "isoformat", None)  # dates and timestamps
-        if callable(isoformat):
-            try:
-                spelt: bytes | None = str(isoformat()).encode("utf-8", "replace")
-            except Exception:  # noqa: BLE001
-                spelt = None
-            if spelt is not None:
-                digest.update(b"t%d:" % len(spelt) + spelt)
-                return
+        # Nothing above is decided by what methods a value happens to have: an object with an
+        # item() or isoformat() of its own is not a number or a date.
+        if any(hasattr(value, name) for name in ("__len__", "__iter__", "shape")):
+            # A container of a kind the SDK does not know: its repr may be cut short or
+            # unordered, so it cannot stand for its contents.
+            raise ValueError(
+                f"a row holds a {type(value).__name__}, which the SDK does not know how to read; "
+                "convert it to a list or a numpy array, or key= the columns that identify a row"
+            )
         if type(value).__repr__ is object.__repr__:
             # The default repr is the object's address: different on every run for the same
             # data. Refused, so the set is not recorded, rather than never matching anything.
@@ -198,6 +177,44 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
         )
         text = repr(value).encode("utf-8", "replace")
         digest.update(b"r%d:" % len(kind_name) + kind_name + b"%d:" % len(text) + text)
+
+
+def _root(value: Any) -> str:
+    """The top-level package a value's type comes from ("numpy", "torch", "pandas", "builtins")."""
+    return str(getattr(type(value), "__module__", "") or "").split(".")[0]
+
+
+def _update_array(digest: Any, value: Any, depth: int) -> None:
+    """A numpy or torch value: a numeric scalar as the Python number it holds, a numpy datetime
+    as a date, an array as its dtype, shape and bytes, an array of objects as its items."""
+    array = _array_parts(value)
+    if array is not None and array[1] == ():
+        kind = array[3]
+        if kind in ("b", "i", "u", "f", "c"):
+            # Only a NUMBER is unwrapped to the Python value it holds. A numpy datetime's
+            # item() can be a bare integer (nanosecond resolution), which is not a date.
+            _update(digest, value.item(), depth + 1)
+            return
+        if kind in ("M", "m"):
+            # A numpy datetime is its ISO form under the date tag (so it agrees with the
+            # Python date or datetime of the same spelling); a timedelta has its own.
+            spelling = str(value).encode("utf-8", "replace")
+            digest.update((b"t" if kind == "M" else b"q") + b"%d:" % len(spelling) + spelling)
+            return
+    if array is not None:
+        dtype, shape, raw, _ = array
+        head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
+        digest.update(head + raw)
+        return
+    tolist = getattr(value, "tolist", None)
+    if callable(tolist):
+        # An array of objects (its bytes are pointers, its repr is cut short): its items.
+        listed = tolist()
+        if listed is not value:
+            digest.update(b"o")
+            _update(digest, listed, depth + 1)
+            return
+    raise ValueError(f"a row holds a {type(value).__name__} the SDK could not read")
 
 
 def _first(pair: tuple[bytes, Any]) -> bytes:
@@ -406,37 +423,41 @@ def log_dataset(
     runtime._append_line(path, record)
 
 
+def _whole_number_dtype(value: Any) -> bool:
+    """True for a numpy, pandas or torch value whose dtype is integer or boolean. By the type's
+    package, never by the mere presence of a ``dtype`` attribute."""
+    root = _root(value)
+    dtype = getattr(value, "dtype", None)
+    if dtype is None:
+        return False
+    if root in ("numpy", "pandas"):
+        return getattr(dtype, "kind", "") in ("i", "u", "b")
+    if root == "torch":
+        text = str(dtype)  # a torch dtype has no `kind`
+        return "int" in text or "bool" in text
+    return False
+
+
+def _dimensions(value: Any) -> int | None:
+    try:
+        return len(value.shape)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _is_position(item: Any) -> bool:
     """A row position or a mask entry: a Python int or bool, or a zero-dimensional numpy or
     torch integer or boolean (what ``list(numpy_indices)`` and ``list(index_tensor)`` hold,
     neither of which is an ``int``)."""
     if isinstance(item, int):
         return True
-    dtype = getattr(item, "dtype", None)
-    shape = getattr(item, "shape", None)
-    try:
-        if dtype is None or shape is None or len(shape) != 0:
-            return False
-    except TypeError:
-        return False
-    kind = getattr(dtype, "kind", None)
-    if kind is not None:
-        return kind in ("i", "u", "b")
-    text = str(dtype)  # a torch dtype has no `kind`
-    return "int" in text or "bool" in text
+    return _whole_number_dtype(item) and _dimensions(item) == 0
 
 
 def _is_index(part: Any) -> bool:
     """True when ``part`` is a list or array of row positions (or a boolean mask), not rows."""
-    dtype = getattr(part, "dtype", None)
-    if dtype is not None and hasattr(part, "shape") and not _is_dataframe(part):
-        kind = getattr(dtype, "kind", "")
-        if kind in ("i", "u", "b"):
-            return len(getattr(part, "shape", ())) == 1
-        text = str(dtype)  # a torch dtype has no `kind`
-        if "int" in text or "bool" in text:
-            return len(getattr(part, "shape", ())) == 1
-        return False
+    if _root(part) in ("numpy", "pandas", "torch") and not _is_dataframe(part):
+        return _whole_number_dtype(part) and _dimensions(part) == 1
     if isinstance(part, (list, tuple, range, set, frozenset)):
         return all(_is_position(item) for item in part)
     return False
@@ -445,10 +466,7 @@ def _is_index(part: Any) -> bool:
 def _positions(part: Any) -> list[int]:
     values = part.tolist() if callable(getattr(part, "tolist", None)) else list(part)
     # A list of numpy scalars: each as the Python value it holds.
-    values = [
-        item.item() if hasattr(item, "dtype") and callable(getattr(item, "item", None)) else item
-        for item in values
-    ]
+    values = [item if isinstance(item, int) else item.item() for item in values]
     if values and all(isinstance(item, bool) for item in values):
         return [index for index, keep in enumerate(values) if keep]
     if any(isinstance(item, bool) for item in values):

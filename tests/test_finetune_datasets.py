@@ -168,6 +168,61 @@ def test_a_value_with_no_form_of_its_own_is_refused(tmp_path: Path, capsys: pyte
     assert "Handle" in capsys.readouterr().err
 
 
+def test_a_value_is_not_read_by_the_methods_it_happens_to_have():
+    import datetime as dt
+
+    class Dose:  # a domain object with an item() of its own
+        def item(self):
+            return 1
+
+        def __repr__(self):
+            return "Dose"
+
+    class OtherDose(Dose):
+        def __repr__(self):
+            return "OtherDose"
+
+    class Visit:  # ...and one with an isoformat() of its own
+        def isoformat(self):
+            return "2026-01-01"
+
+        def __repr__(self):
+            return "Visit"
+
+    assert datasets.fingerprint([Dose()])[0] != datasets.fingerprint([1])[0]
+    assert datasets.fingerprint([Dose()])[0] != datasets.fingerprint([OtherDose()])[0]
+    assert datasets.fingerprint([Visit()])[0] != datasets.fingerprint([dt.date(2026, 1, 1)])[0]
+    assert datasets.fingerprint([Visit()]) == datasets.fingerprint([Visit()])
+
+
+def test_a_container_of_an_unknown_kind_is_refused_and_a_plain_sequence_is_its_items():
+    import array
+    from collections import deque
+
+    class Bag:  # holds things, in no way the SDK knows how to read
+        def __len__(self):
+            return 2
+
+        def __repr__(self):
+            return "Bag(...)"  # says nothing about what it holds
+
+    class Tensorish:
+        shape = (2, 2)
+
+        def __repr__(self):
+            return "Tensorish(...)"
+
+    for unknown in (Bag(), Tensorish()):
+        with pytest.raises(ValueError):
+            datasets.fingerprint([{"x": unknown}])
+    assert datasets.fingerprint([deque([1, 2, 3])]) == datasets.fingerprint([[1, 2, 3]])
+    assert datasets.fingerprint([range(3)]) == datasets.fingerprint([[0, 1, 2]])
+    assert datasets.fingerprint([array.array("i", [1, 2])]) == datasets.fingerprint([[1, 2]])
+    assert datasets.fingerprint([{"x": {}.keys() | {1, 2}}]) == datasets.fingerprint(
+        [{"x": {2, 1}}]
+    )
+
+
 def test_a_nan_is_a_missing_value_and_the_same_every_time():
     assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([float("nan")])
     assert datasets.fingerprint([float("nan")]) == datasets.fingerprint([None])
@@ -650,6 +705,8 @@ class _TensorScalar:
         def __str__(self):
             return self.name
 
+    __module__ = "torch"  # recognised by where its type comes from, as a real tensor is
+
     def __init__(self, value):
         self.value = value
         self.dtype = self._Dtype("torch.bool" if isinstance(value, bool) else "torch.int64")
@@ -681,6 +738,30 @@ def test_zero_dimensional_tensors_in_a_plain_list_are_positions(tmp_path: Path):
     assert first_train["hash"] == mask_train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
     assert first_val["hash"] == mask_val["hash"] == datasets.fingerprint([ROWS[1]])[0]
     assert other_val["hash"] == datasets.fingerprint([other[1]])[0] != first_val["hash"]
+
+
+def test_an_object_that_merely_has_a_dtype_is_a_row_not_a_position(tmp_path: Path):
+    class Reading:  # a row object of the user's own, with a dtype attribute
+        dtype = "int64"
+
+        def __init__(self, value):
+            self.value = value
+
+        def item(self):
+            return self.value
+
+        def __repr__(self):
+            return f"Reading({self.value})"
+
+    @tm.splitter
+    def split(dataset):
+        return [Reading(0), Reading(2)], [Reading(1)]
+
+    split(ROWS)
+    train, validation = _recorded(tmp_path)
+    # Hashed as the rows they are, not used to pick rows out of ROWS.
+    assert train["hash"] == datasets.fingerprint([Reading(0), Reading(2)])[0]
+    assert validation["hash"] != datasets.fingerprint([ROWS[1]])[0]
 
 
 def test_positions_in_a_set_are_positions(tmp_path: Path):
