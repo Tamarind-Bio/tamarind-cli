@@ -32,7 +32,7 @@ from tamarind._v1._generated.types import UNSET, Unset
 from tamarind._v1.errors import ProblemError
 
 if TYPE_CHECKING:
-    from tamarind.oauth import ClientCredentials
+    from tamarind.oauth import TokenSource
 
 DEFAULT_BASE_URL = "https://api.tamarind.bio"
 DEFAULT_TIMEOUT = 60.0
@@ -56,7 +56,7 @@ class Transport:
         version: str | None,
         http_client: httpx.Client | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
         headers = {
             "Accept": "application/json",
@@ -65,6 +65,9 @@ class Transport:
         }
         if api_key:
             headers["x-api-key"] = api_key
+        from tamarind.oauth import require_destination
+
+        require_destination(credentials, base_url)
         self._credentials = credentials
         self._timeout = timeout
         self.base_url = base_url.rstrip("/")
@@ -351,9 +354,12 @@ def _retry_after(value: str | None) -> float | None:
         return None
     value = value.strip()
     try:
-        return max(0.0, float(value))
+        seconds = float(value)
     except ValueError:
-        pass
+        seconds = None
+    if seconds is not None:
+        # "Infinity" and "NaN" parse as numbers but are no wait anyone can honor.
+        return max(0.0, seconds) if seconds == seconds and abs(seconds) != float("inf") else None
     try:
         when = email.utils.parsedate_to_datetime(value)
     except (TypeError, ValueError):

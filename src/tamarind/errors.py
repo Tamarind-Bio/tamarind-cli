@@ -59,6 +59,19 @@ class AuthError(TamarindError):
     exit_code = ExitCode.AUTH
 
 
+BROWSER_SIGN_IN_REQUIRED = "browser_sign_in_required"
+BROWSER_SIGN_IN_SENTENCE = (
+    "Your organization requires browser sign-in for the Tamarind CLI and SDK. Update tamarind-cli "
+    "and run `tamarind auth login --web` (in Python: `tamarind.login()`)."
+)
+
+
+class BrowserSignInRequired(AuthError):
+    """The server refused a person's API key because their organization requires browser
+    sign-in for the CLI and SDK (``code: "browser_sign_in_required"``). The message is the
+    server's own sentence. Exit code 3, like any sign-in error."""
+
+
 class NotFoundError(TamarindError):
     exit_code = ExitCode.NOT_FOUND
 

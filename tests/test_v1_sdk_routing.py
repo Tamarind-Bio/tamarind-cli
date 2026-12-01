@@ -41,7 +41,7 @@ def on(monkeypatch):
 def test_tamarind_is_the_one_public_entry_point():
     import tamarind
 
-    assert tamarind.__all__ == ["Tamarind", "__version__"]
+    assert tamarind.__all__ == ["Tamarind", "__version__", "login"]
     assert "v1" not in dir(tamarind)
 
 

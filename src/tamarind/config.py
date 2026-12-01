@@ -20,6 +20,13 @@ are traded for one-hour access tokens (:mod:`tamarind.oauth`). Each value resolv
 order above. When both kinds are set, the one set at the more specific level wins: an
 explicit value over the environment, the environment over the profile. At the same level
 the API key wins. A client ID without a secret, or a secret without an ID, is an error.
+
+A person can instead sign in through the browser (``tamarind auth login --web``,
+:mod:`tamarind.browser_login`). That sign-in is kept beside the profile, in
+``credentials.json``, and is the credential only when no key and no client credentials
+are set anywhere above it: an explicit key, the environment's key or client credentials,
+and a key or client credentials stored in the profile all win. A profile holds one way to
+sign in; ``auth login`` in any form replaces the others.
 """
 
 from __future__ import annotations
@@ -30,9 +37,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tamarind.browser_login import LoginStore, _other_host_message, shared_login
 from tamarind.custom_tools._contract import OPENAPI_SERVER_URL
-from tamarind.errors import UsageError
-from tamarind.oauth import ClientCredentials, shared, token_url_for
+from tamarind.errors import AuthError, UsageError
+from tamarind.oauth import TokenSource, shared, token_url_for
 
 DEFAULT_API_BASE = OPENAPI_SERVER_URL
 # Discovery (tools/schema/modalities/functions) is served by the catalog
@@ -65,17 +73,31 @@ class Config:
     client_secret: str | None = field(default=None, repr=False)
     # Why the client credentials can't be used (half of the pair is set).
     credential_problem: str | None = None
+    # The token address a browser sign-in stored for this profile was made at, when that
+    # sign-in is the credential in use.
+    login_token_url: str | None = None
 
     @property
     def has_key(self) -> bool:
         return bool(self.api_key)
 
-    def client_credentials(self) -> ClientCredentials | None:
-        """The process's shared token source for this client ID and secret, or None when
-        the credential in use is an API key or there is none. Half a pair raises
-        :class:`~tamarind.errors.UsageError`."""
+    @property
+    def uses_browser_login(self) -> bool:
+        return self.login_token_url is not None
+
+    def client_credentials(self) -> TokenSource | None:
+        """The process's shared token source: a service account's client credentials, or
+        the profile's browser sign-in. None when the credential in use is an API key or
+        there is none. Half a pair raises :class:`~tamarind.errors.UsageError`. A browser
+        sign-in made at another address than ``api_base`` raises
+        :class:`~tamarind.errors.AuthError`: its token goes only where it was made."""
         if self.credential_problem:
             raise UsageError(self.credential_problem)
+        if self.login_token_url is not None:
+            wanted = token_url_for(self.api_base)
+            if self.login_token_url != wanted:
+                raise AuthError(_other_host_message(self.login_token_url, wanted))
+            return shared_login(config_dir(), self.profile, wanted)
         if not (self.client_id and self.client_secret):
             return None
         return shared(self.client_id, self.client_secret, token_url=token_url_for(self.api_base))
@@ -160,6 +182,11 @@ def load_config(
         resolved_key = None
     else:
         resolved_id = resolved_secret = None
+    login_token_url = None
+    if resolved_key is None and resolved_id is None and problem is None:
+        stored_login = LoginStore(config_dir()).read(profile_name)
+        if stored_login is not None:
+            login_token_url = str(stored_login.get("token_url") or "")
     resolved_api_base = (
         api_base or os.environ.get("TAMARIND_API_BASE") or prof.get("api_base") or DEFAULT_API_BASE
     )
@@ -178,6 +205,7 @@ def load_config(
         client_id=resolved_id,
         client_secret=resolved_secret,
         credential_problem=problem,
+        login_token_url=login_token_url,
     )
 
 

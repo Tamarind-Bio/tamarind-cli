@@ -19,9 +19,13 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from .attribution import client_headers
+from .oauth import require_destination
 from .errors import (
+    BROWSER_SIGN_IN_REQUIRED,
+    BROWSER_SIGN_IN_SENTENCE,
     APIError,
     AuthError,
+    BrowserSignInRequired,
     BudgetError,
     CustomToolBuildInProgressError,
     CustomToolBuildNotInProgressError,
@@ -38,13 +42,14 @@ from .errors import (
 )
 
 if TYPE_CHECKING:
-    from .oauth import ClientCredentials
+    from .oauth import TokenSource
 
 DEFAULT_TIMEOUT = 120.0
 USER_AGENT = "tamarind-cli"
 _NO_KEY = (
     "No API key configured. Set TAMARIND_API_KEY (or, for a service account, TAMARIND_CLIENT_ID "
-    "and TAMARIND_CLIENT_SECRET), pass --api-key, or run `tamarind auth login`."
+    "and TAMARIND_CLIENT_SECRET), pass --api-key, or run `tamarind auth login` "
+    "(`tamarind auth login --web` to sign in through your browser)."
 )
 _DERIVED: Any = object()
 # Paths the v1 API serves exactly as here (the custom-tools router wraps this one's).
@@ -63,9 +68,9 @@ class HTTPClient:
         timeout: float = DEFAULT_TIMEOUT,
         v1_base: Any = _DERIVED,
         flag_cache: Any = None,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
-        from ._v1.switch import Switch, v1_base_for
+        from ._v1.switch import Switch, disabled, v1_base_for
 
         if api_key and credentials is not None:
             raise ValueError("Pass an API key or client credentials, not both.")
@@ -82,6 +87,11 @@ class HTTPClient:
             flag_cache,
             credentials=credentials,
         )
+        # A browser sign-in goes only to its own site's addresses (a stale or untrusted
+        # override must not redirect it).
+        require_destination(credentials, base_url)
+        if not disabled():
+            require_destination(credentials, self._switch.v1_base)
         self._v1: Any = None
         self._v1_raw: HTTPClient | None = None
         self._router: Any = None
@@ -485,6 +495,8 @@ def _map_error(resp: httpx.Response, *, request_path: str) -> TamarindError:
     msg = _extract_message(resp, body, is_json=is_json)
     code = resp.status_code
     problem_code = _problem_code(detail)
+    if problem_code == BROWSER_SIGN_IN_REQUIRED:
+        return BrowserSignInRequired(msg or BROWSER_SIGN_IN_SENTENCE, detail=detail)
     relative_path = "/" + request_path.lstrip("/")
     not_found_error = (
         CustomToolNotFoundError

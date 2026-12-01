@@ -113,6 +113,10 @@ class State:
     def config(self) -> Config:
         return load_config(**self._kwargs)
 
+    def explicit_credentials(self) -> bool:
+        """Whether a key or client ID was passed as a flag before the command."""
+        return bool(self._kwargs.get("api_key") or self._kwargs.get("client_id"))
+
     def _http(self, base: str) -> HTTPClient:
         """A client for ``base``. Whether its requests go to v1 is the server's answer
         for this key (``cli-sdk-v1-api``), cached in the config directory for a few
@@ -154,7 +158,8 @@ app = typer.Typer(
     help=(
         "Tamarind Bio CLI — discover tools, submit and monitor protein/molecule "
         "jobs, and download results.\n\n"
-        "Auth: export TAMARIND_API_KEY, or run `tamarind auth login`. A service account: "
+        "Auth: export TAMARIND_API_KEY, or run `tamarind auth login` (or `tamarind auth login "
+        "--web` to sign in through your browser). A service account: "
         "export TAMARIND_CLIENT_ID and TAMARIND_CLIENT_SECRET.\n"
         "Agents: pass --json (the default when stdout is not a terminal)."
     ),

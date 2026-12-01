@@ -28,10 +28,10 @@ from typing import TYPE_CHECKING, Protocol
 import httpx
 
 from tamarind.attribution import client_headers
-from tamarind.errors import UsageError
+from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, UsageError
 
 if TYPE_CHECKING:
-    from tamarind.oauth import ClientCredentials
+    from tamarind.oauth import TokenSource
 
 FLAG = "cli-sdk-v1-api"
 PROBE_TIMEOUT = 5.0
@@ -164,7 +164,7 @@ _PROCESS_CACHE = MemoryFlagCache()
 
 def probe(
     v1_base: str,
-    api_key: str | ClientCredentials,
+    api_key: str | TokenSource,
     *,
     timeout: float = PROBE_TIMEOUT,
     budget: float | None = None,
@@ -199,6 +199,8 @@ def probe(
                 renewed = credentials.renew(token, budget=budget)
                 if renewed is not None:
                     response = ask(renewed)
+        if response.status_code == 403:
+            _raise_if_browser_sign_in_required(response)
         if response.status_code != 200:
             return False
         body = response.json()
@@ -206,6 +208,18 @@ def probe(
         return False
     clients = body.get("clients") if isinstance(body, dict) else None
     return isinstance(clients, dict) and clients.get("useV1") is True
+
+
+def _raise_if_browser_sign_in_required(response: httpx.Response) -> None:
+    """The organization requires the browser sign-in: that is the answer, not "v1 is off"."""
+    from .errors import ProblemError
+
+    try:
+        body = response.json()
+    except ValueError:
+        return
+    if isinstance(body, dict) and body.get("code") == BROWSER_SIGN_IN_REQUIRED:
+        raise ProblemError.from_response(response)
 
 
 class Switch:
@@ -220,7 +234,7 @@ class Switch:
         v1_base: str | None,
         cache: FlagCache | None = None,
         *,
-        credentials: ClientCredentials | None = None,
+        credentials: TokenSource | None = None,
     ):
         self.api_key = api_key
         self.credentials = credentials

@@ -22,7 +22,17 @@ from importlib.metadata import PackageNotFoundError, version as _pkg_version
 
 from tamarind.custom_tools.client import Tamarind
 
-__all__ = ["Tamarind", "__version__"]
+__all__ = ["Tamarind", "__version__", "login"]
+
+
+def login(**options):  # type: ignore[no-untyped-def]
+    """Sign in through the browser from Python (a notebook, a script). Prints a link and a
+    code, waits for the approval and stores the sign-in, which ``Tamarind()`` then uses.
+    See :func:`tamarind.browser_login.login`."""
+    from tamarind.browser_login import login as _login
+
+    return _login(**options)
+
 
 # `import tamarind as tm` is how a training script uses the finetune decorators and runtime
 # helpers (tm.training_run, tm.hyperparameters, tm.log, ...). They are resolved on first access
