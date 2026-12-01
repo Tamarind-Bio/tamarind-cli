@@ -559,6 +559,28 @@ def test_equal_numbers_inside_a_float_array_have_one_encoding():
     assert datasets.fingerprint(whole) == datasets.fingerprint(whole.copy())
 
 
+def test_a_structured_record_is_its_fields_not_its_padding():
+    np = pytest.importorskip("numpy")
+    dtype = np.dtype([("flag", "u1"), ("value", "u8")], align=True)
+    assert dtype.itemsize > 9  # there is padding between the fields
+
+    def records(fill):
+        out = np.empty(2, dtype=dtype)
+        out.view("u1")[:] = fill  # whatever was in memory, padding included
+        out["flag"] = [1, 0]
+        out["value"] = [7, 9]
+        return out
+
+    left, right = records(0), records(255)
+    assert left.tobytes() != right.tobytes()  # they differ only in the padding
+    assert datasets.fingerprint(left) == datasets.fingerprint(right)
+    assert datasets.fingerprint([left]) == datasets.fingerprint([right])
+    changed = records(0)
+    changed["value"] = [7, 10]
+    assert datasets.fingerprint(left)[0] != datasets.fingerprint(changed)[0]
+    assert datasets.fingerprint(left) == datasets.fingerprint(left[::-1])
+
+
 def test_an_array_read_item_by_item_keeps_its_shape():
     np = pytest.importorskip("numpy")
     # Both list as nothing: only the shape tells them apart.

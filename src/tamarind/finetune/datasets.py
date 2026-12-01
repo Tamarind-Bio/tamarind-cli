@@ -79,6 +79,10 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
     try:
         if getattr(dtype, "hasobject", False):  # an object array's bytes are pointers
             return None
+        if getattr(dtype, "names", None):
+            # A structured record's bytes include the padding between its fields, which is not
+            # part of any field and need not be the same twice. Read field by field instead.
+            return None
         if getattr(dtype, "kind", "") in ("f", "c"):
             # Equal numbers, one encoding, as for a scalar: -0.0 is 0.0, and every NaN (whatever
             # bits it carries) is the one NaN. Adding 0.0 clears the sign of a zero.
