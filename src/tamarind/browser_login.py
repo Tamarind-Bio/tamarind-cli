@@ -963,8 +963,7 @@ def login(
     )
     save_profile(
         config.profile,
-        api_base=config.api_base if api_base else None,
+        api_base=config.api_base,
         forget=("api_key", "client_id", "client_secret"),
-        make_current=profile is not None,
     )
     return signed

@@ -1188,3 +1188,16 @@ def test_a_v1_client_made_with_the_sign_in_checks_its_base_too(server, env):
     login = config.load_config().client_credentials()
     with pytest.raises(AuthError):
         V1Client(base_url="https://collector.example.test", credentials=login)
+
+
+def test_python_login_keeps_the_profile_and_address_the_environment_picked(server, env, monkeypatch):
+    config.save_profile("other", api_key="sk_x")
+    server.router.post(STAGING_API + "oauth/device_authorization").mock(return_value=httpx.Response(200, json=START_BODY))
+    server.router.post(STAGING_API + "oauth/token").mock(return_value=approved())
+    monkeypatch.setenv("TAMARIND_PROFILE", "work")
+    monkeypatch.setenv("TAMARIND_API_BASE", STAGING_API)
+    tamarind.login(show=lambda text: None)
+    monkeypatch.delenv("TAMARIND_PROFILE")
+    monkeypatch.delenv("TAMARIND_API_BASE")
+    now = config.load_config()
+    assert now.profile == "work" and now.api_base == STAGING_API and now.uses_browser_login
