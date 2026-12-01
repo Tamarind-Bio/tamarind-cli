@@ -1308,3 +1308,24 @@ def test_choosing_the_default_catalog_replaces_one_kept_from_before(server, env)
     res = invoke(["--json", "--catalog-base", "https://mcp.tamarind.bio", "auth", "login", "--web", "--no-browser"])
     assert res.exit_code == 0, res.output
     assert config.load_config().catalog_base.rstrip("/") == "https://mcp.tamarind.bio"
+
+
+def test_a_sign_in_made_at_an_odd_port_is_not_sent_to_its_siblings(server, env):
+    odd = browser_login.StoredLogin(
+        browser_login.LoginStore(env), "default", token_url="https://staging.tamarind.bio:8443/api/oauth/token"
+    )
+    assert odd.destination_problem("https://api-staging.tamarind.bio") is not None
+    assert odd.destination_problem("https://staging.tamarind.bio:8443/api/") is None
+
+
+@pytest.mark.parametrize("value", ["Infinity", "inf", "NaN", "-Infinity"])
+def test_a_retry_after_that_is_not_a_number_of_seconds_is_ignored(server, env, value):
+    server.poll_answers = [httpx.Response(429, headers={"retry-after": value}), approved()]
+    assert login_web("--no-browser").exit_code == 0
+
+
+def test_an_approval_without_an_access_token_still_ends_the_refresh_token_it_issued(server, env):
+    server.poll_answers = [httpx.Response(200, json={"refresh_token": "rt_orphan", "expires_in": 3600})]
+    res = login_web("--no-browser")
+    assert res.exit_code != 0
+    assert [r.get("token") for r in server.revokes] == ["rt_orphan"]

@@ -317,9 +317,12 @@ def _retry_after(value: str | None) -> float | None:
         return None
     value = value.strip()
     try:
-        return max(0.0, float(value))
+        seconds = float(value)
     except ValueError:
-        pass
+        seconds = None
+    if seconds is not None:
+        # "Infinity" and "NaN" parse as numbers but are no wait anyone can honor.
+        return max(0.0, seconds) if seconds == seconds and abs(seconds) != float("inf") else None
     try:
         when = email.utils.parsedate_to_datetime(value)
     except (TypeError, ValueError):

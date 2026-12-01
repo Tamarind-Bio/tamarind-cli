@@ -353,7 +353,7 @@ class StoredLogin:
         # tamarind.bio address on the ordinary HTTPS port.
         if host == home and target.port == made_at.port:
             return None
-        if _is_tamarind(home) and _is_tamarind(host) and target.port is None:
+        if _is_tamarind(home) and _is_tamarind(host) and target.port is None and made_at.port is None:
             return None
         return (
             f"The browser sign-in is not sent to {host}: it only goes to {home} (and other tamarind.bio "
@@ -744,7 +744,13 @@ def poll_for_approval(
                     raise
                 continue
             if response.is_success:
-                return _read_answer_with_refresh(response), asked_at
+                try:
+                    return _read_answer_with_refresh(response), asked_at
+                except TamarindError:
+                    # A success that cannot be used may still have issued a long-lived value:
+                    # it is ended at the server rather than left active and unknown.
+                    _end_unusable(token_url, response)
+                    raise
             detail = _oauth_error(response) or {}
             error, text, status = detail.get("error"), detail.get("error_description"), response.status_code
             if error == "authorization_pending":
@@ -790,6 +796,16 @@ def _read_answer_with_refresh(response: httpx.Response) -> dict[str, Any]:
     if not answer["refresh_token"]:
         raise TamarindError("The token endpoint answered without a way to renew the sign-in.")
     return answer
+
+
+def _end_unusable(token_url: str, response: httpx.Response) -> None:
+    try:
+        body = response.json()
+    except ValueError:
+        return
+    refresh = body.get("refresh_token") if isinstance(body, dict) else None
+    if isinstance(refresh, str) and refresh:
+        _revoke({"refresh_token": refresh, "token_url": token_url}, 5.0)
 
 
 def sign_in(
