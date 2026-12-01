@@ -1282,7 +1282,8 @@ def test_this_machine_gets_the_sign_in_only_if_it_was_made_here(server, env):
     assert remote.destination_problem("http://localhost/") is not None
     local = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="http://127.0.0.1:3000/api/oauth/token")
     assert local.destination_problem("http://127.0.0.1:3000/api/") is None
-    assert local.destination_problem("http://localhost:4000/") is None
+    assert local.destination_problem("http://localhost:3000/") is not None  # another name for it
+    assert local.destination_problem("http://127.0.0.1:4000/") is not None
 
 
 def test_a_chosen_catalog_base_is_kept_with_the_sign_in(server, env, monkeypatch):
