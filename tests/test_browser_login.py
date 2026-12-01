@@ -1228,3 +1228,12 @@ def test_the_cli_ends_the_new_sign_in_when_the_profile_cannot_be_saved(server, e
     monkeypatch.setattr("tamarind.cli.commands.auth.save_profile", refuse)
     res = invoke(["--json", "auth", "login", "--web", "--no-browser"])
     assert res.exit_code != 0 and browser_login.LoginStore(env).read("default") is None and server.revokes
+
+
+def test_a_shared_suffix_is_not_one_site(server, env):
+    sign_in_now(env, server)
+    login = config.load_config().client_credentials()
+    other = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="https://tenant.example.co.uk/api/oauth/token")
+    assert other.destination_problem("https://collector.co.uk/") is not None
+    assert other.destination_problem("https://tenant.example.co.uk/x") is None
+    assert login.destination_problem("https://evil-tamarind.bio.example.test/") is not None

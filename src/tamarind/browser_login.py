@@ -333,8 +333,8 @@ class StoredLogin:
 
     def destination_problem(self, url: str) -> str | None:
         """Why the sign-in must not be sent to ``url``, or None when it may. It goes over
-        HTTPS (or to this machine) to the address it was made at, or another address of the
-        same site (``app.tamarind.bio``, ``mcp.tamarind.bio``, ``api.tamarind.bio``)."""
+        HTTPS (or to this machine) to the address it was made at, or (for a sign-in made at Tamarind's own
+        site) another ``tamarind.bio`` address such as ``mcp.tamarind.bio``."""
         try:
             target = httpx.URL(url)
             home = httpx.URL(self.token_url).host
@@ -345,11 +345,11 @@ class StoredLogin:
             return None
         if target.scheme != "https":
             return f"The browser sign-in is only sent over HTTPS, and {host or 'that address'} is not."
-        if host == home or (_site(home) is not None and _site(host) == _site(home)):
+        if host == home or (_is_tamarind(home) and _is_tamarind(host)):
             return None
         return (
-            f"The browser sign-in is not sent to {host}: it only goes to {home} and other "
-            "addresses of the same site, over HTTPS. Check TAMARIND_API_BASE, "
+            f"The browser sign-in is not sent to {host}: it only goes to {home} (and other tamarind.bio "
+            "addresses, for a sign-in made there), over HTTPS. Check TAMARIND_API_BASE, "
             "TAMARIND_CATALOG_BASE and TAMARIND_V1_API_BASE."
         )
 
@@ -567,13 +567,14 @@ def _other_host_message(stored: object, wanted: str) -> str:
     )
 
 
-def _site(host: str) -> str | None:
-    """The last two labels of a host name (``tamarind.bio``); None for an IP address or a
-    single label, which have no site."""
-    labels = host.lower().rstrip(".").split(".")
-    if len(labels) < 2 or all(label.isdigit() for label in labels) or ":" in host:
-        return None
-    return ".".join(labels[-2:])
+_TAMARIND_SITE = "tamarind.bio"
+
+
+def _is_tamarind(host: str) -> bool:
+    """Tamarind's own site (``tamarind.bio`` and its subdomains). Only this family counts as
+    one site: guessing a site from any other name needs the public suffix list."""
+    host = host.lower().rstrip(".")
+    return host == _TAMARIND_SITE or host.endswith("." + _TAMARIND_SITE)
 
 
 _SHARED: dict[tuple[str, str, str], StoredLogin] = {}
