@@ -203,7 +203,7 @@ def _login_web(state, cfg, *, no_browser: bool) -> None:
         lambda: save_profile(
             cfg.profile,
             api_base=cfg.api_base,
-            catalog_base=browser_login.custom_catalog_base(cfg.catalog_base),
+            catalog_base=browser_login.custom_catalog_base(cfg.catalog_base, cfg.profile),
             forget=("api_key", *_CLIENT_FIELDS),
         ),
     )

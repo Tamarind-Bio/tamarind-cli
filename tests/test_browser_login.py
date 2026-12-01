@@ -1300,3 +1300,11 @@ def test_the_default_catalog_base_is_not_pinned(server, env):
     assert login_web("--no-browser").exit_code == 0
     saved = json.loads((env / "config.json").read_text())
     assert "catalog_base" not in saved["profiles"]["default"]
+
+
+def test_choosing_the_default_catalog_replaces_one_kept_from_before(server, env):
+    config.save_profile("default", api_key="sk_x", catalog_base="https://mcp.staging.tamarind.bio")
+    server.poll_answers = [approved()]
+    res = invoke(["--json", "--catalog-base", "https://mcp.tamarind.bio", "auth", "login", "--web", "--no-browser"])
+    assert res.exit_code == 0, res.output
+    assert config.load_config().catalog_base.rstrip("/") == "https://mcp.tamarind.bio"

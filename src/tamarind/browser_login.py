@@ -871,12 +871,16 @@ def _revoke(entry: dict[str, Any], timeout: float) -> bool | None:
         return False
 
 
-def custom_catalog_base(catalog_base: str) -> str | None:
+def custom_catalog_base(catalog_base: str, profile: str) -> str | None:
     """The catalog address to keep with the profile: one that was chosen (it is where the
-    sign-in may go), not the ordinary default."""
-    from .config import DEFAULT_CATALOG_BASE
+    sign-in may go), or the default when the profile still holds another one from before.
+    Otherwise None: the ordinary default is not pinned."""
+    from .config import DEFAULT_CATALOG_BASE, _read_store
 
-    return None if catalog_base.rstrip("/") == DEFAULT_CATALOG_BASE else catalog_base
+    if catalog_base.rstrip("/") != DEFAULT_CATALOG_BASE:
+        return catalog_base
+    kept = _read_store().get("profiles", {}).get(profile, {}).get("catalog_base")
+    return catalog_base if kept else None
 
 
 def keep_or_end(directory: Path, profile: str, save: Callable[[], None]) -> None:
@@ -1000,7 +1004,7 @@ def login(
         lambda: save_profile(
             config.profile,
             api_base=config.api_base,
-            catalog_base=custom_catalog_base(config.catalog_base),
+            catalog_base=custom_catalog_base(config.catalog_base, config.profile),
             forget=("api_key", "client_id", "client_secret"),
         ),
     )
