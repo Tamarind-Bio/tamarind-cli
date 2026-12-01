@@ -493,6 +493,25 @@ def log_dataset(
     runtime._append_line(path, record)
 
 
+class _TakenFrame:
+    """The rows of a DataFrame at some positions, a slice at a time. Selecting them all at once
+    (``frame.iloc[positions]``) builds a second frame the size of the split, which for a training
+    set is most of the data again; this holds one small slice at any moment. Its rows are the
+    labelled rows a whole DataFrame gives, so the same rows fingerprint the same either way."""
+
+    SLICE = 4096
+
+    def __init__(self, frame: Any, positions: list[int]) -> None:
+        self._frame = frame
+        self._positions = positions
+
+    def __iter__(self) -> Iterator[Any]:
+        labels = list(self._frame.columns)
+        for start in range(0, len(self._positions), self.SLICE):
+            piece = self._frame.iloc[self._positions[start : start + self.SLICE]]
+            yield from _labelled_rows(labels, piece.itertuples(index=False, name=None))
+
+
 #: The splitter was called in a way that does not say which argument is the dataset.
 NO_DATASET: Any = object()
 
@@ -585,7 +604,7 @@ def _take(dataset: Any, part: Any) -> Any:
     if dataset is NO_DATASET:
         raise ValueError("the dataset the row positions refer to could not be told from the call")
     if _is_dataframe(dataset):
-        return dataset.iloc[positions]
+        return _TakenFrame(dataset, positions)
     return _Taken(dataset, positions)
 
 

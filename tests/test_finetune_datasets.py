@@ -1092,6 +1092,44 @@ def test_positions_and_mask_entries_mixed_in_one_part_are_not_recorded(tmp_path:
     assert _recorded(tmp_path) == []
 
 
+def test_rows_taken_from_a_dataframe_are_read_a_slice_at_a_time(monkeypatch: pytest.MonkeyPatch):
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(
+        {"sequence": [f"S{i}" for i in range(50)], "label": [float(i) for i in range(50)]}
+    )
+    positions = [7, 3, 3, 41, 0, 49, 12, 20, 21, 22, 8]
+    monkeypatch.setattr(datasets._TakenFrame, "SLICE", 4)
+    sizes = []
+    original = type(frame).iloc.fget
+
+    class Watching:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def __getitem__(self, key):
+            if isinstance(
+                key, list
+            ):  # a selection of row positions (pandas reads columns through iloc too)
+                sizes.append(len(key))
+            return self._inner[key]
+
+    monkeypatch.setattr(type(frame), "iloc", property(lambda self: Watching(original(self))))
+    taken = datasets._take(frame, positions)
+    got = datasets.fingerprint(taken)
+    # Never more than one slice selected at a time, and every position selected once.
+    assert max(sizes) == 4 and sum(sizes) == len(positions)
+    monkeypatch.undo()
+    # The same rows, repeats included, as selecting them all at once or giving them as dicts.
+    assert got == datasets.fingerprint(frame.iloc[positions])
+    assert got == datasets.fingerprint(
+        [{"sequence": f"S{i}", "label": float(i)} for i in positions]
+    )
+    assert got[1] == len(positions)
+    assert datasets.fingerprint(datasets._take(frame, [])) == datasets.fingerprint([])
+    with pytest.raises(IndexError):
+        datasets.fingerprint(datasets._take(frame, [0, 99]))
+
+
 def test_a_splitter_over_a_dataframe_takes_positions(tmp_path: Path):
     pd = pytest.importorskip("pandas")
     np = pytest.importorskip("numpy")
