@@ -50,8 +50,9 @@ def _note(message: str) -> None:
     print(f"[tamarind] {message}", file=sys.stderr)
 
 
-def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes] | None:
-    """``(dtype, shape, bytes)`` of a numpy array or a tensor that converts to one, else None."""
+def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
+    """``(dtype, shape, bytes, kind)`` of a numpy array or a tensor that converts to one, else
+    None. ``kind`` is numpy's one-letter dtype kind (``i`` integer, ``f`` float, ``M`` datetime)."""
     if hasattr(value, "detach") and hasattr(value, "cpu"):  # a torch tensor
         try:
             value = value.detach().cpu().numpy()
@@ -65,7 +66,7 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes] | None:
     try:
         if getattr(dtype, "hasobject", False):  # an object array's bytes are pointers
             return None
-        return str(dtype), tuple(int(n) for n in shape), tobytes()
+        return str(dtype), tuple(int(n) for n in shape), tobytes(), str(getattr(dtype, "kind", ""))
     except Exception:  # noqa: BLE001
         return None
 
@@ -130,13 +131,23 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
     else:
         array = _array_parts(value)
         if array is not None and array[1] == ():
-            try:
-                _update(digest, value.item(), depth + 1)
+            kind = array[3]
+            if kind in ("b", "i", "u", "f", "c"):
+                # Only a NUMBER is unwrapped to the Python value it holds. A numpy datetime's
+                # item() can be a bare integer (nanosecond resolution), which is not a date.
+                try:
+                    _update(digest, value.item(), depth + 1)
+                    return
+                except Exception:  # noqa: BLE001
+                    pass
+            elif kind in ("M", "m"):
+                # A numpy datetime is its ISO form under the date tag (so it agrees with the
+                # Python date or datetime of the same spelling); a timedelta has its own.
+                spelling = str(value).encode("utf-8", "replace")
+                digest.update((b"t" if kind == "M" else b"q") + b"%d:" % len(spelling) + spelling)
                 return
-            except Exception:  # noqa: BLE001
-                pass
         if array is not None:
-            dtype, shape, raw = array
+            dtype, shape, raw, _ = array
             head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
             digest.update(head + raw)
             return
@@ -231,6 +242,11 @@ def _labelled_rows(labels: list[Any], rows: Iterable[Any]) -> Iterator[Any]:
         yield _Labelled(zip(labels, values))
 
 
+def _read_once(data: Any) -> bool:
+    """True for an iterator or generator: reading it uses it up, so the SDK never does."""
+    return hasattr(data, "__next__")
+
+
 def _key_names(key: Any) -> list[Any] | None:
     """The key's column labels, or None for "every column". An empty list is an error: every row
     would be narrowed to nothing, and any two datasets of one size would match."""
@@ -266,6 +282,11 @@ def _rows(data: Any, key: Any = None) -> Iterator[Any]:
     string: it is hashed as the value it is.
     """
     names = _key_names(key)
+    if _read_once(data):
+        raise ValueError(
+            "an iterator can be read only once, and fingerprinting it would leave nothing to "
+            "train on; pass a list of the rows"
+        )
     if isinstance(data, (str, os.PathLike)):
         # A path: the file's lines are its rows (a CSV's header is one of them).
         if names is not None:
@@ -370,12 +391,23 @@ def log_dataset(
 
 
 def _is_position(item: Any) -> bool:
-    """A row position or a mask entry: a Python int or bool, or a numpy integer or boolean
-    scalar (what ``list(numpy_indices)`` holds, which is not an ``int``)."""
+    """A row position or a mask entry: a Python int or bool, or a zero-dimensional numpy or
+    torch integer or boolean (what ``list(numpy_indices)`` and ``list(index_tensor)`` hold,
+    neither of which is an ``int``)."""
     if isinstance(item, int):
         return True
     dtype = getattr(item, "dtype", None)
-    return getattr(dtype, "kind", "") in ("i", "u", "b") and getattr(item, "shape", None) == ()
+    shape = getattr(item, "shape", None)
+    try:
+        if dtype is None or shape is None or len(shape) != 0:
+            return False
+    except TypeError:
+        return False
+    kind = getattr(dtype, "kind", None)
+    if kind is not None:
+        return kind in ("i", "u", "b")
+    text = str(dtype)  # a torch dtype has no `kind`
+    return "int" in text or "bool" in text
 
 
 def _is_index(part: Any) -> bool:
@@ -389,7 +421,7 @@ def _is_index(part: Any) -> bool:
         if "int" in text or "bool" in text:
             return len(getattr(part, "shape", ())) == 1
         return False
-    if isinstance(part, (list, tuple, range)):
+    if isinstance(part, (list, tuple, range, set, frozenset)):
         return all(_is_position(item) for item in part)
     return False
 
@@ -408,12 +440,26 @@ def _positions(part: Any) -> list[int]:
     return [int(item) for item in values]
 
 
+class _Taken:
+    """The rows of a dataset at some positions, read one at a time on each pass: a dataset that
+    builds each item on demand is never held whole. Not an iterator itself (it can be read
+    again), so it is not mistaken for something that must not be consumed."""
+
+    def __init__(self, dataset: Any, positions: list[int]) -> None:
+        self._dataset = dataset
+        self._positions = positions
+
+    def __iter__(self) -> Iterator[Any]:
+        return (self._dataset[i] for i in self._positions)
+
+
 #: The splitter was called in a way that does not say which argument is the dataset.
 NO_DATASET: Any = object()
 
 
 def _take(dataset: Any, part: Any) -> Any:
-    """The rows of ``dataset`` at the positions ``part`` names; ``part`` itself when it is rows."""
+    """The rows of ``dataset`` at the positions ``part`` names; ``part`` itself when it is rows.
+    Positions are whole numbers in a list, tuple, set, range, array or tensor."""
     if not _is_index(part):
         return part
     if dataset is NO_DATASET:
@@ -421,8 +467,7 @@ def _take(dataset: Any, part: Any) -> Any:
     positions = _positions(part)
     if _is_dataframe(dataset):
         return dataset.iloc[positions]
-    # One row at a time: a dataset that builds each item on demand is never held whole.
-    return (dataset[i] for i in positions)
+    return _Taken(dataset, positions)
 
 
 def report_split(dataset: Any, parts: Any) -> None:
@@ -436,6 +481,14 @@ def report_split(dataset: Any, parts: Any) -> None:
             _note(
                 "the @tm.splitter result was not (train, validation) or (train, validation, test), "
                 "so no dataset was recorded; call tm.log_dataset(rows, role=...) to record one"
+            )
+            return
+        if any(_read_once(part) for part in parts):
+            # Fingerprinting would use it up, and the script that called the splitter would
+            # then train on nothing. Left exactly as it was returned.
+            _note(
+                "a part of the @tm.splitter result is an iterator, which can be read only once, "
+                "so no dataset was recorded; return lists, or call tm.log_dataset(rows, role=...)"
             )
             return
         records = [

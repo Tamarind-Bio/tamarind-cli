@@ -127,6 +127,8 @@ tm.log_dataset(val, role="validation", name="fold 3")
   recorded.
 - Rows are read one at a time, so a large set is never held in memory twice.
 - It never raises. A dataset it cannot read is noted on stderr and the run goes on unreported.
+  An iterator or generator is one of those: reading it would use it up, so it is left alone.
+  Pass a list.
 
 With `@tm.splitter` there is nothing to call:
 
@@ -141,7 +143,10 @@ train_index, val_index = split(df)      # records the train and validation sets
 
 Each part may be a list of row positions (for a DataFrame, positions as `.iloc` takes them, not
 index labels), a boolean mask, or the rows themselves. Positions refer to the function's first
-parameter, however it is passed. The result is returned unchanged.
+parameter, however it is passed, and may come as a list, tuple, set, range, numpy array or
+tensor. A part made only of whole numbers is always read as positions, so a dataset whose rows
+are themselves whole numbers should be recorded with `tm.log_dataset`. The result is returned
+unchanged.
 
 On an experiment's page, runs that reported the same validation set are ranked together, and
 runs that reported different ones (the folds of a cross-validation, say) are kept apart or

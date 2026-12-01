@@ -339,6 +339,27 @@ def test_numpy_dates_and_keys_keep_their_types():
     assert datasets.fingerprint([{np.int64(1): "a"}]) == datasets.fingerprint([{1: "a"}])
 
 
+def test_a_numpy_datetime_is_a_date_at_every_resolution_never_a_bare_number():
+    import datetime as dt
+
+    np = pytest.importorskip("numpy")
+    nanos = np.datetime64("2026-01-01", "ns")
+    assert isinstance(nanos.item(), int)  # the trap: item() gives the nanosecond count
+    assert datasets.fingerprint([nanos])[0] != datasets.fingerprint([nanos.item()])[0]
+    assert datasets.fingerprint([nanos])[0] != datasets.fingerprint([str(nanos)])[0]
+    assert (
+        datasets.fingerprint([nanos])[0]
+        != datasets.fingerprint([np.datetime64("2026-01-02", "ns")])[0]
+    )
+    # The same day spelt the same way is the same value, numpy or not.
+    assert datasets.fingerprint([np.datetime64("2026-01-01")]) == datasets.fingerprint(
+        [dt.date(2026, 1, 1)]
+    )
+    span = np.timedelta64(5, "D")
+    assert datasets.fingerprint([span])[0] != datasets.fingerprint([5])[0]
+    assert datasets.fingerprint([span])[0] != datasets.fingerprint([np.datetime64("1970-01-06")])[0]
+
+
 def test_numpy_values_are_the_numbers_they_hold():
     np = pytest.importorskip("numpy")
     assert datasets.fingerprint(np.array([1, 2, 3])) == datasets.fingerprint([1, 2, 3])
@@ -550,6 +571,90 @@ def test_numpy_integers_in_a_plain_list_are_positions_not_rows(tmp_path: Path):
     assert first_val["hash"] == mask_val["hash"] == datasets.fingerprint([ROWS[1]])[0]
     # The same positions over different data are different sets: the rows were hashed, not the numbers.
     assert other_val["hash"] == datasets.fingerprint([other[1]])[0] != first_val["hash"]
+
+
+class _TensorScalar:
+    """A zero-dimensional torch tensor, as far as the SDK looks at one: a dtype with no `kind`."""
+
+    class _Dtype:
+        def __init__(self, name):
+            self.name = name
+
+        def __str__(self):
+            return self.name
+
+    def __init__(self, value):
+        self.value = value
+        self.dtype = self._Dtype("torch.bool" if isinstance(value, bool) else "torch.int64")
+        self.shape = ()
+
+    def item(self):
+        return self.value
+
+
+def test_zero_dimensional_tensors_in_a_plain_list_are_positions(tmp_path: Path):
+    other = [dict(row, sequence=row["sequence"].lower()) for row in ROWS]
+
+    @tm.splitter
+    def split(dataset):  # what `list(torch.tensor([0, 2]))` holds
+        return [_TensorScalar(0), _TensorScalar(2)], [_TensorScalar(1)]
+
+    @tm.splitter
+    def split_by_mask(dataset):
+        return [_TensorScalar(True), _TensorScalar(False), _TensorScalar(True)], [
+            _TensorScalar(False),
+            _TensorScalar(True),
+            _TensorScalar(False),
+        ]
+
+    split(ROWS)
+    split(other)
+    split_by_mask(ROWS)
+    first_train, first_val, _, other_val, mask_train, mask_val = _recorded(tmp_path)
+    assert first_train["hash"] == mask_train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    assert first_val["hash"] == mask_val["hash"] == datasets.fingerprint([ROWS[1]])[0]
+    assert other_val["hash"] == datasets.fingerprint([other[1]])[0] != first_val["hash"]
+
+
+def test_positions_in_a_set_are_positions(tmp_path: Path):
+    other = [dict(row, sequence=row["sequence"].lower()) for row in ROWS]
+
+    @tm.splitter
+    def by_set(dataset):
+        return {0, 2}, frozenset({1})
+
+    by_set(ROWS)
+    by_set(other)
+    train, validation, _, other_val = _recorded(tmp_path)
+    assert train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    assert validation["hash"] == datasets.fingerprint([ROWS[1]])[0]
+    assert other_val["hash"] != validation["hash"]
+
+
+def test_an_iterator_is_never_used_up(tmp_path: Path, capsys: pytest.CaptureFixture):
+    # Reading it to fingerprint it would hand the script back an empty split.
+    @tm.splitter
+    def by_iterators(dataset):
+        return iter([0, 2]), (i for i in [1])
+
+    @tm.splitter
+    def one_iterator(dataset):
+        return [0, 2], iter(dataset[1:2])
+
+    train, validation = by_iterators(ROWS)
+    assert (list(train), list(validation)) == ([0, 2], [1])
+    train, validation = one_iterator(ROWS)
+    assert (train, list(validation)) == ([0, 2], [ROWS[1]])
+    assert _recorded(tmp_path) == []
+    assert "read only once" in capsys.readouterr().err
+
+    rows = iter(ROWS)
+    tm.log_dataset(rows, role="validation")
+    tm.log_dataset((row for row in ROWS), role="train")
+    assert list(rows) == ROWS  # untouched
+    assert _recorded(tmp_path) == []
+    with pytest.raises(ValueError):
+        datasets.fingerprint(iter(ROWS))
 
 
 def test_positions_and_mask_entries_mixed_in_one_part_are_not_recorded(tmp_path: Path):
