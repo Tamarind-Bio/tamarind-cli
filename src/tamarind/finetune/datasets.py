@@ -269,6 +269,11 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
     if callable(tolist):
         # An array of objects (its bytes are pointers, its repr is cut short): its items.
         listed = tolist()
+        if getattr(value, "shape", None) == () and type(listed) in (bool, int, float, complex):
+            # A zero-dimensional tensor numpy could not convert (bfloat16): still a numeric
+            # scalar, so still the number it holds, as every other scalar is.
+            _update(digest, listed, depth + 1)
+            return
         if listed is not value:
             # With its dtype, as every array form carries: a tensor of a dtype numpy cannot
             # hold (bfloat16) is not the object array of the same Python numbers.

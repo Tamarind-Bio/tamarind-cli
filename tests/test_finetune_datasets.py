@@ -962,6 +962,12 @@ def test_a_tensor_numpy_cannot_hold_keeps_its_dtype():
         != datasets.fingerprint([Tensor([1.0, 2.5], "torch.bfloat16")])[0]
     )
     assert datasets.fingerprint([half])[0] != datasets.fingerprint([[1.0, 2.0]])[0]
+    # Zero-dimensional, it is the number it holds, as any scalar is: no array form, no dtype.
+    scalar = Tensor([2.5], "torch.bfloat16")
+    scalar.shape = ()
+    scalar.tolist = lambda: 2.5
+    assert datasets.fingerprint([scalar]) == datasets.fingerprint([2.5])
+    assert datasets.fingerprint([{"x": scalar}]) == datasets.fingerprint([{"x": 2.5}])
     np = pytest.importorskip("numpy")
     assert (
         datasets.fingerprint([half])[0]
