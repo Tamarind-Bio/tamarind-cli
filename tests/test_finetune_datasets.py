@@ -481,6 +481,34 @@ def test_a_numpy_datetime_is_a_date_at_every_resolution_never_a_bare_number():
     assert datasets.fingerprint([span])[0] != datasets.fingerprint([np.datetime64("1970-01-06")])[0]
 
 
+def test_complex_numbers_are_their_two_components():
+    nan = float("nan")
+    assert datasets.fingerprint([complex(-0.0, 0.0)]) == datasets.fingerprint([0j])
+    assert datasets.fingerprint([complex(0.0, -0.0)]) == datasets.fingerprint([0j])
+    assert datasets.fingerprint([complex(nan, 1)]) == datasets.fingerprint([complex(nan, 1)])
+    assert datasets.fingerprint([complex(nan, 1)])[0] != datasets.fingerprint([complex(nan, 2)])[0]
+    assert datasets.fingerprint([complex(1, 2)])[0] != datasets.fingerprint([complex(2, 1)])[0]
+    assert datasets.fingerprint([complex(1, 0)])[0] != datasets.fingerprint([1.0])[0]
+    assert datasets.fingerprint([complex(1, 2)])[0] != datasets.fingerprint([[1.0, 2.0]])[0]
+
+
+def test_complex_arrays_keep_the_component_that_is_not_nan():
+    np = pytest.importorskip("numpy")
+    nan = float("nan")
+    one = np.array([[complex(nan, 1), 1j]])
+    two = np.array([[complex(nan, 2), 1j]])
+    assert datasets.fingerprint(one)[0] != datasets.fingerprint(two)[0]
+    assert datasets.fingerprint(one) == datasets.fingerprint(one.copy())
+    assert (
+        datasets.fingerprint(np.array([[complex(1, nan)]]))[0]
+        != datasets.fingerprint(np.array([[complex(2, nan)]]))[0]
+    )
+    assert datasets.fingerprint(np.array([[complex(-0.0, -0.0), 1j]])) == datasets.fingerprint(
+        np.array([[0j, 1j]])
+    )
+    assert datasets.fingerprint([np.complex128(complex(-0.0, 0.0))]) == datasets.fingerprint([0j])
+
+
 def test_equal_numbers_inside_a_float_array_have_one_encoding():
     np = pytest.importorskip("numpy")
     assert datasets.fingerprint(np.array([[0.0, 1.5]])) == datasets.fingerprint(

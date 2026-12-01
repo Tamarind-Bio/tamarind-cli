@@ -84,7 +84,18 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
             # bits it carries) is the one NaN. Adding 0.0 clears the sign of a zero.
             numpy = sys.modules.get("numpy")
             if numpy is not None:
-                value = numpy.where(numpy.isnan(value), numpy.nan, value).astype(dtype) + 0.0
+
+                def clean(part: Any) -> Any:
+                    return numpy.where(numpy.isnan(part), numpy.nan, part) + 0.0
+
+                if getattr(dtype, "kind", "") == "c":
+                    # Each component on its own: (nan, 1) and (nan, 2) are different numbers.
+                    cleaned = numpy.empty(shape, dtype=dtype)
+                    cleaned.real = clean(value.real)
+                    cleaned.imag = clean(value.imag)
+                    value = cleaned
+                else:
+                    value = clean(value).astype(dtype)
         tobytes = getattr(value, "tobytes", None)
         if not callable(tobytes):
             return None
@@ -123,6 +134,11 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
             # -0.0 == 0.0: equal numbers, one encoding.
             text = float.__repr__(0.0 if value == 0 else value).encode()
             digest.update(b"f%d:" % len(text) + text)
+    elif isinstance(value, complex):
+        # Its two components, each as a float is (so -0.0 is 0.0 and a NaN is the one NaN).
+        digest.update(b"c")
+        _update(digest, float(value.real), depth + 1)
+        _update(digest, float(value.imag), depth + 1)
     elif isinstance(value, str):
         text = str.encode(value, "utf-8", "surrogatepass")
         digest.update(b"s%d:" % len(text) + text)
