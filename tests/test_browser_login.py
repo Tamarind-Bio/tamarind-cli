@@ -1179,7 +1179,7 @@ def test_a_catalog_override_off_site_or_plain_http_is_refused(server, env, base)
 def test_the_sites_own_addresses_and_this_machine_are_allowed(server, env):
     sign_in_now(env, server)
     login = config.load_config().client_credentials()
-    for base in ("https://mcp.tamarind.bio/", "https://api.tamarind.bio", "https://app.tamarind.bio/api/", "http://127.0.0.1:9/", "http://localhost/"):
+    for base in ("https://mcp.tamarind.bio/", "https://api.tamarind.bio", "https://app.tamarind.bio/api/"):
         HTTPClient(base, None, credentials=login).close()
 
 
@@ -1274,3 +1274,12 @@ def test_the_sign_in_is_not_sent_to_another_port_of_its_host(server, env):
     assert other.destination_problem("https://tenant.example.com:9443/api/") is not None
     site = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
     assert site.destination_problem("https://mcp.tamarind.bio:8443/") is not None
+
+
+def test_this_machine_gets_the_sign_in_only_if_it_was_made_here(server, env):
+    remote = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
+    assert remote.destination_problem("http://127.0.0.1:9/") is not None
+    assert remote.destination_problem("http://localhost/") is not None
+    local = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url="http://127.0.0.1:3000/api/oauth/token")
+    assert local.destination_problem("http://127.0.0.1:3000/api/") is None
+    assert local.destination_problem("http://localhost:4000/") is None

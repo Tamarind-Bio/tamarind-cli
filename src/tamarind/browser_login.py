@@ -343,7 +343,9 @@ class StoredLogin:
         except (httpx.InvalidURL, ValueError):
             return f"The browser sign-in is not sent to {url!r}: not an address."
         host = target.host
-        if host in _LOOPBACK and target.scheme in ("http", "https"):
+        # This machine only for a sign-in made on this machine (local development): a
+        # local listener must not receive a sign-in made at the real service.
+        if host in _LOOPBACK and home in _LOOPBACK and target.scheme in ("http", "https"):
             return None
         if target.scheme != "https":
             return f"The browser sign-in is only sent over HTTPS, and {host or 'that address'} is not."
