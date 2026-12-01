@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Protocol
 import httpx
 
 from tamarind.attribution import client_headers
-from tamarind.errors import UsageError
+from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, UsageError
 
 if TYPE_CHECKING:
     from tamarind.oauth import TokenSource
@@ -199,6 +199,8 @@ def probe(
                 renewed = credentials.renew(token, budget=budget)
                 if renewed is not None:
                     response = ask(renewed)
+        if response.status_code == 403:
+            _raise_if_browser_sign_in_required(response)
         if response.status_code != 200:
             return False
         body = response.json()
@@ -206,6 +208,18 @@ def probe(
         return False
     clients = body.get("clients") if isinstance(body, dict) else None
     return isinstance(clients, dict) and clients.get("useV1") is True
+
+
+def _raise_if_browser_sign_in_required(response: httpx.Response) -> None:
+    """The organization requires the browser sign-in: that is the answer, not "v1 is off"."""
+    from .errors import ProblemError
+
+    try:
+        body = response.json()
+    except ValueError:
+        return
+    if isinstance(body, dict) and body.get("code") == BROWSER_SIGN_IN_REQUIRED:
+        raise ProblemError.from_response(response)
 
 
 class Switch:

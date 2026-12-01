@@ -317,6 +317,7 @@ class StoredLogin:
         self._entry: dict[str, Any] | None = None
         self._retry_at = 0.0
         self._renewed_for_401_at: float | None = None
+        self._throttled_login: object = None
         self._not_before = 0.0
 
     def __repr__(self) -> str:
@@ -412,12 +413,15 @@ class StoredLogin:
             if isinstance(token, str) and token != rejected:
                 return token
             now = self._clock()
-            if self._renewed_for_401_at is not None and now - self._renewed_for_401_at < RENEW_BEFORE:
+            # The minute belongs to the sign-in it was spent on: a replacement is not held to it.
+            same = self._throttled_login == entry.get("refresh_token")
+            if same and self._renewed_for_401_at is not None and now - self._renewed_for_401_at < RENEW_BEFORE:
                 return None
             fresh = self._renew(deadline, patient=True, rejected=rejected)
             # Counted only once a renewal happened: a refresh that failed is tried again by
             # the next request.
             self._renewed_for_401_at = now
+            self._throttled_login = fresh.get("refresh_token")
             return fresh["access_token"]
 
     # -- the file and the server -------------------------------------------------------

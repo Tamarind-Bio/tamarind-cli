@@ -1237,3 +1237,29 @@ def test_a_shared_suffix_is_not_one_site(server, env):
     assert other.destination_problem("https://collector.co.uk/") is not None
     assert other.destination_problem("https://tenant.example.co.uk/x") is None
     assert login.destination_problem("https://evil-tamarind.bio.example.test/") is not None
+
+
+def test_a_replacement_sign_in_is_not_held_to_the_old_ones_minute(server, env):
+    sign_in_now(env, server)
+    login = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
+    login.token()
+    assert login.renew("at_1") == "at_2"
+    assert login.renew("at_2") is None  # same sign-in, inside the minute
+    server.poll_answers = [approved("at_9", refresh="rt_second")]
+    assert login_web("--no-browser").exit_code == 0
+    assert login.renew("at_9") is not None
+
+
+def test_the_flag_probe_reports_a_required_browser_sign_in(monkeypatch):
+    from tamarind._v1 import switch
+
+    # conftest stubs the probe out; this one needs the real question.
+    monkeypatch.undo()
+    body = {"code": "browser_sign_in_required", "status": 403, "title": "Forbidden", "detail": "Use the browser."}
+    with respx.mock() as router:
+        route = router.get("https://v1.example.test/me")
+        route.mock(return_value=httpx.Response(403, json=body))
+        with pytest.raises(BrowserSignInRequired):
+            switch.probe("https://v1.example.test", "sk_x")
+        route.mock(return_value=httpx.Response(403, json={"code": "forbidden"}))
+        assert switch.probe("https://v1.example.test", "sk_x") is False
