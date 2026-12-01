@@ -159,6 +159,31 @@ def test_a_key_that_does_not_apply_to_every_row_is_an_error_not_a_fingerprint():
     assert datasets.fingerprint([{"sequence": None}], key="sequence")[1] == 1
 
 
+def test_a_key_that_names_no_column_is_an_error():
+    # Every row narrowed to nothing: any two datasets of one size would match.
+    for empty in ([], ()):
+        with pytest.raises(ValueError):
+            datasets.fingerprint([{"sequence": "AAA"}], key=empty)
+        with pytest.raises(ValueError):
+            datasets.fingerprint({"sequence": ["AAA"]}, key=empty)
+
+
+def test_an_empty_key_records_nothing(tmp_path: Path):
+    tm.log_dataset([{"sequence": "AAA"}], key=[])
+    assert _recorded(tmp_path) == []
+
+
+def test_a_key_may_be_a_label_that_is_not_a_string():
+    rows = [{0: "MKT", 1: 1.5}, {0: "GAV", 1: 0.25}]
+    relabelled = [{0: "MKT", 1: 9.0}, {0: "GAV", 1: 9.0}]
+    assert datasets.fingerprint(rows, key=0) == datasets.fingerprint(relabelled, key=0)
+    # The narrowed row keeps the label as it is: the same rows given as columns are the same set.
+    assert datasets.fingerprint(rows, key=0) == datasets.fingerprint({0: ["MKT", "GAV"]})
+    assert (
+        datasets.fingerprint(rows, key=[0, 1])[0] != datasets.fingerprint(relabelled, key=[0, 1])[0]
+    )
+
+
 def test_key_does_not_apply_to_a_path(tmp_path: Path):
     path = tmp_path / "a.csv"
     path.write_text("seq,label\nMKT,1\n")
@@ -178,6 +203,55 @@ def test_a_dict_of_columns_is_its_rows():
     assert datasets.fingerprint(columns) == datasets.fingerprint(ROWS)
     with pytest.raises(ValueError):
         datasets.fingerprint({"sequence": ["MKT"], "label": [1.0, 2.0]})
+
+
+def test_column_labels_keep_their_types_and_no_column_is_dropped():
+    # 1 and "1" are two columns. As str() they collided and the first was silently lost.
+    base = {1: ["a", "b"], "1": ["x", "y"]}
+    assert (
+        datasets.fingerprint(base)[0]
+        != datasets.fingerprint({1: ["CHANGED", "b"], "1": ["x", "y"]})[0]
+    )
+    assert (
+        datasets.fingerprint(base)[0]
+        != datasets.fingerprint({1: ["a", "b"], "1": ["CHANGED", "y"]})[0]
+    )
+    assert datasets.fingerprint(base) == datasets.fingerprint(
+        [{1: "a", "1": "x"}, {1: "b", "1": "y"}]
+    )
+    assert datasets.fingerprint(base, key=1) == datasets.fingerprint({1: ["a", "b"]})
+    with pytest.raises(KeyError):
+        datasets.fingerprint(base, key="2")
+
+
+def test_rows_are_read_one_at_a_time():
+    class Counting:
+        """A column, or a dataset, that counts how many of its items have been asked for."""
+
+        def __init__(self, size):
+            self.size, self.asked = size, 0
+
+        def __len__(self):
+            return self.size
+
+        def __iter__(self):
+            for index in range(self.size):
+                self.asked += 1
+                yield index
+
+        def __getitem__(self, index):
+            self.asked += 1
+            return {"id": index}
+
+    column = Counting(100000)
+    rows = datasets._rows({"id": column, "twice": range(100000)})
+    assert next(rows) == [("id", 0), ("twice", 0)]
+    assert column.asked <= 2  # not the whole column before the first row is hashed
+
+    dataset = Counting(100000)
+    taken = datasets._take(dataset, list(range(50000)))
+    assert next(iter(taken)) == {"id": 0}
+    assert dataset.asked == 1
 
 
 def test_a_path_is_the_files_lines(tmp_path: Path):
@@ -213,6 +287,26 @@ def test_a_dataframe_without_the_key_column_is_an_error():
         datasets.fingerprint(frame, key="sequnce")
     with pytest.raises(ValueError):
         datasets.fingerprint(frame["sequence"], key="sequence")
+
+
+def test_dataframe_labels_keep_their_types_and_a_repeated_label_drops_no_column():
+    pd = pytest.importorskip("pandas")
+    typed = pd.DataFrame([["a", "x"], ["b", "y"]], columns=[1, "1"])
+    assert datasets.fingerprint(typed) == datasets.fingerprint(
+        [{1: "a", "1": "x"}, {1: "b", "1": "y"}]
+    )
+    changed = pd.DataFrame([["CHANGED", "x"], ["b", "y"]], columns=[1, "1"])
+    assert datasets.fingerprint(typed)[0] != datasets.fingerprint(changed)[0]
+    # Two columns of one name: a dict of the row would keep only the last.
+    twice = pd.DataFrame([["a", "x"], ["b", "y"]], columns=["seq", "seq"])
+    other = pd.DataFrame([["CHANGED", "x"], ["b", "y"]], columns=["seq", "seq"])
+    assert datasets.fingerprint(twice)[0] != datasets.fingerprint(other)[0]
+    assert datasets.fingerprint(twice) == datasets.fingerprint(
+        twice.sample(frac=1.0, random_state=3)
+    )
+    assert datasets.fingerprint(pd.DataFrame(ROWS), key="sequence") == datasets.fingerprint(
+        ROWS, key="sequence"
+    )
 
 
 def test_a_dataframe_is_its_rows_without_the_index():

@@ -123,7 +123,9 @@ tm.log_dataset(val, role="validation", name="fold 3")
   `Dataset`), or the path of a file, whose lines are then its rows.
 - `key="sequence"` (or a list of columns) fingerprints only the columns that identify a row,
   for a large set or one whose other columns are recomputed each run. Every row must have the
-  key: a misspelt or missing column is an error, and the set is then not recorded.
+  key: a misspelt or missing column, or an empty list, is an error, and the set is then not
+  recorded.
+- Rows are read one at a time, so a large set is never held in memory twice.
 - It never raises. A dataset it cannot read is noted on stderr and the run goes on unreported.
 
 With `@tm.splitter` there is nothing to call:

@@ -106,10 +106,13 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
     elif isinstance(value, (bytes, bytearray, memoryview)):
         raw = bytes(value)
         digest.update(b"y%d:" % len(raw) + raw)
-    elif isinstance(value, Mapping):
+    elif isinstance(value, (Mapping, _Labelled)):
         # Each key in its own canonical form (so 1 and "1" are different keys), the items in
         # the order of those forms (so the order a mapping was built in is not part of it).
-        items = sorted(((_canonical_hash(key), item) for key, item in value.items()), key=_first)
+        # A row built from columns (_Labelled) is its (label, value) pairs: labels may repeat,
+        # and equal ones keep their column order.
+        pairs = value.items() if isinstance(value, Mapping) else value
+        items = sorted(((_canonical_hash(key), item) for key, item in pairs), key=_first)
         digest.update(b"m%d:" % len(items))
         for key_hash, item in items:
             digest.update(key_hash)
@@ -199,30 +202,47 @@ def _file_lines(path: Any) -> Iterator[bytes]:
             yield line.rstrip(b"\r\n")
 
 
-def _columns_as_rows(data: Mapping[Any, Any]) -> Iterator[Any] | None:
-    """A mapping of equal-length columns (``{"sequence": [...], "label": [...]}``) as its rows, or
-    None when it is not one."""
+class _Labelled(list):  # type: ignore[type-arg]
+    """One row built from columns: ``(label, value)`` pairs, hashed as a mapping is.
+
+    Not a dict, because labels keep their own types and may repeat (a DataFrame may hold two
+    columns of one name, a dict of columns the labels ``1`` and ``"1"``), and a dict made from
+    them would silently drop a column. A row with distinct labels hashes exactly as the dict
+    ``{label: value}`` does, so the same rows given as columns or as dicts are the same set.
+    """
+
+
+def _columns(data: Mapping[Any, Any]) -> list[tuple[Any, Any]]:
+    """``[(label, column)]`` of a mapping of equal-length columns, or a ValueError."""
     columns = list(data.items())
-    if not columns:
-        return None
-    lengths = set()
+    lengths: set[int | None] = set()
     for _, column in columns:
         if isinstance(column, (str, bytes, Mapping)) or not hasattr(column, "__len__"):
-            return None
-        lengths.add(len(column))
-    if len(lengths) != 1:
-        return None
-    names = [str(name) for name, _ in columns]
-    return (dict(zip(names, values)) for values in zip(*(column for _, column in columns)))
+            lengths.add(None)
+        else:
+            lengths.add(len(column))
+    if not columns or None in lengths or len(lengths) != 1:
+        raise ValueError("a mapping must be columns of one length; pass the rows instead")
+    return columns
+
+
+def _labelled_rows(labels: list[Any], rows: Iterable[Any]) -> Iterator[Any]:
+    for values in rows:
+        yield _Labelled(zip(labels, values))
 
 
 def _key_names(key: Any) -> list[Any] | None:
+    """The key's column labels, or None for "every column". An empty list is an error: every row
+    would be narrowed to nothing, and any two datasets of one size would match."""
     if key is None:
         return None
-    return [key] if isinstance(key, str) else list(key)
+    names = list(key) if isinstance(key, (list, tuple)) else [key]
+    if not names:
+        raise ValueError("key= names no column; leave it out to fingerprint every column")
+    return names
 
 
-def _narrow(row: Any, names: list[Any]) -> dict[str, Any]:
+def _narrow(row: Any, names: list[Any]) -> dict[Any, Any]:
     """``row`` reduced to the ``key`` columns. A row that lacks one, or is not a mapping, is an
     error: a misspelt key that quietly hashed ``None`` for every row would give two different
     datasets of one size the same fingerprint."""
@@ -235,12 +255,16 @@ def _narrow(row: Any, names: list[Any]) -> dict[str, Any]:
         raise KeyError(
             f"key column {missing[0]!r} is not in a row (it has {sorted(map(str, row))})"
         )
-    return {str(name): row[name] for name in names}
+    return {name: row[name] for name in names}
 
 
 def _rows(data: Any, key: Any = None) -> Iterator[Any]:
-    """The rows of ``data``, each narrowed to ``key`` (a column name or a list of them) when given.
-    ``key`` either applies to every row or this raises: it is never quietly left out."""
+    """The rows of ``data``, each narrowed to ``key`` (a column label or a list of them) when given.
+
+    ``key`` either applies to every row or this raises: it is never quietly left out. Rows are
+    produced one at a time, whatever ``data`` is, and a column's label is never turned into a
+    string: it is hashed as the value it is.
+    """
     names = _key_names(key)
     if isinstance(data, (str, os.PathLike)):
         # A path: the file's lines are its rows (a CSV's header is one of them).
@@ -253,10 +277,16 @@ def _rows(data: Any, key: Any = None) -> Iterator[Any]:
     if isinstance(data, (bytes, bytearray, memoryview)):
         raise ValueError("bytes are not a dataset; pass the rows or a file's path")
     if isinstance(data, Mapping):
-        rows = _columns_as_rows(data)
-        if rows is None:
-            raise ValueError("a mapping must be columns of one length; pass the rows instead")
-        data = list(rows)
+        columns = _columns(data)
+        if names is not None:
+            absent = [name for name in names if name not in data]
+            if absent:
+                raise KeyError(f"key column {absent[0]!r} is not among the columns")
+            columns = [(name, data[name]) for name in names]
+        yield from _labelled_rows(
+            [label for label, _ in columns], zip(*(column for _, column in columns))
+        )
+        return
     if _is_dataframe(data):
         frame = data
         if names is not None:
@@ -264,14 +294,12 @@ def _rows(data: Any, key: Any = None) -> Iterator[Any]:
             if absent:
                 raise KeyError(f"key column {absent[0]!r} is not in the DataFrame")
             frame = frame[names]
-        columns = [str(column) for column in frame.columns]
-        for values in frame.itertuples(index=False, name=None):
-            yield dict(zip(columns, values))
+        yield from _labelled_rows(list(frame.columns), frame.itertuples(index=False, name=None))
         return
     if hasattr(data, "to_frame") and hasattr(data, "iloc"):  # a pandas Series: its values
         if names is not None:
             raise ValueError("key= does not apply to a Series; pass the DataFrame to use it")
-        yield from data.tolist()
+        yield from iter(data)
         return
     if hasattr(data, "__len__") and hasattr(data, "__getitem__"):
         source: Iterable[Any] = (data[i] for i in range(len(data)))
@@ -286,7 +314,7 @@ def fingerprint(data: Any, key: Any = None) -> tuple[str, int]:
 
     ``data`` is a pandas DataFrame, a list or array of rows, a dict of equal-length columns, any
     dataset with ``len`` and integer indexing (a torch ``Dataset``, a Hugging Face ``Dataset``),
-    or the path of a file, whose lines are then its rows. ``key`` names the
+    or the path of a file, whose lines are then its rows. Rows are read one at a time. ``key`` names the
     column, or columns, that identify a row, when hashing every column is not wanted.
     """
     total = 0
@@ -393,7 +421,8 @@ def _take(dataset: Any, part: Any) -> Any:
     positions = _positions(part)
     if _is_dataframe(dataset):
         return dataset.iloc[positions]
-    return [dataset[i] for i in positions]
+    # One row at a time: a dataset that builds each item on demand is never held whole.
+    return (dataset[i] for i in positions)
 
 
 def report_split(dataset: Any, parts: Any) -> None:
