@@ -92,6 +92,24 @@ def test_a_mapping_is_the_same_however_it_was_built_and_its_keys_keep_their_type
     assert datasets.fingerprint([{(1, 2): "x"}])[0] != datasets.fingerprint([{"(1, 2)": "x"}])[0]
 
 
+def test_keys_that_share_a_form_do_not_make_a_mapping_depend_on_its_order():
+    nan = float("nan")
+    # None and a NaN are both "missing", as keys as they are as values, and a dict can hold both.
+    assert datasets.fingerprint([{None: "a", nan: "b"}]) == datasets.fingerprint(
+        [{nan: "b", None: "a"}]
+    )
+    assert (
+        datasets.fingerprint([{None: "a", nan: "b"}])[0]
+        != datasets.fingerprint([{None: "a", nan: "c"}])[0]
+    )
+    assert datasets.fingerprint([{None: "a"}]) == datasets.fingerprint([{nan: "a"}])
+    # A cycle through a mapping or a set member is still refused, not followed forever.
+    loop: dict = {}
+    loop["self"] = loop
+    with pytest.raises(ValueError):
+        datasets.fingerprint([loop])
+
+
 def test_a_date_is_not_the_string_that_spells_it():
     import datetime as dt
 
@@ -803,6 +821,31 @@ def test_an_iterator_is_never_used_up(tmp_path: Path, capsys: pytest.CaptureFixt
     assert _recorded(tmp_path) == []
     with pytest.raises(ValueError):
         datasets.fingerprint(iter(ROWS))
+
+
+def test_a_mask_of_the_wrong_length_is_not_a_mask_over_the_dataset(
+    tmp_path: Path, capsys: pytest.CaptureFixture
+):
+    @tm.splitter
+    def short(dataset):
+        return [True, False], [False, True]  # two entries over three rows
+
+    @tm.splitter
+    def short_and_empty(dataset):
+        return [False, False], [True, True, True]
+
+    @tm.splitter
+    def exact(dataset):
+        return [True, False, True], [False, True, False]
+
+    short(ROWS)
+    short_and_empty(ROWS)
+    assert _recorded(tmp_path) == []
+    assert "not a mask over 3 rows" in capsys.readouterr().err
+    exact(ROWS)
+    train, validation = _recorded(tmp_path)
+    assert train["hash"] == datasets.fingerprint([ROWS[0], ROWS[2]])[0]
+    assert validation["hash"] == datasets.fingerprint([ROWS[1]])[0]
 
 
 def test_positions_and_mask_entries_mixed_in_one_part_are_not_recorded(tmp_path: Path):

@@ -119,23 +119,26 @@ def _update(digest: Any, value: Any, depth: int = 0) -> None:
         raw = bytes(value)
         digest.update(b"y%d:" % len(raw) + raw)
     elif isinstance(value, (Mapping, _Labelled)):
-        # Each key in its own canonical form (so 1 and "1" are different keys), the items in
-        # the order of those forms (so the order a mapping was built in is not part of it).
-        # A row built from columns (_Labelled) is its (label, value) pairs: labels may repeat,
-        # and equal ones keep their column order.
+        # Each key in its own canonical form (so 1 and "1" are different keys), and the items
+        # in the order of (key form, value form), so neither the order a mapping was built in
+        # nor the order of two keys that share a form is part of it. Keys can share a form: a
+        # row built from columns (_Labelled) may repeat a label, and a dict may hold None beside
+        # a NaN, which are both "missing" here as keys as they are as values.
         pairs = value.items() if isinstance(value, Mapping) else value
-        items = sorted(((_canonical_hash(key), item) for key, item in pairs), key=_first)
+        items = sorted(
+            _canonical_hash(key, depth + 1) + _canonical_hash(item, depth + 1)
+            for key, item in pairs
+        )
         digest.update(b"m%d:" % len(items))
-        for key_hash, item in items:
-            digest.update(key_hash)
-            _update(digest, item, depth + 1)
+        for pair in items:
+            digest.update(pair)
     elif isinstance(value, (list, tuple)):
         digest.update(b"l%d:" % len(value))
         for item in value:
             _update(digest, item, depth + 1)
     elif isinstance(value, (set, frozenset)):
         # A set has no order of its own: its members' hashes, sorted.
-        members = sorted(_canonical_hash(item) for item in value)
+        members = sorted(_canonical_hash(item, depth + 1) for item in value)
         digest.update(b"e%d:" % len(members))
         for member in members:
             digest.update(member)
@@ -217,14 +220,10 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
     raise ValueError(f"a row holds a {type(value).__name__} the SDK could not read")
 
 
-def _first(pair: tuple[bytes, Any]) -> bytes:
-    return pair[0]
-
-
-def _canonical_hash(value: Any) -> bytes:
-    """The 32-byte hash of ``value``'s canonical form."""
+def _canonical_hash(value: Any, depth: int = 0) -> bytes:
+    """The 32-byte hash of ``value``'s canonical form (``depth``: how deep in a row it sits)."""
     digest = hashlib.sha256()
-    _update(digest, value)
+    _update(digest, value, depth)
     return digest.digest()
 
 
@@ -423,6 +422,10 @@ def log_dataset(
     runtime._append_line(path, record)
 
 
+#: The splitter was called in a way that does not say which argument is the dataset.
+NO_DATASET: Any = object()
+
+
 def _whole_number_dtype(value: Any) -> bool:
     """True for a numpy, pandas or torch value whose dtype is integer or boolean. By the type's
     package, never by the mere presence of a ``dtype`` attribute."""
@@ -463,11 +466,22 @@ def _is_index(part: Any) -> bool:
     return False
 
 
-def _positions(part: Any) -> list[int]:
+def _positions(part: Any, dataset: Any = NO_DATASET) -> list[int]:
+    """The row positions an index part names. A boolean mask must be as long as the dataset it
+    is over (when the dataset says how long it is): a shorter one is not a mask over it, and
+    reading it as its prefix would record a split the script did not make."""
     values = part.tolist() if callable(getattr(part, "tolist", None)) else list(part)
     # A list of numpy scalars: each as the Python value it holds.
     values = [item if isinstance(item, int) else item.item() for item in values]
     if values and all(isinstance(item, bool) for item in values):
+        if (
+            dataset is not NO_DATASET
+            and hasattr(dataset, "__len__")
+            and len(dataset) != len(values)
+        ):
+            raise ValueError(
+                f"a boolean mask of {len(values)} entries is not a mask over {len(dataset)} rows"
+            )
         return [index for index, keep in enumerate(values) if keep]
     if any(isinstance(item, bool) for item in values):
         raise ValueError("row positions and mask entries are mixed in one part of the split")
@@ -487,16 +501,12 @@ class _Taken:
         return (self._dataset[i] for i in self._positions)
 
 
-#: The splitter was called in a way that does not say which argument is the dataset.
-NO_DATASET: Any = object()
-
-
 def _take(dataset: Any, part: Any) -> Any:
     """The rows of ``dataset`` at the positions ``part`` names; ``part`` itself when it is rows.
     Positions are whole numbers in a list, tuple, set, range, array or tensor."""
     if not _is_index(part):
         return part
-    positions = _positions(part)
+    positions = _positions(part, dataset)
     if not positions:
         # No rows, whichever it was meant as (an empty list of positions, an empty list of
         # rows, a mask of all False): the empty set, which needs no dataset to refer to.
