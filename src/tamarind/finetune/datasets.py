@@ -62,7 +62,9 @@ def _note(message: str) -> None:
 
 def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
     """``(dtype, shape, bytes, kind)`` of a numpy array or a tensor that converts to one, else
-    None. ``kind`` is numpy's one-letter dtype kind (``i`` integer, ``f`` float, ``M`` datetime)."""
+    None. ``kind`` is numpy's one-letter dtype kind (``i`` integer, ``f`` float, ``M`` datetime),
+    or ``x`` for extended precision (longdouble, clongdouble), which has no Python number to
+    unwrap to and whose bytes include padding that is not part of the value."""
     if _root(value) == "torch":
         try:
             value = value.detach().cpu().numpy()
@@ -78,7 +80,8 @@ def _array_parts(value: Any) -> tuple[str, tuple[int, ...], bytes, str] | None:
     try:
         if getattr(dtype, "hasobject", False):  # an object array's bytes are pointers
             return None
-        return str(dtype), tuple(int(n) for n in shape), tobytes(), str(getattr(dtype, "kind", ""))
+        kind = "x" if getattr(dtype, "char", "") in ("g", "G") else str(getattr(dtype, "kind", ""))
+        return str(dtype), tuple(int(n) for n in shape), tobytes(), kind
     except Exception:  # noqa: BLE001
         return None
 
@@ -198,17 +201,25 @@ def _update_array(digest: Any, value: Any, depth: int) -> None:
             # item() can be a bare integer (nanosecond resolution), which is not a date.
             _update(digest, value.item(), depth + 1)
             return
+        if kind == "x":
+            # Extended precision: item() hands back the same numpy scalar. Its dtype and the
+            # digits it prints, which carry its full precision.
+            spelling = f"{array[0]}:{value!r}".encode("utf-8", "replace")
+            digest.update(b"x%d:" % len(spelling) + spelling)
+            return
         if kind in ("M", "m"):
             # A numpy datetime is its ISO form under the date tag (so it agrees with the
             # Python date or datetime of the same spelling); a timedelta has its own.
             spelling = str(value).encode("utf-8", "replace")
             digest.update((b"t" if kind == "M" else b"q") + b"%d:" % len(spelling) + spelling)
             return
-    if array is not None:
+    if array is not None and array[3] != "x":
         dtype, shape, raw, _ = array
         head = f"a{dtype}:{','.join(map(str, shape))}:{len(raw)}:".encode()
         digest.update(head + raw)
         return
+    # An array of objects (its bytes are pointers) or of extended-precision numbers (its bytes
+    # include padding): its items, each in its own form.
     tolist = getattr(value, "tolist", None)
     if callable(tolist):
         # An array of objects (its bytes are pointers, its repr is cut short): its items.

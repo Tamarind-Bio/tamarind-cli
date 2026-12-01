@@ -481,6 +481,23 @@ def test_a_numpy_datetime_is_a_date_at_every_resolution_never_a_bare_number():
     assert datasets.fingerprint([span])[0] != datasets.fingerprint([np.datetime64("1970-01-06")])[0]
 
 
+def test_extended_precision_numbers_are_recorded_by_their_digits():
+    np = pytest.importorskip("numpy")
+    one = np.longdouble("1.1")
+    assert type(one.item()) is type(one)  # the trap: item() does not unwrap it
+    assert datasets.fingerprint([one]) == datasets.fingerprint([np.longdouble("1.1")])
+    assert datasets.fingerprint([one])[0] != datasets.fingerprint([np.longdouble("1.2")])[0]
+    assert datasets.fingerprint([{"x": np.clongdouble(1 + 2j)}])[1] == 1
+    column = np.array(["1.1", "2.5", "3.0"], dtype=np.longdouble)
+    assert datasets.fingerprint(column) == datasets.fingerprint(column[::-1])
+    assert datasets.fingerprint(column)[1] == 3
+    grid = np.array([["1.1", "2.5"], ["3.0", "4.0"]], dtype=np.longdouble)
+    changed = grid.copy()
+    changed[1, 1] = np.longdouble("4.5")
+    assert datasets.fingerprint(grid)[0] != datasets.fingerprint(changed)[0]
+    assert datasets.fingerprint(grid) == datasets.fingerprint(grid.copy())
+
+
 def test_numpy_values_are_the_numbers_they_hold():
     np = pytest.importorskip("numpy")
     assert datasets.fingerprint(np.array([1, 2, 3])) == datasets.fingerprint([1, 2, 3])
