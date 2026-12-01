@@ -23,6 +23,7 @@ like, and deploy the folder as a custom tool. See ``docs/finetune.md``.
     def score(predictions, truths): ...
 """
 
+from tamarind.finetune.datasets import log_dataset
 from tamarind.finetune.decorators import evaluator, predictor, splitter, training_run
 from tamarind.finetune.predict import is_predicting
 from tamarind.finetune.runtime import (
@@ -51,6 +52,7 @@ __all__ = [
     "is_platform",
     "is_predicting",
     "log",
+    "log_dataset",
     "predictor",
     "run_dir",
     "splitter",

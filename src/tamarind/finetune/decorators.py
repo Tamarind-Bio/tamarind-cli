@@ -1,6 +1,7 @@
-"""The four decorators. They attach metadata and return the object as it was, except that the
-training function learns one thing: in prediction mode (``TAMARIND_MODE=predict``, set by the
+"""The four decorators. They attach metadata and return the object as it was, with two exceptions.
+The training function learns one thing: in prediction mode (``TAMARIND_MODE=predict``, set by the
 platform when a job serves a trained model) calling it runs the ``@tm.predictor`` class instead.
+And calling the splitter records the datasets it produced (``tamarind/finetune/datasets.py``).
 
 The platform never calls through a decorator: at build time it reads the decorator arguments
 out of the uploaded source (without importing it) and stores the `finetune` block they describe
@@ -18,6 +19,7 @@ needed before the image that holds the script's dependencies exists.
 from __future__ import annotations
 
 import functools
+import inspect
 import sys
 from typing import Any, Callable, Mapping, Sequence, TypeVar
 
@@ -182,11 +184,53 @@ def evaluator(
     return decorate(fn) if fn is not None else decorate
 
 
+def _dataset_argument(
+    target: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> Any:
+    """The dataset a splitter was called with: its FIRST parameter, however it was passed.
+
+    `split(rows, seed=3)` and `split(seed=3, dataset=rows)` both mean `rows`; the order keywords
+    were written in says nothing. When the first parameter was not passed at all (it took its
+    default), the answer is NO_DATASET, and a split given as row positions is then not recorded.
+    """
+    from tamarind.finetune import datasets as _datasets
+
+    if args:
+        return args[0]
+    try:
+        first = next(iter(inspect.signature(target).parameters.values()), None)
+    except (TypeError, ValueError):  # a callable with no readable signature
+        first = None
+    if first is not None and first.kind in (first.POSITIONAL_OR_KEYWORD, first.KEYWORD_ONLY):
+        if first.name in kwargs:
+            return kwargs[first.name]
+    return _datasets.NO_DATASET
+
+
 def splitter(fn: F | None = None) -> Any:
-    """Mark a custom train/validation split: `split(dataset) -> (train_index, val_index)`."""
+    """Mark a custom split: `split(dataset) -> (train, validation)` or `(train, validation, test)`.
+
+    Each part is a list of row positions into `dataset`, a boolean mask over it, or the rows
+    themselves. Calling the function records what it returned (a fingerprint of each part's rows
+    and their count, as `tm.log_dataset` does), so runs that split the same way are compared as
+    scored on the same data with nothing else to write. The result is returned unchanged, and a
+    result of another shape is simply not recorded.
+    """
 
     def decorate(target: F) -> F:
-        _attach(target, "splitter", {})
-        return target
+        @functools.wraps(target)
+        def split(*args: Any, **kwargs: Any) -> Any:
+            parts = target(*args, **kwargs)
+            try:
+                # Imported lazily: the decorators are read at build time, the runtime is not.
+                from tamarind.finetune import datasets as _datasets
+
+                _datasets.report_split(_dataset_argument(target, args, kwargs), parts)
+            except Exception as exc:  # noqa: BLE001 - recording must never end a training run
+                print(f"[tamarind] could not record the split's datasets: {exc}", file=sys.stderr)
+            return parts
+
+        _attach(split, "splitter", {})
+        return split  # type: ignore[return-value]
 
     return decorate(fn) if fn is not None else decorate

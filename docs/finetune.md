@@ -53,7 +53,7 @@ if __name__ == "__main__":
 | `@tm.training_run` | the function to invoke | Schedules the run with `gpu`/`memory`/`cpu`, caps it at `timeout_hours`, offers each hyperparameter as a submit setting and a sweep axis, registers the best checkpoint by `objective` as the model (or the `artifact` directory when the run saved no checkpoints) |
 | `@tm.predictor` | a class with `load()` and `predict()` | Serves the artifact as a tool with the declared `inputs` and `outputs`; `embed()` is optional |
 | `@tm.evaluator` | `score(predictions, truths)` | The same scoring for validation during training and for benchmarks |
-| `@tm.splitter` | `split(dataset)` | A custom train/validation split |
+| `@tm.splitter` | `split(dataset)` | A custom train/validation split. Calling it records the datasets it produced (see Datasets) |
 
 `memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi or 180Gi.
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
@@ -69,6 +69,7 @@ file and line.
 | `tm.hyperparameters()` | The chosen values, typed. On the platform, from the run's file; locally, the declared defaults with environment-variable overrides (`epochs=3 python train.py`) |
 | `tm.log({...}, step=n)` | Appends a JSON line to the run's metrics file. Never raises; non-finite numbers become null. Without `step` (final test scores, logged once at the end) the line is the run's summary: the app lists it under final metrics, not as a point on a curve |
 | `tm.checkpoint(path=None, step=, metrics=)` | Returns a new directory to save this checkpoint into (`checkpoints/step-00000412`) and records its step and metrics. See Checkpoints |
+| `tm.log_dataset(rows, role="validation", name=, key=)` | Records which rows the run trained, validated or tested on: a fingerprint, a row count and a name, never the rows. See Datasets |
 | `tm.evaluate(predictions, truths)` | Calls your `@tm.evaluator` |
 | `tm.artifact_dir()` / `tm.run_dir()` | Where the model and the run's outputs go (`/app/out/...` on the platform, `./tamarind_run/...` locally) |
 | `tm.is_platform()` | True inside a Tamarind run |
@@ -99,12 +100,66 @@ model.save(tm.checkpoint(step=step, metrics=metrics))
 
 Training past the best checkpoint is normal: you only know a checkpoint was the best once later ones fail to beat it. The latest checkpoint is kept for resuming or training longer.
 
+## Datasets
+
+Two runs can only be ranked against each other when they were scored on the same rows. The
+platform cannot tell that from a run's inputs: a split seed or a validation fraction is a
+hyperparameter like any other. So the run says which rows it used:
+
+```python
+train, val = split(df)
+tm.log_dataset(train, role="train")
+tm.log_dataset(val, role="validation", name="fold 3")
+```
+
+- `role` is `"train"`, `"validation"` or `"test"`. A later call with the same role replaces the
+  earlier one.
+- What is recorded is one line in `datasets.jsonl`: a fingerprint of the rows, how many there
+  are, and the `name`. The rows are never written and never leave the run.
+- The fingerprint does not depend on row order, so shuffling a set does not change it. It does
+  depend on every value of every row, and on how often a row occurs.
+- `rows` is a pandas DataFrame (its index is left out), a list or array of rows, a dict of
+  equal-length columns, any dataset with `len()` and integer indexing (a torch or Hugging Face
+  `Dataset`), or the path of a file, whose lines are then its rows.
+- `key="sequence"` (or a list of columns: `key=["sequence", "chain"]`; a tuple is one label, as
+  a pandas MultiIndex column is) fingerprints only the columns that identify a row,
+  for a large set or one whose other columns are recomputed each run. Every row must have the
+  key: a misspelt or missing column, or an empty list, is an error, and the set is then not
+  recorded.
+- Rows are read one at a time, so a large set is never held in memory twice.
+- It never raises. A dataset it cannot read is noted on stderr and the run goes on unreported.
+  An iterator or generator is one of those: reading it would use it up, so it is left alone.
+  Pass a list.
+
+With `@tm.splitter` there is nothing to call:
+
+```python
+@tm.splitter
+def split(dataset):
+    train_index, val_index = ...        # row positions into `dataset`
+    return train_index, val_index       # or (train, validation, test)
+
+train_index, val_index = split(df)      # records the train and validation sets
+```
+
+Each part may be a list of row positions (for a DataFrame, positions as `.iloc` takes them, not
+index labels), a boolean mask, or the rows themselves. Positions refer to the function's first
+parameter, however it is passed, and may come as a list, tuple, set, range, numpy array or
+tensor. A part made only of whole numbers is always read as positions, so a dataset whose rows
+are themselves whole numbers should be recorded with `tm.log_dataset`. The result is returned
+unchanged.
+
+On an experiment's page, runs that reported the same validation set are ranked together, and
+runs that reported different ones (the folds of a cross-validation, say) are kept apart or
+averaged as a group. A run that reports nothing still works: it is compared by its inputs, and
+the page says so.
+
 ## Watching runs
 
-Every run of your tool shows up in the app under **Finetuning › Runs**, grouped by training tool.
+Every run of your tool shows up in the app under **Finetuning › Experiments**, grouped by training tool.
 
 - **While a run trains:** its `metrics.jsonl` and `checkpoints.jsonl` are uploaded about every
-  30 seconds, so its curves update live on the Runs tab and on the run's own page.
+  30 seconds, so its curves update live on the experiment page and on the run's own page.
 - **When a run ends:** its best checkpoint is registered as a model, labelled with the metrics
   logged at that checkpoint.
 - **Comparing runs:** runs are compared at their best checkpoint. A distribution shows a
