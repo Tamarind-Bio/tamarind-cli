@@ -1263,3 +1263,14 @@ def test_the_flag_probe_reports_a_required_browser_sign_in(monkeypatch):
             switch.probe("https://v1.example.test", "sk_x")
         route.mock(return_value=httpx.Response(403, json={"code": "forbidden"}))
         assert switch.probe("https://v1.example.test", "sk_x") is False
+
+
+def test_the_sign_in_is_not_sent_to_another_port_of_its_host(server, env):
+    other = browser_login.StoredLogin(
+        browser_login.LoginStore(env), "default", token_url="https://tenant.example.com:8443/api/oauth/token"
+    )
+    assert other.destination_problem("https://tenant.example.com:8443/api/") is None
+    assert other.destination_problem("https://tenant.example.com/api/") is not None
+    assert other.destination_problem("https://tenant.example.com:9443/api/") is not None
+    site = browser_login.StoredLogin(browser_login.LoginStore(env), "default", token_url=TOKEN_URL)
+    assert site.destination_problem("https://mcp.tamarind.bio:8443/") is not None

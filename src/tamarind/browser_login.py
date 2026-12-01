@@ -338,7 +338,8 @@ class StoredLogin:
         site) another ``tamarind.bio`` address such as ``mcp.tamarind.bio``."""
         try:
             target = httpx.URL(url)
-            home = httpx.URL(self.token_url).host
+            made_at = httpx.URL(self.token_url)
+            home = made_at.host
         except (httpx.InvalidURL, ValueError):
             return f"The browser sign-in is not sent to {url!r}: not an address."
         host = target.host
@@ -346,7 +347,11 @@ class StoredLogin:
             return None
         if target.scheme != "https":
             return f"The browser sign-in is only sent over HTTPS, and {host or 'that address'} is not."
-        if host == home or (_is_tamarind(home) and _is_tamarind(host)):
+        # The same host on the same port, or (a sign-in made at Tamarind's own site) another
+        # tamarind.bio address on the ordinary HTTPS port.
+        if host == home and target.port == made_at.port:
+            return None
+        if _is_tamarind(home) and _is_tamarind(host) and target.port is None:
             return None
         return (
             f"The browser sign-in is not sent to {host}: it only goes to {home} (and other tamarind.bio "
