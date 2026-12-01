@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import json
 from pathlib import Path
 
@@ -1260,3 +1261,68 @@ def test_a_splitter_that_raises_still_raises_and_records_nothing(tmp_path: Path)
 def test_log_dataset_is_exported_from_the_package():
     assert tm.log_dataset is datasets.log_dataset
     assert "log_dataset" in dir(tm)
+
+
+# Fingerprints of fixed data under scheme tm1, as first released. They are what two runs are matched
+# by, across machines, Python versions and library versions, for as long as the scheme is tm1: a
+# change to any of these is a change of scheme (a new prefix), never a quiet edit to the expected
+# value. CI runs this on every supported Python, which resolve to different numpy and pandas.
+_PINNED_ROWS = [
+    {"smiles": "CCO", "y": 0.5, "n": 3, "ok": True, "tag": None},
+    {"smiles": "c1ccccc1", "y": -1.25, "n": 7, "ok": False, "tag": "aromatic"},
+]
+_PINNED_ROWS_FINGERPRINT = "tm1:ed15f44ddd6ef71438560925a5c47b702c4ba679f60ad994c07d97cbd34562fb"
+
+
+def test_the_fingerprint_of_plain_rows_is_pinned() -> None:
+    assert datasets.fingerprint(_PINNED_ROWS) == (_PINNED_ROWS_FINGERPRINT, 2)
+    columns = {name: [row[name] for row in _PINNED_ROWS] for name in _PINNED_ROWS[0]}
+    assert datasets.fingerprint(columns) == (_PINNED_ROWS_FINGERPRINT, 2)
+    assert datasets.fingerprint(
+        [{"when": datetime.date(2026, 1, 2), "v": 1}, {"when": datetime.date(2026, 3, 4), "v": 2}]
+    ) == (
+        "tm1:fc2e9426d7edd6a3e66f918a93e86774f9e2c06f4bdaf9145320aad8d2242d1b",
+        2,
+    )
+
+
+def test_the_fingerprint_of_arrays_is_pinned_across_numpy_versions() -> None:
+    np = pytest.importorskip("numpy")
+    floats = np.array([[0.5, -1.25, float("nan")], [0.0, -0.0, 3.0]], dtype="float32")
+    assert datasets.fingerprint(floats) == (
+        "tm1:d0611a59421c7be86e6cfed3501638dcde01b648cdeedb8f2e71a0045676c261",
+        2,
+    )
+    assert datasets.fingerprint(np.arange(12, dtype="int64").reshape(4, 3)) == (
+        "tm1:b419f4a9a86a15c7e98e0ce59f4556674ed3f0be16cfc6f183301d088f09a08b",
+        4,
+    )
+
+
+def test_the_fingerprint_of_a_frame_is_pinned_across_pandas_versions() -> None:
+    pd = pytest.importorskip("pandas")
+    frame = pd.DataFrame(_PINNED_ROWS)
+    # A frame is its rows: the same value as the plain rows it was made from.
+    assert datasets.fingerprint(frame) == (_PINNED_ROWS_FINGERPRINT, 2)
+    assert datasets.fingerprint(frame, key="smiles") == (
+        "tm1:61de2c3eb75508c1cbc4f4663cbbf6c16eb138989b2517925e52af3622055add",
+        2,
+    )
+    dates = pd.DataFrame({"when": pd.to_datetime(["2026-01-02", "2026-03-04"]), "v": [1, 2]})
+    assert datasets.fingerprint(dates) == (
+        "tm1:61f0d0d12b27c0a273c04b7a1c38532a434ac0469006f5a1382e05518c9d70fd",
+        2,
+    )
+
+
+def test_ci_runs_the_array_and_frame_tests() -> None:
+    """The numpy and pandas tests above skip themselves where the library is missing, which is
+    right on a laptop and wrong on CI: there a missing library would mean none of them ran, and
+    nothing would say so. Both are development dependencies, so on CI they must import."""
+    import importlib.util
+    import os
+
+    if not os.environ.get("CI"):
+        pytest.skip("only enforced on CI")
+    missing = [name for name in ("numpy", "pandas") if importlib.util.find_spec(name) is None]
+    assert not missing, f"not installed on CI, so their tests were skipped: {missing}"

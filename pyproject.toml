@@ -28,7 +28,11 @@ tamarind = "tamarind.cli.main:run"
 [project.optional-dependencies]
 dev = [
     "mypy>=1.11",
+    # Tests only: tm.log_dataset fingerprints numpy arrays and pandas frames, and those tests skip
+    # themselves when the library is missing. Without these here, CI ran none of them.
+    "numpy>=1.26",
     "openapi-python-client==0.28.4",
+    "pandas>=2.2",
     "pytest>=8.0",
     "respx>=0.21",
     "ruff>=0.5",
