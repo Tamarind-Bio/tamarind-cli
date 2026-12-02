@@ -992,9 +992,9 @@ def test_an_approved_sign_in_that_cannot_be_stored_or_ended_says_so(server, env)
     assert_no_secrets(res.error)
 
 
-# -- the question in plain `auth login` --------------------------------------------------------
+# -- plain `auth login` asks for the key ---------------------------------------------------------
 
-QUESTION = "How do you want to sign in?"
+KEY_PROMPT = "Tamarind API key: "
 
 
 @pytest.fixture
@@ -1002,61 +1002,30 @@ def terminal(monkeypatch):
     monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: True)
 
 
-def test_the_question_is_asked_at_a_terminal_and_enter_picks_the_api_key(server, env, terminal):
-    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="\nsk_typed\n")
+@pytest.mark.parametrize("at_terminal", [True, False])
+@pytest.mark.parametrize("mode", ["--no-json", "--json"])
+def test_plain_login_goes_straight_to_the_hidden_key_prompt(server, env, monkeypatch, at_terminal, mode):
+    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: at_terminal)
+    res = invoke([mode, "auth", "login", "--no-verify"], input="sk_typed\n")
     assert res.exit_code == 0, res.output
-    assert QUESTION in res.stdout and "1) API key (default)" in res.stdout and "2) Browser" in res.stdout
-    assert "Tamarind API key" in res.stdout  # the hidden prompt follows, as today
+    assert res.stdout.startswith(KEY_PROMPT)
     assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_typed"
-    assert server.starts == []
-    assert "sk_typed" not in res.output
+    assert server.starts == [] and "sk_typed" not in res.output
 
 
-@pytest.mark.parametrize("answer", ["1", "key", "API key", " api "])
-def test_the_key_answers_go_to_the_key_prompt(server, env, terminal, answer):
-    res = invoke(["--no-json", "auth", "login", "--no-verify"], input=f"{answer}\nsk_typed\n")
-    assert res.exit_code == 0 and server.starts == []
+def test_no_browser_alone_still_asks_for_the_key(server, env, terminal):
+    res = invoke(["--no-json", "auth", "login", "--no-browser", "--no-verify"], input="sk_typed\n")
+    assert res.exit_code == 0 and res.stdout.startswith(KEY_PROMPT) and server.starts == []
 
 
-@pytest.mark.parametrize("answer", ["2", "browser", "Web"])
-def test_the_second_answer_runs_the_browser_sign_in(server, env, terminal, opened, answer):
-    res = invoke(["--no-json", "auth", "login", "--no-browser"], input=f"{answer}\n")
-    assert res.exit_code == 0, res.output
-    assert START_BODY["verification_uri_complete"] in res.stderr and "Signed in." in res.stdout
-    assert stored(env)["refresh_token"] == REFRESH and opened == []
-    assert_no_secrets(res.stdout, extra=("at_1",))
-
-
-def test_without_no_browser_the_chosen_browser_sign_in_opens_the_page(server, env, terminal, opened, monkeypatch):
-    monkeypatch.setattr(browser_login, "can_open_browser", lambda: True)
-    assert invoke(["--no-json", "auth", "login"], input="2\n").exit_code == 0
-    assert opened == [START_BODY["verification_uri"]]
-
-
-def test_an_unclear_answer_asks_again(server, env, terminal):
-    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="maybe\n3\n1\nsk_typed\n")
-    assert res.exit_code == 0, res.output
-    assert res.stdout.count("Please type 1 or 2.") == 2
-
-
-def test_web_and_the_key_flags_skip_the_question(server, env, terminal):
-    res = invoke(["--no-json", "auth", "login", "--web", "--no-browser"])
-    assert res.exit_code == 0 and QUESTION not in res.stdout
-    res = invoke(["--no-json", "auth", "login", "--api-key", "sk_x", "--no-verify"])
-    assert res.exit_code == 0 and QUESTION not in res.stdout
-    res = invoke(["--no-json", "auth", "login", "--client-id", "svc_1", "--no-verify"], input="cs_1\n")
-    assert res.exit_code == 0 and QUESTION not in res.stdout
-
-
-def test_without_a_terminal_or_with_json_there_is_no_question(server, env, monkeypatch):
-    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: False)
-    res = invoke(["--no-json", "auth", "login", "--no-verify"], input="sk_typed\n")
-    assert res.exit_code == 0 and QUESTION not in res.stdout
-    assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_typed"
-    monkeypatch.setattr(auth_cmd, "_is_terminal", lambda: True)
-    res = invoke(["--json", "auth", "login", "--no-verify"], input="sk_json\n")
-    assert res.exit_code == 0 and QUESTION not in res.stdout and QUESTION not in res.stderr
-    assert json.loads((env / "config.json").read_text())["profiles"]["default"]["api_key"] == "sk_json"
+def test_web_and_the_key_flags_never_ask_for_the_key(server, env, terminal):
+    for argv, typed in (
+        (["--web", "--no-browser"], None),
+        (["--api-key", "sk_x", "--no-verify"], None),
+        (["--client-id", "svc_1", "--no-verify"], "cs_1\n"),
+    ):
+        res = invoke(["--no-json", "auth", "login", *argv], input=typed)
+        assert res.exit_code == 0 and KEY_PROMPT not in res.stdout, argv
 
 
 # -- a server that refuses a person's key --------------------------------------------------------
@@ -1149,9 +1118,16 @@ def test_no_leaves_with_the_error_and_saves_nothing(server, env, terminal):
     assert not (env / "config.json").exists() and not (env / "credentials.json").exists()
 
 
-def test_the_key_typed_after_the_question_is_handled_the_same_way(server, env, terminal):
+def test_without_no_browser_the_accepted_offer_opens_the_page(server, env, terminal, opened, monkeypatch):
+    monkeypatch.setattr(browser_login, "can_open_browser", lambda: True)
     server.jobs_forever = refusal()
-    res = invoke(["--no-json", "auth", "login", "--no-browser"], input="1\nsk_person\ny\n")
+    assert invoke(["--no-json", "auth", "login", "--api-key", "sk_person"], input="y\n").exit_code == 0
+    assert opened == [START_BODY["verification_uri"]]
+
+
+def test_a_refused_key_typed_at_the_prompt_is_handled_the_same_way(server, env, terminal):
+    server.jobs_forever = refusal()
+    res = invoke(["--no-json", "auth", "login", "--no-browser"], input="sk_person\ny\n")
     assert res.exit_code == 0, res.output
     assert stored(env)["refresh_token"] == REFRESH and "sk_person" not in res.output
 
