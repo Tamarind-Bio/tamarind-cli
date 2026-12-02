@@ -95,9 +95,8 @@ import tamarind
 tamarind.login()                       # the same, for a notebook: prints the link and code, waits
 ```
 
-- At a terminal, plain `tamarind auth login` asks "API key or browser?" (Enter picks the API
-  key). `--web` goes straight to the browser, `--api-key` and `--client-id` straight to a key.
-  Scripts, pipes and `--json` are never asked: plain `auth login` asks for the key as before.
+- Plain `tamarind auth login` asks for an API key, which is not shown as you type or paste it.
+  `--web` signs in through the browser instead.
 - Where an organization requires browser sign-in, its servers refuse a person's API key from
   the CLI and SDK with a message saying so (exit code 3); `auth login` with such a key then
   offers the browser sign-in instead of "key rejected".

@@ -50,24 +50,6 @@ def _may_ask(state) -> bool:
     return not state.output.json and _is_terminal()
 
 
-_METHODS = {
-    "1": "key", "key": "key", "api": "key", "api key": "key", "apikey": "key",
-    "2": "browser", "browser": "browser", "web": "browser",
-}  # fmt: skip
-
-
-def _ask_method() -> str:
-    """"How do you want to sign in?" Enter picks the API key; anything unclear asks again."""
-    typer.echo("How do you want to sign in?")
-    typer.echo("  1) API key (default)")
-    typer.echo("  2) Browser: your normal Tamarind sign-in (only where your admin has turned CLI sign-in on)")
-    while True:
-        answer = typer.prompt("Choose 1 or 2", default="1", show_default=False).strip().lower()
-        if answer in _METHODS:
-            return _METHODS[answer]
-        typer.echo("Please type 1 or 2.")
-
-
 @app.command()
 def login(
     ctx: typer.Context,
@@ -103,10 +85,8 @@ def login(
     """Store an API key, or a service account's client ID and secret, in the current
     profile (~/.tamarind/config.json), or sign in through the browser.
 
-    At a terminal, plain `tamarind auth login` asks which: API key (press Enter) or the
-    browser. `--web` goes straight to the browser; `--api-key` and `--client-id` go
-    straight to a key or client credentials. Scripts, pipes and --json never get the
-    question: plain `auth login` asks for the key, as before.
+    Plain `tamarind auth login` asks for the API key, which is not shown as you type or
+    paste it. `--web` signs in through the browser instead.
 
     Get a key from https://app.tamarind.bio (Settings → API), or set
     TAMARIND_API_KEY in the environment to skip storing one. A service account that
@@ -125,10 +105,6 @@ def login(
         return
     if no_browser and client_id is not None:
         raise UsageError("--no-browser is for the browser sign-in: don't pass --client-id with it.")
-    if api_key is None and client_id is None and not state.explicit_credentials() and _may_ask(state):
-        if _ask_method() == "browser":
-            _login_web(state, cfg, no_browser=no_browser)
-            return
     if client_id is not None:
         if api_key is not None:
             raise UsageError("Pass --api-key or --client-id, not both.")
