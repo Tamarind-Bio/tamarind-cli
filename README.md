@@ -52,8 +52,8 @@ tamarind auth status
 ### Service accounts (OAuth client credentials)
 
 A service account that signs in with OAuth has a client ID and a client secret instead of an
-API key. The CLI and the SDK trade them for a one-hour access token at the website's token
-endpoint (`POST https://app.tamarind.bio/api/oauth/token`) and renew it themselves:
+API key. The CLI and the SDK trade them for a one-hour access token at the API's token
+endpoint (`POST https://api.tamarind.bio/oauth/token`) and renew it themselves:
 
 ```bash
 export TAMARIND_CLIENT_ID="..."        # the service account's client ID

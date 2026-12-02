@@ -14,7 +14,7 @@ from ..._v1.switch import FileFlagCache
 from ...config import config_dir, save_profile
 from ...errors import AuthError, BrowserSignInRequired, UsageError
 from ...http import HTTPClient
-from ...oauth import ClientCredentials, TokenSource, token_url_for
+from ...oauth import ClientCredentials, TokenSource, client_credentials_token_url, token_url_for
 from .. import output
 from ..v1.generic import ContractGroup
 
@@ -247,7 +247,7 @@ def _login_client(state, cfg, client_id: str, *, verify: bool) -> None:
     if verify:
         # Its own token source, not the process's shared one: a secret that fails here
         # leaves nothing behind.
-        credentials = ClientCredentials(client_id, secret, token_url=token_url_for(cfg.api_base))
+        credentials = ClientCredentials(client_id, secret, token_url=client_credentials_token_url(cfg.api_base))
         try:
             # The token first, so a refusal there keeps its reason (not enabled, bad secret).
             credentials.token()

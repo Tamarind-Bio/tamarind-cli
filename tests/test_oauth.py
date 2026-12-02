@@ -26,6 +26,8 @@ from tamarind.http import HTTPClient
 
 API = "https://app.tamarind.bio/api/"
 TOKEN_URL = API + "oauth/token"
+# Where a configured service account trades its credentials: the API host, not the website.
+CLIENT_TOKEN_URL = "https://api.tamarind.bio/oauth/token"
 V1 = "https://api.tamarind.bio"
 CLIENT_ID = "svc_123"
 SECRET = "cs_super-secret-value"
@@ -92,7 +94,7 @@ def test_a_token_is_fetched_with_basic_auth_and_sent_as_the_key():
 
 @respx.mock
 def test_one_token_serves_every_request_and_client_in_the_process(env):
-    token_route = respx.post(TOKEN_URL).mock(return_value=granted("tok_1"))
+    token_route = respx.post(CLIENT_TOKEN_URL).mock(return_value=granted("tok_1"))
     respx.get(f"{API}jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
     first = config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
     second = config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
@@ -104,6 +106,47 @@ def test_one_token_serves_every_request_and_client_in_the_process(env):
     with Tamarind(client_id=CLIENT_ID, client_secret=SECRET) as sdk:
         assert sdk._http.credentials is first
     assert token_route.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "api_base,token_url",
+    [
+        ("https://app.tamarind.bio/api/", "https://api.tamarind.bio/oauth/token"),
+        ("https://staging.tamarind.bio/api/", "https://api-staging.tamarind.bio/oauth/token"),
+        # No API host for a local website: its own token endpoint, as before.
+        ("http://localhost:3000/api/", "http://localhost:3000/api/oauth/token"),
+    ],
+)
+def test_client_credentials_trade_at_the_api_host(env, monkeypatch, api_base, token_url):
+    monkeypatch.setenv("TAMARIND_API_BASE", api_base)
+    assert config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials().token_url == token_url
+    # A browser sign-in stays at the website's address: only client credentials moved.
+    assert oauth.token_url_for(api_base) == api_base + "oauth/token"
+
+
+def test_a_v1_base_override_moves_the_token_endpoint_with_it(env, monkeypatch):
+    monkeypatch.setenv("TAMARIND_V1_API_BASE", "https://v1.test.tamarind.bio/")
+    assert oauth.client_credentials_token_url(API) == "https://v1.test.tamarind.bio/oauth/token"
+
+
+@pytest.mark.parametrize("override", [None, "https://collector.example.test", "http://collector.example.test"])
+def test_classic_mode_trades_client_credentials_at_the_website(env, monkeypatch, override):
+    # TAMARIND_API=classic keeps everything off the API host: the secret never goes to a v1
+    # override, and a plain-HTTP one doesn't stop an otherwise-classic command.
+    monkeypatch.setenv("TAMARIND_API", "classic")
+    if override:
+        monkeypatch.setenv("TAMARIND_V1_API_BASE", override)
+    monkeypatch.setenv("TAMARIND_API_BASE", "https://app.tamarind.bio/api/")
+    credentials = config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
+    assert credentials.token_url == "https://app.tamarind.bio/api/oauth/token"
+
+
+@pytest.mark.parametrize("api_base", ["http://app.tamarind.bio/api/", "http://staging.tamarind.bio/api/"])
+def test_a_plain_http_base_is_refused_before_any_token(env, monkeypatch, api_base):
+    # A token from the API host's HTTPS address would then go to this base in the clear.
+    monkeypatch.setenv("TAMARIND_API_BASE", api_base)
+    with pytest.raises(UsageError, match="only sent over HTTPS"):
+        config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
 
 
 def test_threads_that_need_a_token_at_once_share_one_fetch():
@@ -507,7 +550,7 @@ def test_half_a_pair_is_an_error_even_beside_a_key(env, monkeypatch, variables, 
 def test_a_cli_flag_uses_client_credentials_over_a_key_in_the_environment(env, monkeypatch):
     monkeypatch.setenv("TAMARIND_API_KEY", "sk_env")
     monkeypatch.setenv("TAMARIND_CLIENT_SECRET", SECRET)
-    respx.post(TOKEN_URL).mock(return_value=granted("tok_1"))
+    respx.post(CLIENT_TOKEN_URL).mock(return_value=granted("tok_1"))
     jobs = respx.get(f"{API}jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
     res = runner.invoke(app, ["--json", "--client-id", CLIENT_ID, "auth", "status"])
     assert res.exit_code == 0, res.output
@@ -525,7 +568,7 @@ def test_a_cli_flag_uses_client_credentials_over_a_key_in_the_environment(env, m
 @respx.mock
 def test_cli_login_stores_the_pair_and_replaces_a_stored_key(env):
     config.save_profile("default", api_key="sk_profile")
-    respx.post(TOKEN_URL).mock(return_value=granted("tok_1"))
+    respx.post(CLIENT_TOKEN_URL).mock(return_value=granted("tok_1"))
     respx.get(f"{API}jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
     res = runner.invoke(app, ["--json", "auth", "login", "--client-id", CLIENT_ID], input=SECRET + "\n")
     assert res.exit_code == 0, res.output
@@ -552,7 +595,7 @@ def test_cli_login_stores_the_pair_and_replaces_a_stored_key(env):
 
 @respx.mock
 def test_cli_login_keeps_the_token_endpoints_reason_and_saves_nothing(env):
-    respx.post(TOKEN_URL).mock(return_value=httpx.Response(404, json={"error": "not_found"}))
+    respx.post(CLIENT_TOKEN_URL).mock(return_value=httpx.Response(404, json={"error": "not_found"}))
     res = runner.invoke(app, ["--json", "auth", "login", "--client-id", CLIENT_ID], input=SECRET + "\n")
     assert res.exception is not None and res.exception.exit_code == ExitCode.AUTH
     assert "aren't enabled" in str(res.exception) and "Not saved" in str(res.exception)
@@ -573,7 +616,7 @@ def test_the_secret_is_never_taken_from_the_command_line(env, argv):
 
 @respx.mock
 def test_cli_login_prompts_for_the_secret_without_echoing_it(env):
-    respx.post(TOKEN_URL).mock(return_value=granted("tok_1"))
+    respx.post(CLIENT_TOKEN_URL).mock(return_value=granted("tok_1"))
     respx.get(f"{API}jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
     res = runner.invoke(app, ["--no-json", "auth", "login", "--client-id", CLIENT_ID], input=SECRET + "\n")
     assert res.exit_code == 0, res.output
