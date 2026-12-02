@@ -141,6 +141,14 @@ def test_classic_mode_trades_client_credentials_at_the_website(env, monkeypatch,
     assert credentials.token_url == "https://app.tamarind.bio/api/oauth/token"
 
 
+@pytest.mark.parametrize("api_base", ["http://app.tamarind.bio/api/", "http://staging.tamarind.bio/api/"])
+def test_a_plain_http_base_is_refused_before_any_token(env, monkeypatch, api_base):
+    # A token from the API host's HTTPS address would then go to this base in the clear.
+    monkeypatch.setenv("TAMARIND_API_BASE", api_base)
+    with pytest.raises(UsageError, match="only sent over HTTPS"):
+        config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
+
+
 def test_threads_that_need_a_token_at_once_share_one_fetch():
     calls: list[float] = []
 

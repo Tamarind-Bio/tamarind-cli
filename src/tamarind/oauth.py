@@ -91,10 +91,18 @@ def client_credentials_token_url(api_base: str) -> str:
     """Where a service account's client credentials are traded for a token: the token endpoint
     on the API host of ``api_base``'s environment (``https://api.tamarind.bio/oauth/token`` for
     ``https://app.tamarind.bio/api/``, api-staging's for staging). A base with no API host,
-    such as a local website, keeps the website's (:func:`token_url_for`), and so does
-    ``TAMARIND_API=classic``, which keeps everything off the API host (and so never sends the
-    secret to a ``TAMARIND_V1_API_BASE`` override)."""
-    v1_base = None if v1_disabled() else v1_base_for(api_base)
+    such as a local website, keeps the website's (:func:`token_url_for`), and so do:
+
+    - ``TAMARIND_API=classic``, which keeps everything off the API host (and so never sends
+      the secret to a ``TAMARIND_V1_API_BASE`` override);
+    - a base that isn't HTTPS, so :class:`ClientCredentials`'s HTTPS rule (loopback aside)
+      still refuses it, rather than a token being fetched over HTTPS and then sent to that
+      base in the clear."""
+    try:
+        https = httpx.URL(api_base).scheme == "https"
+    except (httpx.InvalidURL, TypeError, ValueError):
+        https = False  # the website's URL, which ClientCredentials rejects as before
+    v1_base = v1_base_for(api_base) if https and not v1_disabled() else None
     return v1_base.rstrip("/") + "/" + TOKEN_PATH if v1_base else token_url_for(api_base)
 
 
