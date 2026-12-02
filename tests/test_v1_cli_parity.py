@@ -49,12 +49,20 @@ def test_manifest_matches_the_vendored_contract():
 
 
 def test_every_contract_operation_names_a_cli_command_and_sdk_method():
+    """Unless the contract says why not (``x-cli-excluded`` / ``x-sdk-excluded``)."""
     missing = [
-        op.get("operationId")
+        f"{op.get('operationId')} ({client})"
         for _, _, op in _contract_operations()
-        if not (op.get("x-clients") or {}).get("cli") or not (op.get("x-clients") or {}).get("sdk")
+        for client in ("cli", "sdk")
+        if not (op.get("x-clients") or {}).get(client) and not op.get(f"x-{client}-excluded")
     ]
     assert missing == []
+
+
+def test_an_operation_without_a_cli_command_is_left_out_of_the_manifest():
+    excluded = {op["operationId"] for _, _, op in _contract_operations() if not (op.get("x-clients") or {}).get("cli")}
+    assert excluded, "the contract has operations the CLI leaves out (webhooks, the token endpoint)"
+    assert excluded.isdisjoint(manifest.by_id())
 
 
 @pytest.fixture(autouse=True)

@@ -107,14 +107,11 @@ def sync_detailed(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    compute hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count the submit budget gate computes,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
-    isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`,
-    `weightedHours` is the low-priority price, and a caller or job that can't have the tier gets
-    the same 422 error at `/lowPriority` as `submitJob`, so a quote is never at a price the submit
-    would refuse.
+    isn't a finite number, are 422 `invalid_type` at `/settings`.
 
     It prices one tool's current deployment from the settings alone, so `modelId`, `toolVersion`,
     `toolLifetimeEtag` and typed `inputs` are 422 `not_supported` at their field. A file setting
@@ -164,14 +161,11 @@ def sync(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    compute hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count the submit budget gate computes,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
-    isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`,
-    `weightedHours` is the low-priority price, and a caller or job that can't have the tier gets
-    the same 422 error at `/lowPriority` as `submitJob`, so a quote is never at a price the submit
-    would refuse.
+    isn't a finite number, are 422 `invalid_type` at `/settings`.
 
     It prices one tool's current deployment from the settings alone, so `modelId`, `toolVersion`,
     `toolLifetimeEtag` and typed `inputs` are 422 `not_supported` at their field. A file setting
@@ -216,14 +210,11 @@ async def asyncio_detailed(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    compute hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count the submit budget gate computes,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
-    isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`,
-    `weightedHours` is the low-priority price, and a caller or job that can't have the tier gets
-    the same 422 error at `/lowPriority` as `submitJob`, so a quote is never at a price the submit
-    would refuse.
+    isn't a finite number, are 422 `invalid_type` at `/settings`.
 
     It prices one tool's current deployment from the settings alone, so `modelId`, `toolVersion`,
     `toolLifetimeEtag` and typed `inputs` are 422 `not_supported` at their field. A file setting
@@ -271,14 +262,11 @@ async def asyncio(
     """Estimate a job's runtime and cost without running it
 
      Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the
-    compute hours and the job count that today's estimator computes for the submit budget gate,
+    compute hours and the job count the submit budget gate computes,
     fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced
     from its first 500 rows and scaled to its full row count, with a note saying so; more than
     30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that
-    isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`,
-    `weightedHours` is the low-priority price, and a caller or job that can't have the tier gets
-    the same 422 error at `/lowPriority` as `submitJob`, so a quote is never at a price the submit
-    would refuse.
+    isn't a finite number, are 422 `invalid_type` at `/settings`.
 
     It prices one tool's current deployment from the settings alone, so `modelId`, `toolVersion`,
     `toolLifetimeEtag` and typed `inputs` are 422 `not_supported` at their field. A file setting

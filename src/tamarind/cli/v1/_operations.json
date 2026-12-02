@@ -548,7 +548,7 @@
    "body": null,
    "cli": "tools list",
    "confirmFirst": false,
-   "description": "The built-in tools your account may run, in the catalog's display order rather than newest first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or licensing hides from you isn't listed, and neither is one your submit would be refused (your organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma organization, or a domain restriction). One refusal stays listed, as today's `GET /api/tools` lists it: the four Rosetta tools the app shows to everyone and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and…",
+   "description": "The built-in tools your account may run, in the catalog's display order rather than newest first. Visibility rules live in this endpoint, not in clients: a tool a flag, a block or licensing hides from you isn't listed, and neither is one your submit would be refused (your organization's or team's policy, a licence such as Rosetta's, a GPL tool for a pharma organization, or a domain restriction). One refusal stays listed: the four Rosetta tools the app shows to everyone and refuses at submit without the Rosetta licence (`rfpeptides`, `idr`, `riffdiff` and `bindome-bindcraft`) are listed for a…",
    "headers": [],
    "links": true,
    "method": "GET",
@@ -711,7 +711,7 @@
    "body": null,
    "cli": "tools get",
    "confirmFirst": false,
-   "description": "A built-in tool as `listTools` shows it to you, including one `listTools` leaves out only as today's list does (no display name of its own, or hidden from the app's tool pages). A tool hidden from you, or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists without the Rosetta licence answer here too.",
+   "description": "A built-in tool as `listTools` shows it to you, including one `listTools` leaves out for having no display name of its own or being hidden from the app's tool pages. A tool hidden from you, or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists without the Rosetta licence answer here too.",
    "headers": [],
    "links": true,
    "method": "GET",
@@ -738,7 +738,7 @@
    "body": null,
    "cli": "tools schema",
    "confirmFirst": false,
-   "description": "A built-in tool, or your organization's custom tool by its name (`mytool`, or `org/mytool` as a job's `tool` names it). A custom tool answers in the version a submit would run (its published one, or `version`), and only when a submit would resolve it for you and you may read it, as today's schema route decides. A tool you can't see, a built-in your submit would be refused, and a custom tool you can't read all answer as one that doesn't exist, 404 `tool_not_found`. The four Rosetta tools `listTools` lists without the Rosetta licence answer with their schema, as today's schema route serves them…",
+   "description": "A built-in tool, or your organization's custom tool by its name (`mytool`, or `org/mytool` as a job's `tool` names it). A custom tool answers in the version a submit would run (its published one, or `version`), and only when a submit would resolve it for you and you may read it. A tool you can't see, a built-in your submit would be refused, and a custom tool you can't read all answer as one that doesn't exist, 404 `tool_not_found`. The four Rosetta tools `listTools` lists without the Rosetta licence answer with their schema; `validateJob` and a submit still refuse them. Settings behind a flag…",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -909,14 +909,14 @@
     },
     {
      "default": false,
-     "description": "Today's `includeSubjobs`.",
+     "description": "Your list, or a member's with `createdBy`, holds every batch's own jobs as well.",
      "name": "includeSubjobs",
      "option": "include-subjobs",
      "required": false,
      "type": "boolean"
     },
     {
-     "description": "Today's `batch=`.",
+     "description": "The jobs of every batch with this exact name, yours or in the scope you ask for.",
      "name": "batchName",
      "option": "batch-name",
      "required": false,
@@ -1014,7 +1014,7 @@
    },
    "cli": "jobs estimate",
    "confirmFirst": false,
-   "description": "Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the compute hours and the job count that today's estimator computes for the submit budget gate, fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced from its first 500 rows and scaled to its full row count, with a note saying so; more than 30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that isn't a finite number, are 422 `invalid_type` at `/settings`. With `lowPriority: true`, `weightedHours` is the low-priority price, a…",
+   "description": "Takes the same body as `submitJob`, for a job or a batch, and returns the runtime per job, the compute hours and the job count the submit budget gate computes, fan-out included. A batch, inline or from a `source` file (read now, as on submit), is priced from its first 500 rows and scaled to its full row count, with a note saying so; more than 30,000 rows is 422 `out_of_range`. Settings that can't be priced, such as a numeric field that isn't a finite number, are 422 `invalid_type` at `/settings`.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -1249,7 +1249,7 @@
    },
    "cli": "jobs results",
    "confirmFirst": false,
-   "description": "Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the stored zip the job's worker wrote, the one today's `POST /result` serves. 200 means ready, with a link that expires in 1 hour, its expiry, the size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored zip is never cut short. 202 means still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is its jobs'; a single-tool pipeline run's job is its run's), or a `Complete` batch's zip is being rebuilt. Call again after `retryAfterSeconds`…",
+   "description": "Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the stored zip the job's worker wrote. 200 means ready, with a link that expires in 1 hour, its expiry, the size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored zip is never cut short. 202 means still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is its jobs'; a single-tool pipeline run's job is its run's), or a `Complete` batch's zip is being rebuilt. Call again after `retryAfterSeconds`, which `Retry-After` also carries. 409…",
    "headers": [],
    "links": true,
    "method": "POST",
@@ -1344,7 +1344,7 @@
    "body": null,
    "cli": "jobs download",
    "confirmFirst": false,
-   "description": "Takes a `job_` or `batch_` id and a `path` from `listJobFiles`; a `run_` id is 404, and so is a path with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client accepts gzip, as every response is. Another member's job or batch follows today's `/result` rule for a key, a batch only when that rule admits every job in it, and one that rule refuses is the same 404.",
+   "description": "Takes a `job_` or `batch_` id and a `path` from `listJobFiles`; a `run_` id is 404, and so is a path with no file. A `path` that could leave the job's folder (a leading `/`, a backslash, a control character or an empty, `.` or `..` segment) is 422. `inline` content is gzip-encoded when the client accepts gzip, as every response is. Another member's job or batch follows the stricter rule for a member's files, a batch only when that rule admits every job in it, and one that rule refuses is the same 404.",
    "headers": [],
    "links": true,
    "method": "GET",
@@ -1651,7 +1651,7 @@
    "body": null,
    "cli": "files stats",
    "confirmFirst": false,
-   "description": "Counts the files directly in `folder`, not its subfolders: what a listing of it without `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number today's MCP `getFileStats` gives; it follows storage by a few seconds. A file with no extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than 250,000 files and folders (at the root, more than 250,000 uploads), or files with more than 1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.",
+   "description": "Counts the files directly in `folder`, not its subfolders: what a listing of it without `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number the MCP's `getFileStats` gives; it follows storage by a few seconds. A file with no extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than 250,000 files and folders (at the root, more than 250,000 uploads), or files with more than 1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -2590,7 +2590,7 @@
    "body": null,
    "cli": "pipelines schema",
    "confirmFirst": false,
-   "description": "Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At launch it answers without a key, as today's public pipeline guide does, and requests without a key share one overall rate limit. Until launch it needs a key (401 without one) and, while v1 is behind the `api-v1` flag, a caller the flag covers.",
+   "description": "Read this before writing a `pipeline` graph. The guide's API walkthrough is written for this API. At launch it answers without a key, and requests without a key share one overall rate limit. Until launch it needs a key (401 without one) and, while the API is in preview, a caller it's enabled for.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5011,7 +5011,7 @@
    "body": null,
    "cli": "agent-builder catalog",
    "confirmFirst": false,
-   "description": "What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5033,7 +5033,7 @@
    "body": null,
    "cli": "agent-builder agents list",
    "confirmFirst": false,
-   "description": "Your own agents, drafts and published, and the ones colleagues published to your organization, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Your own agents, drafts and published, and the ones colleagues published to your organization, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5061,7 +5061,7 @@
    },
    "cli": "agent-builder agents create",
    "confirmFirst": false,
-   "description": "Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types` must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types` must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -5080,10 +5080,38 @@
    "tag": "Agent Builder"
   },
   {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder agents validate",
+   "confirmFirst": false,
+   "description": "Checks what `createAgent`, `updateAgent` or `updateTamarindAgent` would be refused for, with nothing saved: `{ok, problems}`, every problem at once, as sentences. Name the agent by `agentId` (`tamarind` for the Tamarind agent), or leave it out to check a new one. For a saved agent, or the Tamarind agent, the answer also says what the save would change (`changes`) and store (`definition`). A tool name that is not a tool you can run is one of the `problems`, not a refusal. A check writes nothing, so a 503 is safe to retry. The response is the agent service's JSON as it stores it, in snake_case:…",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "validateAgent",
+   "paged": false,
+   "path": "/agent-builder/agents/validate",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.validateAgent",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Check a save of an agent",
+   "tag": "Agent Builder"
+  },
+  {
    "body": null,
    "cli": "agent-builder agents get",
    "confirmFirst": false,
-   "description": "An agent and the version you read of it: its latest for its creator, the published one for a colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "An agent and the version you read of it: its latest for its creator, the published one for a colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5124,7 +5152,7 @@
    },
    "cli": "agent-builder agents update",
    "confirmFirst": false,
-   "description": "Saves a new version with only what changes, by the agent's creator. A version that moved on since you read it is 409 `agent_builder_conflict`: read the agent again. Tool names are checked as on create. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Saves a new version with only what changes, by the agent's creator. A version that moved on since you read it is 409 `agent_builder_conflict`: read the agent again. Tool names are checked as on create. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "PATCH",
@@ -5148,6 +5176,33 @@
    "tag": "Agent Builder"
   },
   {
+   "body": null,
+   "cli": "agent-builder agents versions",
+   "confirmFirst": false,
+   "description": "The versions of an agent you can read, newest first, each `{version, created_at, created_by}`: every saved one for its creator, and every one ever published for a colleague. The whole list comes in one answer. Read one with `getAgent` and `version`. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listAgentVersions",
+   "paged": false,
+   "path": "/agent-builder/agents/{agentId}/versions",
+   "pathParams": [
+    {
+     "description": "An agent id.",
+     "name": "agentId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.listAgentVersions",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List an agent's versions",
+   "tag": "Agent Builder"
+  },
+  {
    "body": {
     "contentTypes": [
      "application/json"
@@ -5157,7 +5212,7 @@
    },
    "cli": "agent-builder agents publish",
    "confirmFirst": false,
-   "description": "Publishes one saved version to your organization, by the agent's creator. Members' new chats with it start with that version; chats already started keep theirs. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Publishes one saved version to your organization, by the agent's creator. Members' new chats with it start with that version; chats already started keep theirs. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -5190,7 +5245,7 @@
    },
    "cli": "agent-builder agents unpublish",
    "confirmFirst": false,
-   "description": "By its creator, or an admin of its organization. Whether you're an admin is read live from your sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`, which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "By its creator, or an admin of its organization. Whether you're an admin is read live from your sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`, which you can retry. Unlike the website, the API doesn't demote an admin whose SSO groups no longer permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -5217,7 +5272,7 @@
    "body": null,
    "cli": "agent-builder tamarind-agent get",
    "confirmFirst": false,
-   "description": "Your layer of the Tamarind agent's settings, and your organization's beneath it (none outside an organization). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Your layer of the Tamarind agent's settings, and your organization's beneath it (none outside an organization). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5245,7 +5300,7 @@
    },
    "cli": "agent-builder tamarind-agent update",
    "confirmFirst": false,
-   "description": "Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they started with. Tool names are checked as on an agent's save. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Replaces your own layer of the Tamarind agent's settings. Chats already started keep what they started with. Tool names are checked as on an agent's save. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "PUT",
@@ -5267,7 +5322,7 @@
    "body": null,
    "cli": "agent-builder skills list",
    "confirmFirst": false,
-   "description": "Your personal skills and your organization's, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Your personal skills and your organization's, newest first. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5295,7 +5350,7 @@
    },
    "cli": "agent-builder skills create",
    "confirmFirst": false,
-   "description": "Saves a new personal skill from its SKILL.md and other files. An organization skill needs an organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes no `source` (where an imported skill's folder came from). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Saves a new personal skill from its SKILL.md and other files. An organization skill needs an organization admin, which an API key never is (403), as on the website. Unlike the website, the API takes no `source` (where an imported skill's folder came from). The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -5314,10 +5369,38 @@
    "tag": "Agent Builder"
   },
   {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "agent-builder skills validate",
+   "confirmFirst": false,
+   "description": "Checks a skill's SKILL.md and files with nothing saved: `{ok, problems}`, every problem at once, as sentences, and the skill's `name`, `description` and file list when it is valid. With `save`, also every check `createSkill` makes, or `updateSkill` with `skillId`, `expectedVersion` and `keepFiles`. Kept files are read only for someone who could save the skill. A check writes nothing, so a 503 is safe to retry. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "validateSkill",
+   "paged": false,
+   "path": "/agent-builder/skills/validate",
+   "pathParams": [],
+   "query": [],
+   "sdk": "agentBuilder.validateSkill",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "Check a skill",
+   "tag": "Agent Builder"
+  },
+  {
    "body": null,
    "cli": "agent-builder skills get",
    "confirmFirst": false,
-   "description": "A skill and its latest version's files, or the version `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "A skill and its latest version's files, or the version `version` names. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -5358,7 +5441,7 @@
    },
    "cli": "agent-builder skills update",
    "confirmFirst": false,
-   "description": "Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.",
+   "description": "Saves a new version of a skill: its whole SKILL.md, and its files, sent or kept from a saved version by path (`keepFiles`). A version that moved on since you read it is 409 `agent_builder_conflict`. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
    "headers": [],
    "links": false,
    "method": "PUT",
@@ -5379,6 +5462,33 @@
     ]
    },
    "summary": "Save a new version of a skill",
+   "tag": "Agent Builder"
+  },
+  {
+   "body": null,
+   "cli": "agent-builder skills versions",
+   "confirmFirst": false,
+   "description": "Every saved version of a skill you can read, newest first, each `{version, created_at, created_by}`. The whole list comes in one answer. Read one with `getSkill` and `version`. The response is the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere else.",
+   "headers": [],
+   "links": false,
+   "method": "GET",
+   "operationId": "listSkillVersions",
+   "paged": false,
+   "path": "/agent-builder/skills/{skillId}/versions",
+   "pathParams": [
+    {
+     "description": "A skill id.",
+     "name": "skillId"
+    }
+   ],
+   "query": [],
+   "sdk": "agentBuilder.listSkillVersions",
+   "success": {
+    "200": [
+     "application/json"
+    ]
+   },
+   "summary": "List a skill's versions",
    "tag": "Agent Builder"
   }
  ],

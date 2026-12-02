@@ -92,11 +92,11 @@ def sync_detailed(
 ) -> Response[Problem | Tool]:
     """Get a tool
 
-     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out only as today's
-    list does (no display name of its own, or hidden from the app's tool pages). A tool hidden from you,
-    or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`,
-    and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools`
-    lists without the Rosetta licence answer here too.
+     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out for having no
+    display name of its own or being hidden from the app's tool pages. A tool hidden from you, or one
+    your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so
+    does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists
+    without the Rosetta licence answer here too.
 
     Args:
         tool (str):
@@ -130,11 +130,11 @@ def sync(
 ) -> Problem | Tool | None:
     """Get a tool
 
-     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out only as today's
-    list does (no display name of its own, or hidden from the app's tool pages). A tool hidden from you,
-    or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`,
-    and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools`
-    lists without the Rosetta licence answer here too.
+     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out for having no
+    display name of its own or being hidden from the app's tool pages. A tool hidden from you, or one
+    your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so
+    does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists
+    without the Rosetta licence answer here too.
 
     Args:
         tool (str):
@@ -163,11 +163,11 @@ async def asyncio_detailed(
 ) -> Response[Problem | Tool]:
     """Get a tool
 
-     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out only as today's
-    list does (no display name of its own, or hidden from the app's tool pages). A tool hidden from you,
-    or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`,
-    and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools`
-    lists without the Rosetta licence answer here too.
+     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out for having no
+    display name of its own or being hidden from the app's tool pages. A tool hidden from you, or one
+    your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so
+    does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists
+    without the Rosetta licence answer here too.
 
     Args:
         tool (str):
@@ -199,11 +199,11 @@ async def asyncio(
 ) -> Problem | Tool | None:
     """Get a tool
 
-     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out only as today's
-    list does (no display name of its own, or hidden from the app's tool pages). A tool hidden from you,
-    or one your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`,
-    and so does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools`
-    lists without the Rosetta licence answer here too.
+     A built-in tool as `listTools` shows it to you, including one `listTools` leaves out for having no
+    display name of its own or being hidden from the app's tool pages. A tool hidden from you, or one
+    your submit would be refused, answers exactly as an unknown name does, 404 `tool_not_found`, and so
+    does a custom tool's name (`getToolSchema` takes one). The four Rosetta tools `listTools` lists
+    without the Rosetta licence answer here too.
 
     Args:
         tool (str):

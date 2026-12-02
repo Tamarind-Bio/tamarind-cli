@@ -111,8 +111,7 @@ def sync_detailed(
     by one until none is left stops the batch. A tool run submitted less than 15 minutes ago,
     whose run can't be reached yet, is 409 `job_still_starting` with `Retry-After: 60`.
 
-    A `run_` id does what today's `DELETE /delete-job` does
-    for a name only a pipeline run has. It deletes the run's row in the jobs table, the one the
+    A `run_` id deletes the run's row in the jobs table, the one the
     app's Results list shows, so deleting it again is 404. The run isn't stopped or archived, its
     jobs stay, and `getJob`, `listJobs` and `listPipelineRuns` still show it; the run's own
     Archive in the app removes it from those. `getPipelineRunResults`, which finds the run through
@@ -162,8 +161,7 @@ def sync(
     by one until none is left stops the batch. A tool run submitted less than 15 minutes ago,
     whose run can't be reached yet, is 409 `job_still_starting` with `Retry-After: 60`.
 
-    A `run_` id does what today's `DELETE /delete-job` does
-    for a name only a pipeline run has. It deletes the run's row in the jobs table, the one the
+    A `run_` id deletes the run's row in the jobs table, the one the
     app's Results list shows, so deleting it again is 404. The run isn't stopped or archived, its
     jobs stay, and `getJob`, `listJobs` and `listPipelineRuns` still show it; the run's own
     Archive in the app removes it from those. `getPipelineRunResults`, which finds the run through
@@ -208,8 +206,7 @@ async def asyncio_detailed(
     by one until none is left stops the batch. A tool run submitted less than 15 minutes ago,
     whose run can't be reached yet, is 409 `job_still_starting` with `Retry-After: 60`.
 
-    A `run_` id does what today's `DELETE /delete-job` does
-    for a name only a pipeline run has. It deletes the run's row in the jobs table, the one the
+    A `run_` id deletes the run's row in the jobs table, the one the
     app's Results list shows, so deleting it again is 404. The run isn't stopped or archived, its
     jobs stay, and `getJob`, `listJobs` and `listPipelineRuns` still show it; the run's own
     Archive in the app removes it from those. `getPipelineRunResults`, which finds the run through
@@ -257,8 +254,7 @@ async def asyncio(
     by one until none is left stops the batch. A tool run submitted less than 15 minutes ago,
     whose run can't be reached yet, is 409 `job_still_starting` with `Retry-After: 60`.
 
-    A `run_` id does what today's `DELETE /delete-job` does
-    for a name only a pipeline run has. It deletes the run's row in the jobs table, the one the
+    A `run_` id deletes the run's row in the jobs table, the one the
     app's Results list shows, so deleting it again is 404. The run isn't stopped or archived, its
     jobs stay, and `getJob`, `listJobs` and `listPipelineRuns` still show it; the run's own
     Archive in the app removes it from those. `getPipelineRunResults`, which finds the run through

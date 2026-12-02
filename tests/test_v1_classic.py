@@ -456,6 +456,25 @@ def test_low_priority_submit_keeps_classics_wording(env):
     assert env.v1.calls[0][2]["body"]["lowPriority"] is True
 
 
+def test_low_priority_batch_submit_keeps_classics_wording(env, tmp_path):
+    # The v1 contract no longer publishes lowPriority (website#8046) but the API still takes
+    # it: the shipped --low-priority must keep sending it.
+    rows = tmp_path / "rows.json"
+    rows.write_text(json.dumps([{"sequence": "MK"}]))
+    FakeClassic.answers["submit-batch"] = "b1 batch submitted to queue" + classic.LOW_PRIORITY_SUFFIX + "."
+    env.v1.answers["jobs.submit"] = {"id": BATCH}
+    same_output(env, "--json", "batch", "esmfold", "--input", str(rows), "--name", "b1", "--low-priority")
+    assert env.v1.calls[0][2]["body"]["lowPriority"] is True
+
+
+def test_a_low_priority_jobs_row_says_so(env):
+    FakeClassic.answers["jobs"] = {**CLASSIC_ROW, "LowPriority": True, "statuses": STATUSES_ONE}
+    env.v1.answers["jobs.list"] = _found()
+    env.v1.answers["jobs.get"] = {**V1_JOB, "lowPriority": True}
+    assert json.loads(same_output(env, "--json", "status", "n1").stdout)["LowPriority"] is True
+    assert "(low priority)" in same_output(env, "--no-json", "status", "n1").stdout
+
+
 def test_a_name_already_used_reads_as_classic_words_it(env):
     FakeClassic.answers["submit-job"] = ValidationError("jobName n1 already exists, please choose a different name")
     env.v1.answers["jobs.submit"] = problem(409, "job_name_conflict")

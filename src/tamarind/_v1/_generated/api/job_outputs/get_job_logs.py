@@ -108,7 +108,7 @@ def sync_detailed(
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobLogChunk | Problem]:
-    r"""Read a job's or a batch's logs
+    """Read a job's or a batch's logs
 
      Takes a `job_` or a `batch_` id; a `run_` id is 404. Returns the most recent output first, up
     to `maxBytes`, starting at a line (or else at a
@@ -120,12 +120,12 @@ def sync_detailed(
     one.
 
     A batch's log is its own
-    `output.log`, the file today's `getJobLogs` reads for a batch's name. A design batch
+    `output.log`. A design batch
     (`numDesigns`) is its first job, so that's the job's log. A batch submitted as a batch writes
-    none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
+    none, so it answers 200 with empty `content`. Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -165,7 +165,7 @@ def sync(
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobLogChunk | Problem | None:
-    r"""Read a job's or a batch's logs
+    """Read a job's or a batch's logs
 
      Takes a `job_` or a `batch_` id; a `run_` id is 404. Returns the most recent output first, up
     to `maxBytes`, starting at a line (or else at a
@@ -177,12 +177,12 @@ def sync(
     one.
 
     A batch's log is its own
-    `output.log`, the file today's `getJobLogs` reads for a batch's name. A design batch
+    `output.log`. A design batch
     (`numDesigns`) is its first job, so that's the job's log. A batch submitted as a batch writes
-    none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
+    none, so it answers 200 with empty `content`. Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -217,7 +217,7 @@ async def asyncio_detailed(
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobLogChunk | Problem]:
-    r"""Read a job's or a batch's logs
+    """Read a job's or a batch's logs
 
      Takes a `job_` or a `batch_` id; a `run_` id is 404. Returns the most recent output first, up
     to `maxBytes`, starting at a line (or else at a
@@ -229,12 +229,12 @@ async def asyncio_detailed(
     one.
 
     A batch's log is its own
-    `output.log`, the file today's `getJobLogs` reads for a batch's name. A design batch
+    `output.log`. A design batch
     (`numDesigns`) is its first job, so that's the job's log. A batch submitted as a batch writes
-    none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
+    none, so it answers 200 with empty `content`. Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -272,7 +272,7 @@ async def asyncio(
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobLogChunk | Problem | None:
-    r"""Read a job's or a batch's logs
+    """Read a job's or a batch's logs
 
      Takes a `job_` or a `batch_` id; a `run_` id is 404. Returns the most recent output first, up
     to `maxBytes`, starting at a line (or else at a
@@ -284,12 +284,12 @@ async def asyncio(
     one.
 
     A batch's log is its own
-    `output.log`, the file today's `getJobLogs` reads for a batch's name. A design batch
+    `output.log`. A design batch
     (`numDesigns`) is its first job, so that's the job's log. A batch submitted as a batch writes
-    none, so it answers 200 with empty `content` (today's catalog says \"No log file found\"). Each
+    none, so it answers 200 with empty `content`. Each
     job in a batch has its own log at its `job_` id.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 

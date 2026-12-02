@@ -111,7 +111,7 @@ def sync_detailed(
 
      Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types`
     must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is
-    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's
+    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's
     camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
@@ -148,7 +148,7 @@ def sync(
 
      Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types`
     must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is
-    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's
+    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's
     camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
@@ -180,7 +180,7 @@ async def asyncio_detailed(
 
      Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types`
     must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is
-    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's
+    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's
     camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:
@@ -215,7 +215,7 @@ async def asyncio(
 
      Saves a new agent as a draft only you can see. Every name in its `job_types` and `blocked_job_types`
     must be a tool you can run, as on the website (`GET /tools`, `GET /custom-tools`). The response is
-    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to v1's
+    the agent service's JSON as it stores it, in snake_case: the one deliberate exception to the API's
     camelCase, so it reads the same as the agent builder everywhere else.
 
     Args:

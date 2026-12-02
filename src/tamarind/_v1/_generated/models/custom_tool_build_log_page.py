@@ -25,7 +25,7 @@ class CustomToolBuildLogPage:
         items (list[CustomToolBuildEvent]):
         lifetime_etag (str): Opaque SDK-managed validator for the Tool lifetime that owns this Version.
         next_cursor (None | str): Pass as `cursor` for the next page. Null when there are no more events.
-        status (CustomToolVersionStatus): Today's build statuses. `Stopped` means the build was canceled or failed, and
+        status (CustomToolVersionStatus): A build's statuses. `Stopped` means the build was canceled or failed, and
             `error` says why when that was recorded. `Complete` and `Stopped` are terminal.
         version (str): The version these log events belong to, such as `v3`.
     """

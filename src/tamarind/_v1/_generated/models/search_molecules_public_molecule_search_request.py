@@ -31,7 +31,7 @@ class SearchMoleculesPublicMoleculeSearchRequest:
             `in` or `exists`) to filter only from tool scores from a particular job. Repeat `filter` to combine conditions;
             a molecule must match all of them. See `/tools` endpoint for list of output scores for each tool.
         group_id (None | str | Unset): Limit results to one group by id (from `GET /molecules/groups`), the same filter
-            as `GET /molecules?groupId=`. Today's name `group` is refused with a hint to use `groupId`.
+            as `GET /molecules?groupId=`. The name `group` is refused with a hint to use `groupId`.
         job_id (None | str | Unset): Limit results to one job's input and output molecules by ID. For batches, use the
             batch's ID to retrieve molecules for all jobs within the batch. Takes the `job_` or `batch_` id from `/jobs`, or
             the bare stored id.

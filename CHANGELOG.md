@@ -15,7 +15,9 @@
   `results(format_="csv")` (`--format csv`) returns the CSV. One too big to send inline is
   fetched from its signed link, with no credentials sent there.
 - Agent builder, with v1 on for the key: `client.agent_builder.*` and `tamarind agent-builder …`
-  (agents, skills, the catalog and your Tamarind agent's settings).
+  (agents, skills, the catalog and your Tamarind agent's settings). `validate_agent` and
+  `validate_skill` check a save with nothing saved, and `list_agent_versions` and
+  `list_skill_versions` list the versions (`agents|skills validate` and `versions ID`).
 - `client.molecules.update_properties` and `tamarind molecules update-properties`.
 - `--output/-o FILE` on v1 commands that can answer with something other than JSON.
 - Service-account sign-in with OAuth client credentials (`--client-id`,
