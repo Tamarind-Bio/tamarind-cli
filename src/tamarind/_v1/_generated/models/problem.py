@@ -47,7 +47,8 @@ class Problem:
                 `project_partially_emptied`, `members_changed`, `members_not_removed`, `member_key_outdated`,
                 `version_conflict`, `write_contended`.
                 Keys, service accounts and organization: `session_required`, `org_admin_required`, `mfa_required`,
-                `api_key_not_changeable`, `api_key_limit`, `service_account_exists`.
+                `api_key_not_changeable`, `api_key_limit`, `service_account_exists`, `service_account_required`,
+                `webhooks_not_enabled`, `webhook_not_configured`, `webhook_changed`.
                 Assays: `wetlab_access_required`, `targets_unavailable`, `results_unavailable`, `quote_rejected`,
                 `lab_unavailable`, `not_cancellable`, `approval_in_progress`, `approval_under_review`,
                 `order_changed`, `cancel_unconfirmed`, `duplicate_order`, `assays_blocked`, `assays_in_flight`,
@@ -71,7 +72,7 @@ class Problem:
             title (str): A short summary of the HTTP status, such as `Resource not found` or `Conflict`. Don't switch on it;
                 switch on `code`.
             type_ (str): `https://app.tamarind.bio/api-docs/errors/<code>`, the docs page for this `code`. It opens for a
-                caller the v1 API is on for, signed in to the app.
+                caller the API is enabled for, signed in to the app.
             current_version (int | None | Unset): On a project notes `version_conflict`, the version the record is at now;
                 send it as `version` on the retry. Null when the record couldn't be read again or the conflict isn't about one
                 record.

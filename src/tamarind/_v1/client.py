@@ -41,13 +41,17 @@ from tamarind._v1._generated.api.agent_builder import (
     get_agent_builder_catalog,
     get_skill,
     get_tamarind_agent,
+    list_agent_versions,
     list_agents,
+    list_skill_versions,
     list_skills,
     publish_agent,
     unpublish_agent,
     update_agent,
     update_skill,
     update_tamarind_agent,
+    validate_agent,
+    validate_skill,
 )
 from tamarind._v1._generated.api.api_keys import (
     create_api_key,
@@ -741,6 +745,9 @@ class AgentBuilder(_Resource):
     create_agent = Operation(create_agent)
     get_agent = Operation(get_agent, "agent_id")
     update_agent = Operation(update_agent, "agent_id")
+    # A check saves nothing, so the contract calls both validates safe to repeat.
+    validate_agent = Operation(validate_agent, repeat_safe=True)
+    list_agent_versions = Operation(list_agent_versions, "agent_id")
     publish_agent = Operation(publish_agent, "agent_id")
     unpublish_agent = Operation(unpublish_agent, "agent_id")
     get_tamarind_agent = Operation(get_tamarind_agent)
@@ -749,6 +756,8 @@ class AgentBuilder(_Resource):
     create_skill = Operation(create_skill)
     get_skill = Operation(get_skill, "skill_id")
     update_skill = Operation(update_skill, "skill_id")
+    validate_skill = Operation(validate_skill, repeat_safe=True)
+    list_skill_versions = Operation(list_skill_versions, "skill_id")
 
 
 class Tamarind:

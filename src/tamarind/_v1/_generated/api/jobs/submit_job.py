@@ -189,7 +189,7 @@ def sync_detailed(
     A batch answers 202 with `jobsCreated: false` and `Location: /jobs/batch_<id>`, and its jobs
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
-    shape, the tool and access to it, the project, whether you may ask for `lowPriority`, the
+    shape, the tool and access to it, the project, the
     batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
@@ -218,19 +218,9 @@ def sync_detailed(
     use is 409 `job_name_conflict`, whose `existingId` is the id of your job or batch that has it
     (`job_...` or `batch_...`), when it can be read: fetch it with `getJob` instead of submitting again.
 
-    Settings checks are the central validator's. v1 refuses exactly what today's routes refuse
-    (the checks a worker would also refuse), and returns its other, non-blocking findings inline,
+    Settings checks are the central validator's. A submit refuses exactly what those checks refuse (the
+    checks a worker would also refuse), and returns its other, non-blocking findings inline,
     as `warnings` on the created job.
-
-    `lowPriority: true` asks for the low-priority tier, as on today's routes. It's refused before
-    anything is created, with 422 `validation_failed` and one error at `/lowPriority` whose
-    `code` says why: `requires_premium_org` (only Premium organizations, not personal accounts),
-    `not_enabled` (the tier isn't turned on for your organization), `unsupported_tool` (custom
-    tools), `tool_not_eligible` (not a T2 GPU tool with low-priority capacity), `no_lane` (the GPU or
-    mode it needs has no low-priority capacity), `unsupported_route` (a pipeline-backed tool) or
-    `unsupported_deployment`. A refusal never falls back to full price. On a batch, whether you may
-    ask is checked at submit, and whether each row's job can run at the tier (`tool_not_eligible`,
-    `no_lane`) is a row problem found after the 202.
 
     A tool that runs as a pipeline behind the scenes (such as BinderScout or protein-solubilization)
     is submitted like any other, and what it starts is a pipeline run. The answer is that run as
@@ -300,7 +290,7 @@ def sync(
     A batch answers 202 with `jobsCreated: false` and `Location: /jobs/batch_<id>`, and its jobs
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
-    shape, the tool and access to it, the project, whether you may ask for `lowPriority`, the
+    shape, the tool and access to it, the project, the
     batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
@@ -329,19 +319,9 @@ def sync(
     use is 409 `job_name_conflict`, whose `existingId` is the id of your job or batch that has it
     (`job_...` or `batch_...`), when it can be read: fetch it with `getJob` instead of submitting again.
 
-    Settings checks are the central validator's. v1 refuses exactly what today's routes refuse
-    (the checks a worker would also refuse), and returns its other, non-blocking findings inline,
+    Settings checks are the central validator's. A submit refuses exactly what those checks refuse (the
+    checks a worker would also refuse), and returns its other, non-blocking findings inline,
     as `warnings` on the created job.
-
-    `lowPriority: true` asks for the low-priority tier, as on today's routes. It's refused before
-    anything is created, with 422 `validation_failed` and one error at `/lowPriority` whose
-    `code` says why: `requires_premium_org` (only Premium organizations, not personal accounts),
-    `not_enabled` (the tier isn't turned on for your organization), `unsupported_tool` (custom
-    tools), `tool_not_eligible` (not a T2 GPU tool with low-priority capacity), `no_lane` (the GPU or
-    mode it needs has no low-priority capacity), `unsupported_route` (a pipeline-backed tool) or
-    `unsupported_deployment`. A refusal never falls back to full price. On a batch, whether you may
-    ask is checked at submit, and whether each row's job can run at the tier (`tool_not_eligible`,
-    `no_lane`) is a row problem found after the 202.
 
     A tool that runs as a pipeline behind the scenes (such as BinderScout or protein-solubilization)
     is submitted like any other, and what it starts is a pipeline run. The answer is that run as
@@ -408,7 +388,7 @@ async def asyncio_detailed(
     A batch answers 202 with `jobsCreated: false` and `Location: /jobs/batch_<id>`, and its jobs
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
-    shape, the tool and access to it, the project, whether you may ask for `lowPriority`, the
+    shape, the tool and access to it, the project, the
     batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
@@ -437,19 +417,9 @@ async def asyncio_detailed(
     use is 409 `job_name_conflict`, whose `existingId` is the id of your job or batch that has it
     (`job_...` or `batch_...`), when it can be read: fetch it with `getJob` instead of submitting again.
 
-    Settings checks are the central validator's. v1 refuses exactly what today's routes refuse
-    (the checks a worker would also refuse), and returns its other, non-blocking findings inline,
+    Settings checks are the central validator's. A submit refuses exactly what those checks refuse (the
+    checks a worker would also refuse), and returns its other, non-blocking findings inline,
     as `warnings` on the created job.
-
-    `lowPriority: true` asks for the low-priority tier, as on today's routes. It's refused before
-    anything is created, with 422 `validation_failed` and one error at `/lowPriority` whose
-    `code` says why: `requires_premium_org` (only Premium organizations, not personal accounts),
-    `not_enabled` (the tier isn't turned on for your organization), `unsupported_tool` (custom
-    tools), `tool_not_eligible` (not a T2 GPU tool with low-priority capacity), `no_lane` (the GPU or
-    mode it needs has no low-priority capacity), `unsupported_route` (a pipeline-backed tool) or
-    `unsupported_deployment`. A refusal never falls back to full price. On a batch, whether you may
-    ask is checked at submit, and whether each row's job can run at the tier (`tool_not_eligible`,
-    `no_lane`) is a row problem found after the 202.
 
     A tool that runs as a pipeline behind the scenes (such as BinderScout or protein-solubilization)
     is submitted like any other, and what it starts is a pipeline run. The answer is that run as
@@ -517,7 +487,7 @@ async def asyncio(
     A batch answers 202 with `jobsCreated: false` and `Location: /jobs/batch_<id>`, and its jobs
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
-    shape, the tool and access to it, the project, whether you may ask for `lowPriority`, the
+    shape, the tool and access to it, the project, the
     batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
@@ -546,19 +516,9 @@ async def asyncio(
     use is 409 `job_name_conflict`, whose `existingId` is the id of your job or batch that has it
     (`job_...` or `batch_...`), when it can be read: fetch it with `getJob` instead of submitting again.
 
-    Settings checks are the central validator's. v1 refuses exactly what today's routes refuse
-    (the checks a worker would also refuse), and returns its other, non-blocking findings inline,
+    Settings checks are the central validator's. A submit refuses exactly what those checks refuse (the
+    checks a worker would also refuse), and returns its other, non-blocking findings inline,
     as `warnings` on the created job.
-
-    `lowPriority: true` asks for the low-priority tier, as on today's routes. It's refused before
-    anything is created, with 422 `validation_failed` and one error at `/lowPriority` whose
-    `code` says why: `requires_premium_org` (only Premium organizations, not personal accounts),
-    `not_enabled` (the tier isn't turned on for your organization), `unsupported_tool` (custom
-    tools), `tool_not_eligible` (not a T2 GPU tool with low-priority capacity), `no_lane` (the GPU or
-    mode it needs has no low-priority capacity), `unsupported_route` (a pipeline-backed tool) or
-    `unsupported_deployment`. A refusal never falls back to full price. On a batch, whether you may
-    ask is checked at submit, and whether each row's job can run at the tier (`tool_not_eligible`,
-    `no_lane`) is a row problem found after the 202.
 
     A tool that runs as a pipeline behind the scenes (such as BinderScout or protein-solubilization)
     is submitted like any other, and what it starts is a pipeline run. The answer is that run as

@@ -13,9 +13,9 @@ T = TypeVar("T", bound="MeClients")
 class MeClients:
     """
     Attributes:
-        use_v1 (bool): For Tamarind's own CLI and SDK, which choose by it between v1 and today's API for this caller;
-            true sends their calls to v1. It's the `cli-sdk-v1-api` flag for the key's owner, and false when the flag is off
-            or can't be read. Other clients can ignore it.
+        use_v1 (bool): Whether Tamarind's own CLI and SDK send this caller's calls to this API (true) or to the
+            website's API (false). Tamarind sets it per account, and it's false when it can't be read. Other clients can
+            ignore it.
     """
 
     use_v1: bool

@@ -11,8 +11,8 @@ T = TypeVar("T", bound="Estimate")
 
 @_attrs_define
 class Estimate:
-    """A job's or a batch's runtime and cost, before running: exactly what today's estimator
-    returns, the same figures the submit budget gate checks. No ranges, elapsed time or
+    """A job's or a batch's runtime and cost, before running: the same figures the submit budget gate checks. No ranges,
+    elapsed time or
     per-stage breakdown yet; fields are added (which isn't a breaking change) when the
     estimator produces them.
 
@@ -23,9 +23,8 @@ class Estimate:
                 when there are none.
             per_job_runtime_seconds (float | None): The estimated runtime of one job, averaged across a batch. Null means
                 unknown, when the estimator has no runtime for the tool; it is never 0 for that.
-            weighted_hours (float | None): The total compute hours, the figure your budget is checked against at submit, at
-                the low-priority price when the request sets `lowPriority`, and for a batch over 500 rows scaled from its first
-                500. Null on the Free tier, with a note saying so.
+            weighted_hours (float | None): The total compute hours, the figure your budget is checked against at submit, and
+                for a batch over 500 rows scaled from its first 500. Null on the Free tier, with a note saying so.
     """
 
     job_count: int

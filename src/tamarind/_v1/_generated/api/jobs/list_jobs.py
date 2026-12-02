@@ -229,27 +229,26 @@ def sync_detailed(
     read is 503 `jobs_dependency_unavailable`.
 
     Organization scope. With
-    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
-    under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
+    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list under
+    `listPipelineRuns?scope=org`): every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
     only yours. `createdBy` is another member's email and needs `scope=org` (400 without it); a
     member whose jobs you can't see is 403 `forbidden`. Pages walk the members in turn (you
     first, then the others by email), each page newest first. `name=` works with both.
     `batchId`, `pipelineRunId`, `search`, `source`, `order=asc` and `kind=pipeline` can't be
     combined with `scope=org` yet (400). `batchId=` of another member's batch needs no
-    `scope=org`: it lists the batch's jobs as today's batch read does, each admitted on its own.
+    `scope=org`: it lists the batch's jobs, each admitted on its own.
 
-    Today's list options. Each one is answered by the same reader today's `GET /jobs` uses, so it
-    lists what today's API lists.
+    More list options:
 
     - `includeSubjobs=true`: your list, or a member's with `createdBy`, holds every batch's own
-      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged, because
-      today's organization list never had a batch's jobs. Pipeline runs aren't in it.
+      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged: the
+    organization's list never holds a batch's jobs. Pipeline runs aren't in it.
     - `batchName=`: the jobs of every batch with that exact name in the scope you ask for, which
       is yours, one member's (`scope=org&createdBy=`) or the organization's (`scope=org`). A name
-      with nothing you can see answers an empty page. Today's organization batch read keeps only
-      rows the organization's own list would show, and a batch's jobs almost never are, so with
-      `scope=org` alone it is mostly empty, as it is today.
+      with nothing you can see answers an empty page. The organization's batch read keeps only rows the
+    organization's own list would show, and a batch's jobs almost never are, so with `scope=org` alone
+    it is mostly empty.
     - `allMatches=true`, with `name` and `scope=org` and no `createdBy`: every member's match,
       newest first, rather than only the newest. It is still one page with no `nextCursor`.
 
@@ -371,27 +370,26 @@ def sync(
     read is 503 `jobs_dependency_unavailable`.
 
     Organization scope. With
-    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
-    under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
+    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list under
+    `listPipelineRuns?scope=org`): every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
     only yours. `createdBy` is another member's email and needs `scope=org` (400 without it); a
     member whose jobs you can't see is 403 `forbidden`. Pages walk the members in turn (you
     first, then the others by email), each page newest first. `name=` works with both.
     `batchId`, `pipelineRunId`, `search`, `source`, `order=asc` and `kind=pipeline` can't be
     combined with `scope=org` yet (400). `batchId=` of another member's batch needs no
-    `scope=org`: it lists the batch's jobs as today's batch read does, each admitted on its own.
+    `scope=org`: it lists the batch's jobs, each admitted on its own.
 
-    Today's list options. Each one is answered by the same reader today's `GET /jobs` uses, so it
-    lists what today's API lists.
+    More list options:
 
     - `includeSubjobs=true`: your list, or a member's with `createdBy`, holds every batch's own
-      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged, because
-      today's organization list never had a batch's jobs. Pipeline runs aren't in it.
+      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged: the
+    organization's list never holds a batch's jobs. Pipeline runs aren't in it.
     - `batchName=`: the jobs of every batch with that exact name in the scope you ask for, which
       is yours, one member's (`scope=org&createdBy=`) or the organization's (`scope=org`). A name
-      with nothing you can see answers an empty page. Today's organization batch read keeps only
-      rows the organization's own list would show, and a batch's jobs almost never are, so with
-      `scope=org` alone it is mostly empty, as it is today.
+      with nothing you can see answers an empty page. The organization's batch read keeps only rows the
+    organization's own list would show, and a batch's jobs almost never are, so with `scope=org` alone
+    it is mostly empty.
     - `allMatches=true`, with `name` and `scope=org` and no `createdBy`: every member's match,
       newest first, rather than only the newest. It is still one page with no `nextCursor`.
 
@@ -508,27 +506,26 @@ async def asyncio_detailed(
     read is 503 `jobs_dependency_unavailable`.
 
     Organization scope. With
-    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
-    under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
+    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list under
+    `listPipelineRuns?scope=org`): every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
     only yours. `createdBy` is another member's email and needs `scope=org` (400 without it); a
     member whose jobs you can't see is 403 `forbidden`. Pages walk the members in turn (you
     first, then the others by email), each page newest first. `name=` works with both.
     `batchId`, `pipelineRunId`, `search`, `source`, `order=asc` and `kind=pipeline` can't be
     combined with `scope=org` yet (400). `batchId=` of another member's batch needs no
-    `scope=org`: it lists the batch's jobs as today's batch read does, each admitted on its own.
+    `scope=org`: it lists the batch's jobs, each admitted on its own.
 
-    Today's list options. Each one is answered by the same reader today's `GET /jobs` uses, so it
-    lists what today's API lists.
+    More list options:
 
     - `includeSubjobs=true`: your list, or a member's with `createdBy`, holds every batch's own
-      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged, because
-      today's organization list never had a batch's jobs. Pipeline runs aren't in it.
+      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged: the
+    organization's list never holds a batch's jobs. Pipeline runs aren't in it.
     - `batchName=`: the jobs of every batch with that exact name in the scope you ask for, which
       is yours, one member's (`scope=org&createdBy=`) or the organization's (`scope=org`). A name
-      with nothing you can see answers an empty page. Today's organization batch read keeps only
-      rows the organization's own list would show, and a batch's jobs almost never are, so with
-      `scope=org` alone it is mostly empty, as it is today.
+      with nothing you can see answers an empty page. The organization's batch read keeps only rows the
+    organization's own list would show, and a batch's jobs almost never are, so with `scope=org` alone
+    it is mostly empty.
     - `allMatches=true`, with `name` and `scope=org` and no `createdBy`: every member's match,
       newest first, rather than only the newest. It is still one page with no `nextCursor`.
 
@@ -648,27 +645,26 @@ async def asyncio(
     read is 503 `jobs_dependency_unavailable`.
 
     Organization scope. With
-    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list
-    under `listPipelineRuns?scope=org`), as today's API shows them: every member's when the
+    `scope=org` the list is the organization's jobs and batches, not pipeline runs (those list under
+    `listPipelineRuns?scope=org`): every member's when the
     organization shares within itself or you're its admin or its service account, otherwise
     only yours. `createdBy` is another member's email and needs `scope=org` (400 without it); a
     member whose jobs you can't see is 403 `forbidden`. Pages walk the members in turn (you
     first, then the others by email), each page newest first. `name=` works with both.
     `batchId`, `pipelineRunId`, `search`, `source`, `order=asc` and `kind=pipeline` can't be
     combined with `scope=org` yet (400). `batchId=` of another member's batch needs no
-    `scope=org`: it lists the batch's jobs as today's batch read does, each admitted on its own.
+    `scope=org`: it lists the batch's jobs, each admitted on its own.
 
-    Today's list options. Each one is answered by the same reader today's `GET /jobs` uses, so it
-    lists what today's API lists.
+    More list options:
 
     - `includeSubjobs=true`: your list, or a member's with `createdBy`, holds every batch's own
-      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged, because
-      today's organization list never had a batch's jobs. Pipeline runs aren't in it.
+      jobs as well, each with its `batchId`. With `scope=org` alone the list is unchanged: the
+    organization's list never holds a batch's jobs. Pipeline runs aren't in it.
     - `batchName=`: the jobs of every batch with that exact name in the scope you ask for, which
       is yours, one member's (`scope=org&createdBy=`) or the organization's (`scope=org`). A name
-      with nothing you can see answers an empty page. Today's organization batch read keeps only
-      rows the organization's own list would show, and a batch's jobs almost never are, so with
-      `scope=org` alone it is mostly empty, as it is today.
+      with nothing you can see answers an empty page. The organization's batch read keeps only rows the
+    organization's own list would show, and a batch's jobs almost never are, so with `scope=org` alone
+    it is mostly empty.
     - `allMatches=true`, with `name` and `scope=org` and no `createdBy`: every member's match,
       newest first, rather than only the newest. It is still one page with no `nextCursor`.
 

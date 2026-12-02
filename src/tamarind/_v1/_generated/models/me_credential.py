@@ -22,8 +22,8 @@ class MeCredential:
         key_id (None | str): The key's `id`, as `listApiKeys` shows it. Null when it can't be read.
         name (None | str): The key's stored name. Null when it has none, such as the original key.
         type_ (MeCredentialType): `oauth` for an access token from the token endpoint (a service account's, or a CLI
-            login's). `agentTrial` for an unclaimed agent trial's key. Otherwise `apiKey`. v1 takes no session, so `session`
-            doesn't occur.
+            login's). `agentTrial` for an unclaimed agent trial's key. Otherwise `apiKey`. The API takes no session, so
+            `session` doesn't occur.
     """
 
     expires_at: datetime.datetime | None

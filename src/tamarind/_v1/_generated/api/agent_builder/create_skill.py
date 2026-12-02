@@ -110,10 +110,10 @@ def sync_detailed(
     """Create a skill
 
      Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
-    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
-    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    organization admin, which an API key never is (403), as on the website. Unlike the website, the API
+    takes no `source` (where an imported skill's folder came from). The response is the agent service's
+    JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it
+    reads the same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -148,10 +148,10 @@ def sync(
     """Create a skill
 
      Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
-    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
-    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    organization admin, which an API key never is (403), as on the website. Unlike the website, the API
+    takes no `source` (where an imported skill's folder came from). The response is the agent service's
+    JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it
+    reads the same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -181,10 +181,10 @@ async def asyncio_detailed(
     """Create a skill
 
      Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
-    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
-    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    organization admin, which an API key never is (403), as on the website. Unlike the website, the API
+    takes no `source` (where an imported skill's folder came from). The response is the agent service's
+    JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it
+    reads the same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -217,10 +217,10 @@ async def asyncio(
     """Create a skill
 
      Saves a new personal skill from its SKILL.md and other files. An organization skill needs an
-    organization admin, which an API key never is (403), as on the website. Unlike the website, v1 takes
-    no `source` (where an imported skill's folder came from). The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    organization admin, which an API key never is (403), as on the website. Unlike the website, the API
+    takes no `source` (where an imported skill's folder came from). The response is the agent service's
+    JSON as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it
+    reads the same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):

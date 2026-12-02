@@ -39,11 +39,6 @@ class SubmitJobRequest:
             | Unset): Named molecule inputs, for tools that take them. Not priced by `estimateJob` (422 there).
         kind (SubmitJobRequestKind | Unset): `job` (the default) for one job. Send `batch` to run the tool across many
             inputs. Default: SubmitJobRequestKind.JOB.
-        low_priority (bool | Unset): Run at the low-priority tier: 20% off the compute hours, no completion guarantee
-            (they target finishing within a week), and a job not started within 7 days stops with no charge. For T2 GPU
-            tools in Premium organizations that have it enabled. When it isn't available for this caller or this job, the
-            request is refused with 422 `validation_failed` and an error at `/lowPriority` whose `code` is the reason, never
-            run at full price. Optional. Default: False.
         max_runtime_seconds (int | Unset): Stop the job after this long. No business maximum; a number a job can't store
             is 422 `out_of_range`.
         model_id (str | Unset): Run this finetuned model. `tool` must be its `inferenceTool`.
@@ -78,7 +73,6 @@ class SubmitJobRequest:
         | Unset
     ) = UNSET
     kind: SubmitJobRequestKind | Unset = SubmitJobRequestKind.JOB
-    low_priority: bool | Unset = False
     max_runtime_seconds: int | Unset = UNSET
     model_id: str | Unset = UNSET
     name: str | Unset = UNSET
@@ -125,8 +119,6 @@ class SubmitJobRequest:
         if not isinstance(self.kind, Unset):
             kind = self.kind.value
 
-        low_priority = self.low_priority
-
         max_runtime_seconds = self.max_runtime_seconds
 
         model_id = self.model_id
@@ -163,8 +155,6 @@ class SubmitJobRequest:
             field_dict["inputs"] = inputs
         if kind is not UNSET:
             field_dict["kind"] = kind
-        if low_priority is not UNSET:
-            field_dict["lowPriority"] = low_priority
         if max_runtime_seconds is not UNSET:
             field_dict["maxRuntimeSeconds"] = max_runtime_seconds
         if model_id is not UNSET:
@@ -276,8 +266,6 @@ class SubmitJobRequest:
         else:
             kind = SubmitJobRequestKind(_kind)
 
-        low_priority = d.pop("lowPriority", UNSET)
-
         max_runtime_seconds = d.pop("maxRuntimeSeconds", UNSET)
 
         model_id = d.pop("modelId", UNSET)
@@ -303,7 +291,6 @@ class SubmitJobRequest:
             gpu=gpu,
             inputs=inputs,
             kind=kind,
-            low_priority=low_priority,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             name=name,

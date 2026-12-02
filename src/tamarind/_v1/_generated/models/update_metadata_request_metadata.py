@@ -11,8 +11,8 @@ T = TypeVar("T", bound="UpdateMetadataRequestMetadata")
 
 @_attrs_define
 class UpdateMetadataRequestMetadata:
-    """DEPRECATED alias for `properties`, kept for callers written against the original v1 shape. Send `properties`
-    instead; if both are sent, `properties` wins.
+    """DEPRECATED alias for `properties`, kept for callers written against its original shape. Send `properties` instead;
+    if both are sent, `properties` wins.
 
     """
 

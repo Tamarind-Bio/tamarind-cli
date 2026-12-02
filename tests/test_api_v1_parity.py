@@ -59,9 +59,14 @@ def test_every_operation_has_an_sdk_method() -> None:
     client = Tamarind("k", base_url="https://api.test")
     missing, wrong = [], []
     covered = set()
+    excluded = 0
     for _method, path, operation in operations(document):
         operation_id = operation["operationId"]
         sdk = operation["x-clients"]["sdk"]
+        if sdk is None and operation.get("x-sdk-excluded"):
+            # The contract says why the SDK has no method (webhooks, the token endpoint).
+            excluded += 1
+            continue
         method = _resolve(client, sdk)
         if method is None or not callable(method):
             missing.append(f"{operation_id} -> {sdk}")
@@ -83,4 +88,4 @@ def test_every_operation_has_an_sdk_method() -> None:
     assert not wrong, "\n".join(wrong)
     extra = set(_sdk_operations(client)) - covered
     assert not extra, f"SDK methods with no contract operation: {sorted(extra)}"
-    assert len(covered) == len(operations(document)) - len(HELPERS)
+    assert len(covered) == len(operations(document)) - len(HELPERS) - excluded

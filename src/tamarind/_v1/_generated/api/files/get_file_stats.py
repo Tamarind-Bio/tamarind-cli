@@ -97,8 +97,8 @@ def sync_detailed(
     r"""Count workspace files and bytes, by extension
 
      Counts the files directly in `folder`, not its subfolders: what a listing of it without
-    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the
-    number today's MCP `getFileStats` gives; it follows storage by a few seconds. A file with no
+    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number
+    the MCP's `getFileStats` gives; it follows storage by a few seconds. A file with no
     extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than
     250,000 files and folders (at the root, more than 250,000 uploads), or files with more than
     1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.
@@ -136,8 +136,8 @@ def sync(
     r"""Count workspace files and bytes, by extension
 
      Counts the files directly in `folder`, not its subfolders: what a listing of it without
-    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the
-    number today's MCP `getFileStats` gives; it follows storage by a few seconds. A file with no
+    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number
+    the MCP's `getFileStats` gives; it follows storage by a few seconds. A file with no
     extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than
     250,000 files and folders (at the root, more than 250,000 uploads), or files with more than
     1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.
@@ -170,8 +170,8 @@ async def asyncio_detailed(
     r"""Count workspace files and bytes, by extension
 
      Counts the files directly in `folder`, not its subfolders: what a listing of it without
-    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the
-    number today's MCP `getFileStats` gives; it follows storage by a few seconds. A file with no
+    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number
+    the MCP's `getFileStats` gives; it follows storage by a few seconds. A file with no
     extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than
     250,000 files and folders (at the root, more than 250,000 uploads), or files with more than
     1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.
@@ -207,8 +207,8 @@ async def asyncio(
     r"""Count workspace files and bytes, by extension
 
      Counts the files directly in `folder`, not its subfolders: what a listing of it without
-    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the
-    number today's MCP `getFileStats` gives; it follows storage by a few seconds. A file with no
+    `recursive` shows. At the root that's your top-level uploads, read from the file catalog, the number
+    the MCP's `getFileStats` gives; it follows storage by a few seconds. A file with no
     extension, or a suffix over 32 characters, counts under `\"\"`. A folder holding more than
     250,000 files and folders (at the root, more than 250,000 uploads), or files with more than
     1,000 distinct extensions, is 422 `folder_too_large`. A folder that doesn't exist counts zero.

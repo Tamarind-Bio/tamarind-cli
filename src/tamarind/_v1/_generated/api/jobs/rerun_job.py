@@ -164,8 +164,7 @@ def sync_detailed(
     - 409 `tool_lifetime_changed`: a custom tool was deleted and re-created under its name since
       the job ran, or the job is older than custom tool lifetimes, so that can't be ruled out.
       Submit it again.
-    - 422 `validation_failed`: a low-priority job when the tier is no longer on for you
-      (`not_enabled`); a stored `parentModelId` or inference model you can no longer use
+    - 422 `validation_failed`: a stored `parentModelId` or inference model you can no longer use
       (`invalid_option` at `/settings/parentModelId` or `/settings/model`); a molecule or file in
       its settings you can no longer read (`not_owned` at its `/settings` field).
     - 429 `queue_full` and 402 `budget_exceeded`: the queue limit and your budgets, counted over
@@ -250,8 +249,7 @@ def sync(
     - 409 `tool_lifetime_changed`: a custom tool was deleted and re-created under its name since
       the job ran, or the job is older than custom tool lifetimes, so that can't be ruled out.
       Submit it again.
-    - 422 `validation_failed`: a low-priority job when the tier is no longer on for you
-      (`not_enabled`); a stored `parentModelId` or inference model you can no longer use
+    - 422 `validation_failed`: a stored `parentModelId` or inference model you can no longer use
       (`invalid_option` at `/settings/parentModelId` or `/settings/model`); a molecule or file in
       its settings you can no longer read (`not_owned` at its `/settings` field).
     - 429 `queue_full` and 402 `budget_exceeded`: the queue limit and your budgets, counted over
@@ -331,8 +329,7 @@ async def asyncio_detailed(
     - 409 `tool_lifetime_changed`: a custom tool was deleted and re-created under its name since
       the job ran, or the job is older than custom tool lifetimes, so that can't be ruled out.
       Submit it again.
-    - 422 `validation_failed`: a low-priority job when the tier is no longer on for you
-      (`not_enabled`); a stored `parentModelId` or inference model you can no longer use
+    - 422 `validation_failed`: a stored `parentModelId` or inference model you can no longer use
       (`invalid_option` at `/settings/parentModelId` or `/settings/model`); a molecule or file in
       its settings you can no longer read (`not_owned` at its `/settings` field).
     - 429 `queue_full` and 402 `budget_exceeded`: the queue limit and your budgets, counted over
@@ -415,8 +412,7 @@ async def asyncio(
     - 409 `tool_lifetime_changed`: a custom tool was deleted and re-created under its name since
       the job ran, or the job is older than custom tool lifetimes, so that can't be ruled out.
       Submit it again.
-    - 422 `validation_failed`: a low-priority job when the tier is no longer on for you
-      (`not_enabled`); a stored `parentModelId` or inference model you can no longer use
+    - 422 `validation_failed`: a stored `parentModelId` or inference model you can no longer use
       (`invalid_option` at `/settings/parentModelId` or `/settings/model`); a molecule or file in
       its settings you can no longer read (`not_owned` at its `/settings` field).
     - 429 `queue_full` and 402 `budget_exceeded`: the queue limit and your budgets, counted over

@@ -43,7 +43,7 @@ class CustomTool:
             trained model's `modelId` runs the model. Always false while the custom-finetuning rollout is off.
         source_digest (None | str): SHA-256 digest of the current source archive after it has been admitted for a build.
             Null when the current source is unbuilt, absent, or hidden.
-        status (CustomToolStatus): Today's custom tool statuses.
+        status (CustomToolStatus): A custom tool's statuses.
         tags (list[str]):
         trainable (bool): True when the published version's config.json has a `finetune` block, so `submitJob` of this
             tool (settings are its hyperparameters, no `modelId`) trains a model that `listModels` then lists under this

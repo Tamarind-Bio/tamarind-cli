@@ -111,9 +111,9 @@ def sync_detailed(
 
      By its creator, or an admin of its organization. Whether you're an admin is read live from your
     sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`,
-    which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer
+    which you can retry. Unlike the website, the API doesn't demote an admin whose SSO groups no longer
     permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -153,9 +153,9 @@ def sync(
 
      By its creator, or an admin of its organization. Whether you're an admin is read live from your
     sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`,
-    which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer
+    which you can retry. Unlike the website, the API doesn't demote an admin whose SSO groups no longer
     permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -190,9 +190,9 @@ async def asyncio_detailed(
 
      By its creator, or an admin of its organization. Whether you're an admin is read live from your
     sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`,
-    which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer
+    which you can retry. Unlike the website, the API doesn't demote an admin whose SSO groups no longer
     permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -230,9 +230,9 @@ async def asyncio(
 
      By its creator, or an admin of its organization. Whether you're an admin is read live from your
     sign-in provider, as the website reads it; when that read fails, this is 503 `service_unavailable`,
-    which you can retry. Unlike the website, v1 doesn't demote an admin whose SSO groups no longer
+    which you can retry. Unlike the website, the API doesn't demote an admin whose SSO groups no longer
     permit admin; it only refuses them. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:

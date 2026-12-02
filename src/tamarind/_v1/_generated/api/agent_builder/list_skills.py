@@ -83,8 +83,8 @@ def sync_detailed(
     """List your skills and your organization's
 
      Your personal skills and your organization's, newest first. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -116,8 +116,8 @@ def sync(
     """List your skills and your organization's
 
      Your personal skills and your organization's, newest first. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -144,8 +144,8 @@ async def asyncio_detailed(
     """List your skills and your organization's
 
      Your personal skills and your organization's, newest first. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):
@@ -175,8 +175,8 @@ async def asyncio(
     """List your skills and your organization's
 
      Your personal skills and your organization's, newest first. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         tamarind_version (str | Unset):

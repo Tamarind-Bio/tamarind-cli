@@ -1,0 +1,258 @@
+from http import HTTPStatus
+from typing import Any
+
+import httpx
+
+from ...client import AuthenticatedClient, Client
+from ...models.problem import Problem
+from ...models.webhook_revision_request import WebhookRevisionRequest
+from ...models.webhook_with_secret import WebhookWithSecret
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    body: WebhookRevisionRequest | Unset = UNSET,
+    tamarind_version: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(tamarind_version, Unset):
+        headers["Tamarind-Version"] = tamarind_version
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/organization/webhook/rotate-secret",
+    }
+
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Problem | WebhookWithSecret:
+    if response.status_code == 200:
+        response_200 = WebhookWithSecret.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 401:
+        response_401 = Problem.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Problem.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Problem.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 409:
+        response_409 = Problem.from_dict(response.json())
+
+        return response_409
+
+    if response.status_code == 422:
+        response_422 = Problem.from_dict(response.json())
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = Problem.from_dict(response.json())
+
+        return response_429
+
+    if response.status_code == 503:
+        response_503 = Problem.from_dict(response.json())
+
+        return response_503
+
+    response_default = Problem.from_dict(response.json())
+
+    return response_default
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx.Response
+) -> Response[Problem | WebhookWithSecret]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: WebhookRevisionRequest | Unset = UNSET,
+    tamarind_version: str | Unset = UNSET,
+) -> Response[Problem | WebhookWithSecret]:
+    """Rotate your organization's webhook secret
+
+     Replaces the signing secret with a new generated one, returned in `secret` this once, and sets
+    `verified` to
+    false: verify the endpoint again with the new secret before events go out. `expectedRev` refuses it
+    (409
+    `webhook_changed`) if the webhook changed since you read it. Nothing configured is 404
+    `webhook_not_configured`. Only your organization's service accounts can call it, with their key or
+    an OAuth
+    token. A person's API key counts as a member here, so it's 403 `service_account_required`; an admin
+    can
+    manage the webhook in the app, under Organization, Webhooks. Behind the `webhook` flag (403
+    `webhooks_not_enabled`).
+
+    Args:
+        tamarind_version (str | Unset):
+        body (WebhookRevisionRequest | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Problem | WebhookWithSecret]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+        tamarind_version=tamarind_version,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    body: WebhookRevisionRequest | Unset = UNSET,
+    tamarind_version: str | Unset = UNSET,
+) -> Problem | WebhookWithSecret | None:
+    """Rotate your organization's webhook secret
+
+     Replaces the signing secret with a new generated one, returned in `secret` this once, and sets
+    `verified` to
+    false: verify the endpoint again with the new secret before events go out. `expectedRev` refuses it
+    (409
+    `webhook_changed`) if the webhook changed since you read it. Nothing configured is 404
+    `webhook_not_configured`. Only your organization's service accounts can call it, with their key or
+    an OAuth
+    token. A person's API key counts as a member here, so it's 403 `service_account_required`; an admin
+    can
+    manage the webhook in the app, under Organization, Webhooks. Behind the `webhook` flag (403
+    `webhooks_not_enabled`).
+
+    Args:
+        tamarind_version (str | Unset):
+        body (WebhookRevisionRequest | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Problem | WebhookWithSecret
+    """
+
+    return sync_detailed(
+        client=client,
+        body=body,
+        tamarind_version=tamarind_version,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: WebhookRevisionRequest | Unset = UNSET,
+    tamarind_version: str | Unset = UNSET,
+) -> Response[Problem | WebhookWithSecret]:
+    """Rotate your organization's webhook secret
+
+     Replaces the signing secret with a new generated one, returned in `secret` this once, and sets
+    `verified` to
+    false: verify the endpoint again with the new secret before events go out. `expectedRev` refuses it
+    (409
+    `webhook_changed`) if the webhook changed since you read it. Nothing configured is 404
+    `webhook_not_configured`. Only your organization's service accounts can call it, with their key or
+    an OAuth
+    token. A person's API key counts as a member here, so it's 403 `service_account_required`; an admin
+    can
+    manage the webhook in the app, under Organization, Webhooks. Behind the `webhook` flag (403
+    `webhooks_not_enabled`).
+
+    Args:
+        tamarind_version (str | Unset):
+        body (WebhookRevisionRequest | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Problem | WebhookWithSecret]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+        tamarind_version=tamarind_version,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    body: WebhookRevisionRequest | Unset = UNSET,
+    tamarind_version: str | Unset = UNSET,
+) -> Problem | WebhookWithSecret | None:
+    """Rotate your organization's webhook secret
+
+     Replaces the signing secret with a new generated one, returned in `secret` this once, and sets
+    `verified` to
+    false: verify the endpoint again with the new secret before events go out. `expectedRev` refuses it
+    (409
+    `webhook_changed`) if the webhook changed since you read it. Nothing configured is 404
+    `webhook_not_configured`. Only your organization's service accounts can call it, with their key or
+    an OAuth
+    token. A person's API key counts as a member here, so it's 403 `service_account_required`; an admin
+    can
+    manage the webhook in the app, under Organization, Webhooks. Behind the `webhook` flag (403
+    `webhooks_not_enabled`).
+
+    Args:
+        tamarind_version (str | Unset):
+        body (WebhookRevisionRequest | Unset):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Problem | WebhookWithSecret
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            body=body,
+            tamarind_version=tamarind_version,
+        )
+    ).parsed

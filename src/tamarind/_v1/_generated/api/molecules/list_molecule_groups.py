@@ -142,7 +142,7 @@ def sync_detailed(
 
     A group is a named collection of molecules. Pass `scope=org` to include your whole organization.
 
-    Today's spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
+    The spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
 
     Paginated — follow `nextCursor` until it is null.
 
@@ -215,7 +215,7 @@ def sync(
 
     A group is a named collection of molecules. Pass `scope=org` to include your whole organization.
 
-    Today's spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
+    The spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
 
     Paginated — follow `nextCursor` until it is null.
 
@@ -283,7 +283,7 @@ async def asyncio_detailed(
 
     A group is a named collection of molecules. Pass `scope=org` to include your whole organization.
 
-    Today's spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
+    The spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
 
     Paginated — follow `nextCursor` until it is null.
 
@@ -354,7 +354,7 @@ async def asyncio(
 
     A group is a named collection of molecules. Pass `scope=org` to include your whole organization.
 
-    Today's spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
+    The spelling `sort` is 400 `validation_failed` naming `sortBy`, rather than being ignored.
 
     Paginated — follow `nextCursor` until it is null.
 

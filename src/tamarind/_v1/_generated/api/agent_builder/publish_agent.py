@@ -111,8 +111,8 @@ def sync_detailed(
 
      Publishes one saved version to your organization, by the agent's creator. Members' new chats with it
     start with that version; chats already started keep theirs. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         agent_id (str):
@@ -151,8 +151,8 @@ def sync(
 
      Publishes one saved version to your organization, by the agent's creator. Members' new chats with it
     start with that version; chats already started keep theirs. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         agent_id (str):
@@ -186,8 +186,8 @@ async def asyncio_detailed(
 
      Publishes one saved version to your organization, by the agent's creator. Members' new chats with it
     start with that version; chats already started keep theirs. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         agent_id (str):
@@ -224,8 +224,8 @@ async def asyncio(
 
      Publishes one saved version to your organization, by the agent's creator. Members' new chats with it
     start with that version; chats already started keep theirs. The response is the agent service's JSON
-    as it stores it, in snake_case: the one deliberate exception to v1's camelCase, so it reads the same
-    as the agent builder everywhere else.
+    as it stores it, in snake_case: the one deliberate exception to the API's camelCase, so it reads the
+    same as the agent builder everywhere else.
 
     Args:
         agent_id (str):

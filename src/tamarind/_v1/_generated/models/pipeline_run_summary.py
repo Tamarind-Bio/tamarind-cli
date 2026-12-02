@@ -27,10 +27,10 @@ class PipelineRunSummary:
         name (None | str):
         source (RunSource):
         started_at (datetime.datetime):
-        status (PipelineRunStatus): Today's run statuses, kept under `/pipelines/runs`. In `/jobs` a run shows the
-            shared statuses instead (`queued` In Queue, `running` Running, `finished` and `partial` Complete, `stopped`
-            Stopped, `failed` Failed with `stopReason` `platform_error` or `tool_error`). `partial` means some of the run's
-            final steps delivered and some did not.
+        status (PipelineRunStatus): A run's statuses under `/pipelines/runs`. In `/jobs` a run shows the shared statuses
+            instead (`queued` In Queue, `running` Running, `finished` and `partial` Complete, `stopped` Stopped, `failed`
+            Failed with `stopReason` `platform_error` or `tool_error`). `partial` means some of the run's final steps
+            delivered and some did not.
         template_id (str):
         template_version (None | str): The executed version handle e.g. 'v1'.
     """

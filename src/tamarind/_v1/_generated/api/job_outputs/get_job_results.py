@@ -117,8 +117,8 @@ def sync_detailed(
     r"""Get a zip of a job's or a batch's outputs
 
      Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the
-    stored zip the job's worker wrote, the one today's `POST /result` serves. 200 means ready, with a
-    link that expires in 1 hour, its expiry, the
+    stored zip the job's worker wrote. 200 means ready, with a link that expires in 1 hour, its expiry,
+    the
     size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored
     zip is never cut short. 202 means
     still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is
@@ -149,10 +149,10 @@ def sync_detailed(
     503 `service_unavailable`.
 
     When a batch's zip would be rebuilt, an organization that has lost read access gets 403
-    `organization_export_disabled`. In practice v1 refuses such an organization at authentication
+    `organization_export_disabled`. In practice the API refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -193,8 +193,8 @@ def sync(
     r"""Get a zip of a job's or a batch's outputs
 
      Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the
-    stored zip the job's worker wrote, the one today's `POST /result` serves. 200 means ready, with a
-    link that expires in 1 hour, its expiry, the
+    stored zip the job's worker wrote. 200 means ready, with a link that expires in 1 hour, its expiry,
+    the
     size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored
     zip is never cut short. 202 means
     still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is
@@ -225,10 +225,10 @@ def sync(
     503 `service_unavailable`.
 
     When a batch's zip would be rebuilt, an organization that has lost read access gets 403
-    `organization_export_disabled`. In practice v1 refuses such an organization at authentication
+    `organization_export_disabled`. In practice the API refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -264,8 +264,8 @@ async def asyncio_detailed(
     r"""Get a zip of a job's or a batch's outputs
 
      Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the
-    stored zip the job's worker wrote, the one today's `POST /result` serves. 200 means ready, with a
-    link that expires in 1 hour, its expiry, the
+    stored zip the job's worker wrote. 200 means ready, with a link that expires in 1 hour, its expiry,
+    the
     size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored
     zip is never cut short. 202 means
     still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is
@@ -296,10 +296,10 @@ async def asyncio_detailed(
     503 `service_unavailable`.
 
     When a batch's zip would be rebuilt, an organization that has lost read access gets 403
-    `organization_export_disabled`. In practice v1 refuses such an organization at authentication
+    `organization_export_disabled`. In practice the API refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 
@@ -338,8 +338,8 @@ async def asyncio(
     r"""Get a zip of a job's or a batch's outputs
 
      Takes a `job_` or `batch_` id; a `run_` id is 404 (use `getPipelineRunResults`). Serves the
-    stored zip the job's worker wrote, the one today's `POST /result` serves. 200 means ready, with a
-    link that expires in 1 hour, its expiry, the
+    stored zip the job's worker wrote. 200 means ready, with a link that expires in 1 hour, its expiry,
+    the
     size and the real `fileCount`, read from the zip itself. `truncated` is false, since a stored
     zip is never cut short. 202 means
     still preparing: the job or batch is still running, by the status `getJob` shows (a batch's is
@@ -370,10 +370,10 @@ async def asyncio(
     503 `service_unavailable`.
 
     When a batch's zip would be rebuilt, an organization that has lost read access gets 403
-    `organization_export_disabled`. In practice v1 refuses such an organization at authentication
+    `organization_export_disabled`. In practice the API refuses such an organization at authentication
     first, with 403 `organization_read_disabled`.
 
-    Another member's job or batch follows today's `/result` rule for a key (see Authentication in
+    Another member's job or batch follows the stricter rule for a member's files (see Authentication in
     the introduction), a batch only when that rule admits every job in it, and
     one that rule refuses is the same 404.
 

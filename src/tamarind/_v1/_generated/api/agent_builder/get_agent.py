@@ -108,7 +108,7 @@ def sync_detailed(
 
      An agent and the version you read of it: its latest for its creator, the published one for a
     colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -148,7 +148,7 @@ def sync(
 
      An agent and the version you read of it: its latest for its creator, the published one for a
     colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -183,7 +183,7 @@ async def asyncio_detailed(
 
      An agent and the version you read of it: its latest for its creator, the published one for a
     colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:
@@ -221,7 +221,7 @@ async def asyncio(
 
      An agent and the version you read of it: its latest for its creator, the published one for a
     colleague, or the one `version` names. The response is the agent service's JSON as it stores it, in
-    snake_case: the one deliberate exception to v1's camelCase, so it reads the same as the agent
+    snake_case: the one deliberate exception to the API's camelCase, so it reads the same as the agent
     builder everywhere else.
 
     Args:

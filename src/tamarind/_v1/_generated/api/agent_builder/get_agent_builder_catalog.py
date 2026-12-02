@@ -84,7 +84,8 @@ def sync_detailed(
 
      What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind
     agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one
-    deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere
+    else.
 
     Args:
         tamarind_version (str | Unset):
@@ -117,7 +118,8 @@ def sync(
 
      What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind
     agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one
-    deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere
+    else.
 
     Args:
         tamarind_version (str | Unset):
@@ -145,7 +147,8 @@ async def asyncio_detailed(
 
      What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind
     agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one
-    deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere
+    else.
 
     Args:
         tamarind_version (str | Unset):
@@ -176,7 +179,8 @@ async def asyncio(
 
      What the agent editor offers: the capability groups, the built-in subagents, and what the Tamarind
     agent starts with. The response is the agent service's JSON as it stores it, in snake_case: the one
-    deliberate exception to v1's camelCase, so it reads the same as the agent builder everywhere else.
+    deliberate exception to the API's camelCase, so it reads the same as the agent builder everywhere
+    else.
 
     Args:
         tamarind_version (str | Unset):

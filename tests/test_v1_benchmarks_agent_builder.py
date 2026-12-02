@@ -57,6 +57,8 @@ AGENT_BUILDER_CALLS = [
     ("create_agent", ({"name": "a"},), {}, "POST", "/agent-builder/agents"),
     ("get_agent", ("a1",), {"version": 2}, "GET", "/agent-builder/agents/a1"),
     ("update_agent", ("a1", {"name": "a"}), {}, "PATCH", "/agent-builder/agents/a1"),
+    ("validate_agent", ({"agentId": "a1"},), {}, "POST", "/agent-builder/agents/validate"),
+    ("list_agent_versions", ("a1",), {}, "GET", "/agent-builder/agents/a1/versions"),
     ("publish_agent", ("a1", {"version": 2}), {}, "POST", "/agent-builder/agents/a1/publish"),
     ("unpublish_agent", ("a1", {}), {}, "POST", "/agent-builder/agents/a1/unpublish"),
     ("get_tamarind_agent", (), {}, "GET", "/agent-builder/tamarind-agent"),
@@ -65,6 +67,8 @@ AGENT_BUILDER_CALLS = [
     ("create_skill", ({"name": "s"},), {}, "POST", "/agent-builder/skills"),
     ("get_skill", ("s1",), {}, "GET", "/agent-builder/skills/s1"),
     ("update_skill", ("s1", {"name": "s"}), {}, "PUT", "/agent-builder/skills/s1"),
+    ("validate_skill", ({"files": {}},), {}, "POST", "/agent-builder/skills/validate"),
+    ("list_skill_versions", ("s1",), {}, "GET", "/agent-builder/skills/s1/versions"),
 ]
 
 
@@ -176,6 +180,32 @@ def test_validate_estimate_and_stop_run_are_repeated_after_a_lost_answer_but_del
     with pytest.raises(TamarindError):
         client.benchmarks.delete("b1")
     assert delete.call_count == 1
+
+
+@respx.mock
+def test_agent_and_skill_validate_are_repeated_after_a_lost_answer_but_a_create_is_not(client):
+    checked = {"ok": True, "problems": []}
+    for path, call in [
+        ("/agent-builder/agents/validate", lambda: client.agent_builder.validate_agent({"agentId": "a1"})),
+        ("/agent-builder/skills/validate", lambda: client.agent_builder.validate_skill({"files": {}})),
+    ]:
+        route = respx.post(f"{BASE}{path}").mock(
+            side_effect=[httpx.ReadTimeout("lost"), httpx.Response(200, json=checked)]
+        )
+        assert call() == checked and route.call_count == 2
+    create = respx.post(f"{BASE}/agent-builder/agents").mock(side_effect=[httpx.ReadTimeout("lost")])
+    with pytest.raises(TamarindError):
+        client.agent_builder.create_agent({"name": "a"})
+    assert create.call_count == 1
+
+
+@respx.mock
+def test_versions_come_back_whole(client):
+    versions = {"versions": [{"version": 2, "created_at": "2026-12-01T00:00:00Z", "created_by": "u1"}]}
+    respx.get(f"{BASE}/agent-builder/agents/a1/versions").mock(return_value=httpx.Response(200, json=versions))
+    respx.get(f"{BASE}/agent-builder/skills/s1/versions").mock(return_value=httpx.Response(200, json=versions))
+    assert client.agent_builder.list_agent_versions("a1") == versions
+    assert client.agent_builder.list_skill_versions("s1") == versions
 
 
 # -- the results CSV ----------------------------------------------------------------
@@ -479,6 +509,36 @@ def test_cli_agent_builder_commands(v1, tmp_path):
     v1.answers["agent_builder.list_skills"] = {"items": [], "nextCursor": None}
     assert runner.invoke(app, ["--json", "agent-builder", "skills", "list"]).exit_code == 0
     assert v1.calls[-1][0] == "agent_builder.list_skills"
+
+
+def test_cli_agent_and_skill_validate_send_the_body_and_print_the_check(v1, tmp_path):
+    agent = tmp_path / "agent.json"
+    agent.write_text(json.dumps({"agentId": "a1", "definition": {"name": "a"}}))
+    v1.answers["agent_builder.validate_agent"] = {"ok": False, "problems": ["x is not a tool you can run."]}
+    res = runner.invoke(app, ["--json", "agent-builder", "agents", "validate", "--input", str(agent)])
+    # A check that finds problems is still an answer, as `benchmarks validate` is.
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.stdout) == {"ok": False, "problems": ["x is not a tool you can run."]}
+    assert v1.calls[-1] == (
+        "agent_builder.validate_agent", (), {"body": {"agentId": "a1", "definition": {"name": "a"}}}
+    )
+    v1.answers["agent_builder.validate_skill"] = {"ok": True, "problems": [], "name": "s"}
+    res = runner.invoke(app, ["--json", "agent-builder", "skills", "validate", "--set", "skillId=s1"])
+    assert res.exit_code == 0, res.output
+    assert v1.calls[-1] == ("agent_builder.validate_skill", (), {"body": {"skillId": "s1"}})
+
+
+def test_cli_agent_and_skill_versions_take_the_id(v1):
+    versions = {"versions": [{"version": 2, "created_at": "2026-12-01T00:00:00Z", "created_by": "u1"}]}
+    for group, operation, item in (("agents", "list_agent_versions", "a1"), ("skills", "list_skill_versions", "s1")):
+        v1.answers[f"agent_builder.{operation}"] = versions
+        res = runner.invoke(app, ["--json", "agent-builder", group, "versions", item])
+        assert res.exit_code == 0, res.output
+        assert json.loads(res.stdout) == versions
+        assert v1.calls[-1] == (f"agent_builder.{operation}", (item,), {})
+        # The whole list comes in one answer: no pages to collect.
+        res = runner.invoke(app, ["--json", "agent-builder", group, "versions", item, "--all"])
+        assert res.exit_code == ExitCode.USAGE
 
 
 def test_cli_molecules_update_properties(v1, tmp_path):

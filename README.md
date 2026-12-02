@@ -184,7 +184,9 @@ with Tamarind() as client:
 A long row can continue on the next page (`designsContinued: true`). The CLI has the same
 commands: `tamarind benchmarks results public:poisk --format csv -o poisk.csv`.
 `client.agent_builder` (`tamarind agent-builder`) manages custom agents, skills and your
-Tamarind agent's settings.
+Tamarind agent's settings. `validate_agent` and `validate_skill` (`agents validate`,
+`skills validate`) check a save with nothing saved; `list_agent_versions` and
+`list_skill_versions` (`agents versions ID`, `skills versions ID`) list the versions you can read.
 
 The Custom Tools resource checks archive-local
 safety, packages a folder, uploads it directly to object storage, and submits the

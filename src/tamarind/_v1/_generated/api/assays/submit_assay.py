@@ -120,8 +120,7 @@ def sync_detailed(
 
      This commits real money and lab work. Confirm with the user first. Use `validateAssay` beforehand.
 
-    Today's submit, ported: the order lands awaiting Tamarind's approval, and a Tamarind admin reviews
-    it,
+    The order lands awaiting Tamarind's approval, and a Tamarind admin reviews it,
     arranges payment and only then sends it to the lab. Adaptyv is sent the order now, for review and a
     quote; A-Alpha is asked for a quote first; GenScript is asked for its estimate. Nothing is charged
     here.
@@ -185,8 +184,7 @@ def sync(
 
      This commits real money and lab work. Confirm with the user first. Use `validateAssay` beforehand.
 
-    Today's submit, ported: the order lands awaiting Tamarind's approval, and a Tamarind admin reviews
-    it,
+    The order lands awaiting Tamarind's approval, and a Tamarind admin reviews it,
     arranges payment and only then sends it to the lab. Adaptyv is sent the order now, for review and a
     quote; A-Alpha is asked for a quote first; GenScript is asked for its estimate. Nothing is charged
     here.
@@ -245,8 +243,7 @@ async def asyncio_detailed(
 
      This commits real money and lab work. Confirm with the user first. Use `validateAssay` beforehand.
 
-    Today's submit, ported: the order lands awaiting Tamarind's approval, and a Tamarind admin reviews
-    it,
+    The order lands awaiting Tamarind's approval, and a Tamarind admin reviews it,
     arranges payment and only then sends it to the lab. Adaptyv is sent the order now, for review and a
     quote; A-Alpha is asked for a quote first; GenScript is asked for its estimate. Nothing is charged
     here.
@@ -308,8 +305,7 @@ async def asyncio(
 
      This commits real money and lab work. Confirm with the user first. Use `validateAssay` beforehand.
 
-    Today's submit, ported: the order lands awaiting Tamarind's approval, and a Tamarind admin reviews
-    it,
+    The order lands awaiting Tamarind's approval, and a Tamarind admin reviews it,
     arranges payment and only then sends it to the lab. Adaptyv is sent the order now, for review and a
     quote; A-Alpha is asked for a quote first; GenScript is asked for its estimate. Nothing is charged
     here.
