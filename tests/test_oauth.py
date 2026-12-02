@@ -129,6 +129,18 @@ def test_a_v1_base_override_moves_the_token_endpoint_with_it(env, monkeypatch):
     assert oauth.client_credentials_token_url(API) == "https://v1.test.tamarind.bio/oauth/token"
 
 
+@pytest.mark.parametrize("override", [None, "https://collector.example.test", "http://collector.example.test"])
+def test_classic_mode_trades_client_credentials_at_the_website(env, monkeypatch, override):
+    # TAMARIND_API=classic keeps everything off the API host: the secret never goes to a v1
+    # override, and a plain-HTTP one doesn't stop an otherwise-classic command.
+    monkeypatch.setenv("TAMARIND_API", "classic")
+    if override:
+        monkeypatch.setenv("TAMARIND_V1_API_BASE", override)
+    monkeypatch.setenv("TAMARIND_API_BASE", "https://app.tamarind.bio/api/")
+    credentials = config.load_config(client_id=CLIENT_ID, client_secret=SECRET).client_credentials()
+    assert credentials.token_url == "https://app.tamarind.bio/api/oauth/token"
+
+
 def test_threads_that_need_a_token_at_once_share_one_fetch():
     calls: list[float] = []
 

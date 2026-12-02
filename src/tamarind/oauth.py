@@ -3,7 +3,8 @@
 A service account made OAuth-only has a client ID (the account's ID) and a client secret
 that works in one place: the token endpoint, ``POST https://api.tamarind.bio/oauth/token``
 with ``grant_type=client_credentials`` (:func:`client_credentials_token_url`; the website's
-``<api base>/oauth/token`` serves it too, for a base with no API host). Its token serves the
+``<api base>/oauth/token`` serves it too, for a base with no API host and with
+``TAMARIND_API=classic``). Its token serves the
 classic API and the v1 API. It answers with an access token good for an hour, sent like an
 API key (``x-api-key``) wherever one goes.
 
@@ -35,6 +36,7 @@ from urllib.parse import quote
 
 import httpx
 
+from ._v1.switch import disabled as v1_disabled
 from ._v1.switch import v1_base_for
 from .attribution import client_headers
 from .errors import APIError, AuthError, RateLimitError, TamarindError, UsageError
@@ -89,8 +91,10 @@ def client_credentials_token_url(api_base: str) -> str:
     """Where a service account's client credentials are traded for a token: the token endpoint
     on the API host of ``api_base``'s environment (``https://api.tamarind.bio/oauth/token`` for
     ``https://app.tamarind.bio/api/``, api-staging's for staging). A base with no API host,
-    such as a local website, keeps the website's (:func:`token_url_for`)."""
-    v1_base = v1_base_for(api_base)
+    such as a local website, keeps the website's (:func:`token_url_for`), and so does
+    ``TAMARIND_API=classic``, which keeps everything off the API host (and so never sends the
+    secret to a ``TAMARIND_V1_API_BASE`` override)."""
+    v1_base = None if v1_disabled() else v1_base_for(api_base)
     return v1_base.rstrip("/") + "/" + TOKEN_PATH if v1_base else token_url_for(api_base)
 
 
