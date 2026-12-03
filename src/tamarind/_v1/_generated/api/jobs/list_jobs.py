@@ -25,17 +25,17 @@ def _get_kwargs(
     pipeline_run_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     source: SubmissionChannel | Unset = UNSET,
-    order: ListJobsOrder | Unset = ListJobsOrder.DESC,
+    order: ListJobsOrder | Unset = UNSET,
     project_id: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    scope: ListJobsScope | Unset = ListJobsScope.MINE,
+    scope: ListJobsScope | Unset = UNSET,
     created_by: str | Unset = UNSET,
-    include_subjobs: bool | Unset = False,
+    include_subjobs: bool | Unset = UNSET,
     batch_name: str | Unset = UNSET,
-    all_matches: bool | Unset = False,
+    all_matches: bool | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -191,17 +191,17 @@ def sync_detailed(
     pipeline_run_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     source: SubmissionChannel | Unset = UNSET,
-    order: ListJobsOrder | Unset = ListJobsOrder.DESC,
+    order: ListJobsOrder | Unset = UNSET,
     project_id: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    scope: ListJobsScope | Unset = ListJobsScope.MINE,
+    scope: ListJobsScope | Unset = UNSET,
     created_by: str | Unset = UNSET,
-    include_subjobs: bool | Unset = False,
+    include_subjobs: bool | Unset = UNSET,
     batch_name: str | Unset = UNSET,
-    all_matches: bool | Unset = False,
+    all_matches: bool | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobPage | Problem]:
@@ -268,17 +268,17 @@ def sync_detailed(
             through. Tamarind's SDK, CLI, MCP and agents declare theirs with `X-Tamarind-Client-
             Channel` (see Attribution in the introduction); any other API-key submit is `api`, and the
             app's is `web`.
-        order (ListJobsOrder | Unset):  Default: ListJobsOrder.DESC.
+        order (ListJobsOrder | Unset): Default: 'desc'.
         project_id (str | Unset):
         api_key_id (str | Unset):
-        scope (ListJobsScope | Unset):  Default: ListJobsScope.MINE.
+        scope (ListJobsScope | Unset): Default: 'mine'.
         created_by (str | Unset):
-        include_subjobs (bool | Unset):  Default: False.
+        include_subjobs (bool | Unset): Default: False.
         batch_name (str | Unset):
-        all_matches (bool | Unset):  Default: False.
+        all_matches (bool | Unset): Default: False.
         created_after (datetime.datetime | Unset):
         created_before (datetime.datetime | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -332,17 +332,17 @@ def sync(
     pipeline_run_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     source: SubmissionChannel | Unset = UNSET,
-    order: ListJobsOrder | Unset = ListJobsOrder.DESC,
+    order: ListJobsOrder | Unset = UNSET,
     project_id: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    scope: ListJobsScope | Unset = ListJobsScope.MINE,
+    scope: ListJobsScope | Unset = UNSET,
     created_by: str | Unset = UNSET,
-    include_subjobs: bool | Unset = False,
+    include_subjobs: bool | Unset = UNSET,
     batch_name: str | Unset = UNSET,
-    all_matches: bool | Unset = False,
+    all_matches: bool | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobPage | Problem | None:
@@ -409,17 +409,17 @@ def sync(
             through. Tamarind's SDK, CLI, MCP and agents declare theirs with `X-Tamarind-Client-
             Channel` (see Attribution in the introduction); any other API-key submit is `api`, and the
             app's is `web`.
-        order (ListJobsOrder | Unset):  Default: ListJobsOrder.DESC.
+        order (ListJobsOrder | Unset): Default: 'desc'.
         project_id (str | Unset):
         api_key_id (str | Unset):
-        scope (ListJobsScope | Unset):  Default: ListJobsScope.MINE.
+        scope (ListJobsScope | Unset): Default: 'mine'.
         created_by (str | Unset):
-        include_subjobs (bool | Unset):  Default: False.
+        include_subjobs (bool | Unset): Default: False.
         batch_name (str | Unset):
-        all_matches (bool | Unset):  Default: False.
+        all_matches (bool | Unset): Default: False.
         created_after (datetime.datetime | Unset):
         created_before (datetime.datetime | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -468,17 +468,17 @@ async def asyncio_detailed(
     pipeline_run_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     source: SubmissionChannel | Unset = UNSET,
-    order: ListJobsOrder | Unset = ListJobsOrder.DESC,
+    order: ListJobsOrder | Unset = UNSET,
     project_id: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    scope: ListJobsScope | Unset = ListJobsScope.MINE,
+    scope: ListJobsScope | Unset = UNSET,
     created_by: str | Unset = UNSET,
-    include_subjobs: bool | Unset = False,
+    include_subjobs: bool | Unset = UNSET,
     batch_name: str | Unset = UNSET,
-    all_matches: bool | Unset = False,
+    all_matches: bool | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobPage | Problem]:
@@ -545,17 +545,17 @@ async def asyncio_detailed(
             through. Tamarind's SDK, CLI, MCP and agents declare theirs with `X-Tamarind-Client-
             Channel` (see Attribution in the introduction); any other API-key submit is `api`, and the
             app's is `web`.
-        order (ListJobsOrder | Unset):  Default: ListJobsOrder.DESC.
+        order (ListJobsOrder | Unset): Default: 'desc'.
         project_id (str | Unset):
         api_key_id (str | Unset):
-        scope (ListJobsScope | Unset):  Default: ListJobsScope.MINE.
+        scope (ListJobsScope | Unset): Default: 'mine'.
         created_by (str | Unset):
-        include_subjobs (bool | Unset):  Default: False.
+        include_subjobs (bool | Unset): Default: False.
         batch_name (str | Unset):
-        all_matches (bool | Unset):  Default: False.
+        all_matches (bool | Unset): Default: False.
         created_after (datetime.datetime | Unset):
         created_before (datetime.datetime | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -607,17 +607,17 @@ async def asyncio(
     pipeline_run_id: str | Unset = UNSET,
     search: str | Unset = UNSET,
     source: SubmissionChannel | Unset = UNSET,
-    order: ListJobsOrder | Unset = ListJobsOrder.DESC,
+    order: ListJobsOrder | Unset = UNSET,
     project_id: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    scope: ListJobsScope | Unset = ListJobsScope.MINE,
+    scope: ListJobsScope | Unset = UNSET,
     created_by: str | Unset = UNSET,
-    include_subjobs: bool | Unset = False,
+    include_subjobs: bool | Unset = UNSET,
     batch_name: str | Unset = UNSET,
-    all_matches: bool | Unset = False,
+    all_matches: bool | Unset = UNSET,
     created_after: datetime.datetime | Unset = UNSET,
     created_before: datetime.datetime | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobPage | Problem | None:
@@ -684,17 +684,17 @@ async def asyncio(
             through. Tamarind's SDK, CLI, MCP and agents declare theirs with `X-Tamarind-Client-
             Channel` (see Attribution in the introduction); any other API-key submit is `api`, and the
             app's is `web`.
-        order (ListJobsOrder | Unset):  Default: ListJobsOrder.DESC.
+        order (ListJobsOrder | Unset): Default: 'desc'.
         project_id (str | Unset):
         api_key_id (str | Unset):
-        scope (ListJobsScope | Unset):  Default: ListJobsScope.MINE.
+        scope (ListJobsScope | Unset): Default: 'mine'.
         created_by (str | Unset):
-        include_subjobs (bool | Unset):  Default: False.
+        include_subjobs (bool | Unset): Default: False.
         batch_name (str | Unset):
-        all_matches (bool | Unset):  Default: False.
+        all_matches (bool | Unset): Default: False.
         created_after (datetime.datetime | Unset):
         created_before (datetime.datetime | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

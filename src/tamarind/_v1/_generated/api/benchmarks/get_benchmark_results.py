@@ -13,13 +13,13 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     benchmark_id: str,
     *,
-    format_: str | Unset = "json",
+    format_: str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     models: list[str] | None | Unset = UNSET,
     metrics: list[str] | None | Unset = UNSET,
-    view: str | Unset = "full",
-    statistics: str | Unset = "all",
+    view: str | Unset = UNSET,
+    statistics: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     subset: None | str | Unset = UNSET,
     target: None | str | Unset = UNSET,
@@ -168,13 +168,13 @@ def sync_detailed(
     benchmark_id: str,
     *,
     client: AuthenticatedClient | Client,
-    format_: str | Unset = "json",
+    format_: str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     models: list[str] | None | Unset = UNSET,
     metrics: list[str] | None | Unset = UNSET,
-    view: str | Unset = "full",
-    statistics: str | Unset = "all",
+    view: str | Unset = UNSET,
+    statistics: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     subset: None | str | Unset = UNSET,
     target: None | str | Unset = UNSET,
@@ -196,13 +196,13 @@ def sync_detailed(
 
     Args:
         benchmark_id (str):
-        format_ (str | Unset):  Default: 'json'.
+        format_ (str | Unset): Default: 'json'.
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         models (list[str] | None | Unset):
         metrics (list[str] | None | Unset):
-        view (str | Unset):  Default: 'full'.
-        statistics (str | Unset):  Default: 'all'.
+        view (str | Unset): Default: 'full'.
+        statistics (str | Unset): Default: 'all'.
         task (None | str | Unset):
         subset (None | str | Unset):
         target (None | str | Unset):
@@ -242,13 +242,13 @@ def sync(
     benchmark_id: str,
     *,
     client: AuthenticatedClient | Client,
-    format_: str | Unset = "json",
+    format_: str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     models: list[str] | None | Unset = UNSET,
     metrics: list[str] | None | Unset = UNSET,
-    view: str | Unset = "full",
-    statistics: str | Unset = "all",
+    view: str | Unset = UNSET,
+    statistics: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     subset: None | str | Unset = UNSET,
     target: None | str | Unset = UNSET,
@@ -270,13 +270,13 @@ def sync(
 
     Args:
         benchmark_id (str):
-        format_ (str | Unset):  Default: 'json'.
+        format_ (str | Unset): Default: 'json'.
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         models (list[str] | None | Unset):
         metrics (list[str] | None | Unset):
-        view (str | Unset):  Default: 'full'.
-        statistics (str | Unset):  Default: 'all'.
+        view (str | Unset): Default: 'full'.
+        statistics (str | Unset): Default: 'all'.
         task (None | str | Unset):
         subset (None | str | Unset):
         target (None | str | Unset):
@@ -311,13 +311,13 @@ async def asyncio_detailed(
     benchmark_id: str,
     *,
     client: AuthenticatedClient | Client,
-    format_: str | Unset = "json",
+    format_: str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     models: list[str] | None | Unset = UNSET,
     metrics: list[str] | None | Unset = UNSET,
-    view: str | Unset = "full",
-    statistics: str | Unset = "all",
+    view: str | Unset = UNSET,
+    statistics: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     subset: None | str | Unset = UNSET,
     target: None | str | Unset = UNSET,
@@ -339,13 +339,13 @@ async def asyncio_detailed(
 
     Args:
         benchmark_id (str):
-        format_ (str | Unset):  Default: 'json'.
+        format_ (str | Unset): Default: 'json'.
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         models (list[str] | None | Unset):
         metrics (list[str] | None | Unset):
-        view (str | Unset):  Default: 'full'.
-        statistics (str | Unset):  Default: 'all'.
+        view (str | Unset): Default: 'full'.
+        statistics (str | Unset): Default: 'all'.
         task (None | str | Unset):
         subset (None | str | Unset):
         target (None | str | Unset):
@@ -383,13 +383,13 @@ async def asyncio(
     benchmark_id: str,
     *,
     client: AuthenticatedClient | Client,
-    format_: str | Unset = "json",
+    format_: str | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     models: list[str] | None | Unset = UNSET,
     metrics: list[str] | None | Unset = UNSET,
-    view: str | Unset = "full",
-    statistics: str | Unset = "all",
+    view: str | Unset = UNSET,
+    statistics: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     subset: None | str | Unset = UNSET,
     target: None | str | Unset = UNSET,
@@ -411,13 +411,13 @@ async def asyncio(
 
     Args:
         benchmark_id (str):
-        format_ (str | Unset):  Default: 'json'.
+        format_ (str | Unset): Default: 'json'.
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         models (list[str] | None | Unset):
         metrics (list[str] | None | Unset):
-        view (str | Unset):  Default: 'full'.
-        statistics (str | Unset):  Default: 'all'.
+        view (str | Unset): Default: 'full'.
+        statistics (str | Unset): Default: 'all'.
         task (None | str | Unset):
         subset (None | str | Unset):
         target (None | str | Unset):

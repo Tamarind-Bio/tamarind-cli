@@ -109,8 +109,10 @@ pages without introducing another public vocabulary.
 ### 5. The v1 API — source of truth: the v1 contract
 
 `openapi/api-v1.yaml` (vendored from tamarind-website) is the v1 contract. The private
-client `tamarind._v1` is generated from it, one method per operation. `tamarind.Tamarind`
-stays the only public entry point, and the CLI calls v1 only through `tamarind._v1`.
+client `tamarind._v1` is generated from it, one method per operation. A call sends only the
+query parameters its caller set: the contract's defaults are in the method's docs, and the
+server applies them. `tamarind.Tamarind` stays the only public entry point, and the CLI
+calls v1 only through `tamarind._v1`.
 
 Whether a key uses v1 is the server's call, not a client setting: the per-user flag
 `cli-sdk-v1-api`, answered on v1 `GET /me` as `clients.useV1`

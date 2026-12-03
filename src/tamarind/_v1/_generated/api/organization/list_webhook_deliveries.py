@@ -11,7 +11,7 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     search: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -102,7 +102,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     search: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -123,7 +123,7 @@ def sync_detailed(
     `webhooks_not_enabled`).
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         search (str | Unset):
         tamarind_version (str | Unset):
@@ -153,7 +153,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     search: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -174,7 +174,7 @@ def sync(
     `webhooks_not_enabled`).
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         search (str | Unset):
         tamarind_version (str | Unset):
@@ -199,7 +199,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     search: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -220,7 +220,7 @@ async def asyncio_detailed(
     `webhooks_not_enabled`).
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         search (str | Unset):
         tamarind_version (str | Unset):
@@ -248,7 +248,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     search: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -269,7 +269,7 @@ async def asyncio(
     `webhooks_not_enabled`).
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         search (str | Unset):
         tamarind_version (str | Unset):

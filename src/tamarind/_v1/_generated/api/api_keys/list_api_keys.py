@@ -12,8 +12,8 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    scope: ListApiKeysScope | Unset = ListApiKeysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListApiKeysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -102,8 +102,8 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: ListApiKeysScope | Unset = ListApiKeysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListApiKeysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ApiKeyPage | Problem]:
@@ -121,8 +121,8 @@ def sync_detailed(
     can't change them.
 
     Args:
-        scope (ListApiKeysScope | Unset):  Default: ListApiKeysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListApiKeysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -151,8 +151,8 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    scope: ListApiKeysScope | Unset = ListApiKeysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListApiKeysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> ApiKeyPage | Problem | None:
@@ -170,8 +170,8 @@ def sync(
     can't change them.
 
     Args:
-        scope (ListApiKeysScope | Unset):  Default: ListApiKeysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListApiKeysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -195,8 +195,8 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: ListApiKeysScope | Unset = ListApiKeysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListApiKeysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ApiKeyPage | Problem]:
@@ -214,8 +214,8 @@ async def asyncio_detailed(
     can't change them.
 
     Args:
-        scope (ListApiKeysScope | Unset):  Default: ListApiKeysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListApiKeysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -242,8 +242,8 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    scope: ListApiKeysScope | Unset = ListApiKeysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListApiKeysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> ApiKeyPage | Problem | None:
@@ -261,8 +261,8 @@ async def asyncio(
     can't change them.
 
     Args:
-        scope (ListApiKeysScope | Unset):  Default: ListApiKeysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListApiKeysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

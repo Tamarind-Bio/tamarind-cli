@@ -13,7 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     project_id: str,
     *,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -104,7 +104,7 @@ def sync_detailed(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | ProjectMemberPage]:
@@ -115,7 +115,7 @@ def sync_detailed(
 
     Args:
         project_id (str):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -145,7 +145,7 @@ def sync(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | ProjectMemberPage | None:
@@ -156,7 +156,7 @@ def sync(
 
     Args:
         project_id (str):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -181,7 +181,7 @@ async def asyncio_detailed(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | ProjectMemberPage]:
@@ -192,7 +192,7 @@ async def asyncio_detailed(
 
     Args:
         project_id (str):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -220,7 +220,7 @@ async def asyncio(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | ProjectMemberPage | None:
@@ -231,7 +231,7 @@ async def asyncio(
 
     Args:
         project_id (str):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

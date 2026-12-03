@@ -15,8 +15,8 @@ def _get_kwargs(
     *,
     prefix: str | Unset = UNSET,
     glob: str | Unset = UNSET,
-    include_download_urls: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_download_urls: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -115,8 +115,8 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     prefix: str | Unset = UNSET,
     glob: str | Unset = UNSET,
-    include_download_urls: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_download_urls: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobFilePage | Problem]:
@@ -138,8 +138,8 @@ def sync_detailed(
         job_id (str):
         prefix (str | Unset):
         glob (str | Unset):
-        include_download_urls (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_download_urls (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -174,8 +174,8 @@ def sync(
     client: AuthenticatedClient | Client,
     prefix: str | Unset = UNSET,
     glob: str | Unset = UNSET,
-    include_download_urls: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_download_urls: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobFilePage | Problem | None:
@@ -197,8 +197,8 @@ def sync(
         job_id (str):
         prefix (str | Unset):
         glob (str | Unset):
-        include_download_urls (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_download_urls (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -228,8 +228,8 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     prefix: str | Unset = UNSET,
     glob: str | Unset = UNSET,
-    include_download_urls: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_download_urls: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobFilePage | Problem]:
@@ -251,8 +251,8 @@ async def asyncio_detailed(
         job_id (str):
         prefix (str | Unset):
         glob (str | Unset):
-        include_download_urls (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_download_urls (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -285,8 +285,8 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     prefix: str | Unset = UNSET,
     glob: str | Unset = UNSET,
-    include_download_urls: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_download_urls: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobFilePage | Problem | None:
@@ -308,8 +308,8 @@ async def asyncio(
         job_id (str):
         prefix (str | Unset):
         glob (str | Unset):
-        include_download_urls (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_download_urls (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

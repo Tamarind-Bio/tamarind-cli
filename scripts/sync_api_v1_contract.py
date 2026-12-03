@@ -16,14 +16,15 @@ Check (CI)::
 
     uv run --extra dev python scripts/sync_api_v1_contract.py --check
 
-The vendored YAML is byte-identical to the producer's file, and the client is
-generated from it as it is: a generator warning (a skipped part of the contract)
-fails both sync and check.
+The vendored YAML is byte-identical to the producer's file. The client is generated from
+it with one change, :func:`document_defaults`: a parameter's default is documented, not
+sent. A generator warning (a skipped part of the contract) fails both sync and check.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import filecmp
 from hashlib import sha256
 import json
@@ -185,12 +186,36 @@ def contract_metadata(document: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def document_defaults(document: dict[str, Any]) -> dict[str, Any]:
+    """The document the client is generated from: an optional parameter's ``default`` moves
+    from its schema into its description, so it is documented and never sent.
+
+    The generator otherwise makes it the argument's value and sends it on every call. The
+    server can tell a parameter that was sent from one that wasn't: ``listMolecules``
+    refuses a ``sequenceMatch`` outside ``mode=sequence``, and an explicit ``scope`` turns
+    off the wider scope a node run's list gets."""
+    document = copy.deepcopy(document)
+    parameters = list(document.get("components", {}).get("parameters", {}).values())
+    for _method, _path, operation in operations(document):
+        parameters.extend(operation.get("parameters", []))
+    for item in document["paths"].values():
+        parameters.extend(item.get("parameters", []))
+    for parameter in parameters:
+        schema = parameter.get("schema", {})
+        if "default" in schema and not parameter.get("required"):
+            text = f"Default: {schema.pop('default')!r}."
+            description = schema.get("description", "").rstrip()
+            schema["description"] = f"{description} {text}".lstrip()
+    return document
+
+
 def _snake(name: str) -> str:
     return "".join(f"_{c.lower()}" if c.isupper() else c for c in name).lstrip("_")
 
 
 def generate(root: Path, document: dict[str, Any], staging: Path) -> Path:
     spec = staging / "api-v1.json"
+    document = document_defaults(document)
     spec.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
     output = staging / "generated"
     completed = subprocess.run(

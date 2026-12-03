@@ -11,7 +11,7 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -99,7 +99,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[OrganizationMemberPage | Problem]:
@@ -112,7 +112,7 @@ def sync_detailed(
     is 503 `upstream_unavailable` (retryable), so a list never calls an admin a member.
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -140,7 +140,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> OrganizationMemberPage | Problem | None:
@@ -153,7 +153,7 @@ def sync(
     is 503 `upstream_unavailable` (retryable), so a list never calls an admin a member.
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -176,7 +176,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[OrganizationMemberPage | Problem]:
@@ -189,7 +189,7 @@ async def asyncio_detailed(
     is 503 `upstream_unavailable` (retryable), so a list never calls an admin a member.
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -215,7 +215,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> OrganizationMemberPage | Problem | None:
@@ -228,7 +228,7 @@ async def asyncio(
     is 503 `upstream_unavailable` (retryable), so a list never calls an admin a member.
 
     Args:
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

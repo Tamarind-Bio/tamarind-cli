@@ -17,8 +17,8 @@ def _get_kwargs(
     function: str | Unset = UNSET,
     custom: bool | Unset = UNSET,
     finetune: bool | Unset = UNSET,
-    pipeline_tools: bool | Unset = False,
-    limit: int | Unset = 50,
+    pipeline_tools: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     view: ListToolsView | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -125,8 +125,8 @@ def sync_detailed(
     function: str | Unset = UNSET,
     custom: bool | Unset = UNSET,
     finetune: bool | Unset = UNSET,
-    pipeline_tools: bool | Unset = False,
-    limit: int | Unset = 50,
+    pipeline_tools: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     view: ListToolsView | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -167,8 +167,8 @@ def sync_detailed(
         function (str | Unset):
         custom (bool | Unset):
         finetune (bool | Unset):
-        pipeline_tools (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        pipeline_tools (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         view (ListToolsView | Unset):
         tamarind_version (str | Unset):
@@ -209,8 +209,8 @@ def sync(
     function: str | Unset = UNSET,
     custom: bool | Unset = UNSET,
     finetune: bool | Unset = UNSET,
-    pipeline_tools: bool | Unset = False,
-    limit: int | Unset = 50,
+    pipeline_tools: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     view: ListToolsView | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -251,8 +251,8 @@ def sync(
         function (str | Unset):
         custom (bool | Unset):
         finetune (bool | Unset):
-        pipeline_tools (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        pipeline_tools (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         view (ListToolsView | Unset):
         tamarind_version (str | Unset):
@@ -288,8 +288,8 @@ async def asyncio_detailed(
     function: str | Unset = UNSET,
     custom: bool | Unset = UNSET,
     finetune: bool | Unset = UNSET,
-    pipeline_tools: bool | Unset = False,
-    limit: int | Unset = 50,
+    pipeline_tools: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     view: ListToolsView | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -330,8 +330,8 @@ async def asyncio_detailed(
         function (str | Unset):
         custom (bool | Unset):
         finetune (bool | Unset):
-        pipeline_tools (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        pipeline_tools (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         view (ListToolsView | Unset):
         tamarind_version (str | Unset):
@@ -370,8 +370,8 @@ async def asyncio(
     function: str | Unset = UNSET,
     custom: bool | Unset = UNSET,
     finetune: bool | Unset = UNSET,
-    pipeline_tools: bool | Unset = False,
-    limit: int | Unset = 50,
+    pipeline_tools: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     view: ListToolsView | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -412,8 +412,8 @@ async def asyncio(
         function (str | Unset):
         custom (bool | Unset):
         finetune (bool | Unset):
-        pipeline_tools (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        pipeline_tools (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         view (ListToolsView | Unset):
         tamarind_version (str | Unset):

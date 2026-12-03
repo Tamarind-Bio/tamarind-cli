@@ -14,7 +14,7 @@ def _get_kwargs(
     run_id: str,
     node_run_id: str,
     *,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -112,7 +112,7 @@ def sync_detailed(
     node_run_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineNodeRunMoleculePage | Problem]:
@@ -174,7 +174,7 @@ def sync(
     node_run_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineNodeRunMoleculePage | Problem | None:
@@ -231,7 +231,7 @@ async def asyncio_detailed(
     node_run_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineNodeRunMoleculePage | Problem]:
@@ -291,7 +291,7 @@ async def asyncio(
     node_run_id: str,
     *,
     client: AuthenticatedClient | Client,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineNodeRunMoleculePage | Problem | None:

@@ -11,8 +11,8 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    include_counts: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_counts: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -97,8 +97,8 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    include_counts: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_counts: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | ProjectPage]:
@@ -112,8 +112,8 @@ def sync_detailed(
     read the answer is 503; retry.
 
     Args:
-        include_counts (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_counts (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -142,8 +142,8 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    include_counts: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_counts: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | ProjectPage | None:
@@ -157,8 +157,8 @@ def sync(
     read the answer is 503; retry.
 
     Args:
-        include_counts (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_counts (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -182,8 +182,8 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    include_counts: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_counts: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | ProjectPage]:
@@ -197,8 +197,8 @@ async def asyncio_detailed(
     read the answer is 503; retry.
 
     Args:
-        include_counts (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_counts (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -225,8 +225,8 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    include_counts: bool | Unset = False,
-    limit: int | Unset = 50,
+    include_counts: bool | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | ProjectPage | None:
@@ -240,8 +240,8 @@ async def asyncio(
     read the answer is 503; retry.
 
     Args:
-        include_counts (bool | Unset):  Default: False.
-        limit (int | Unset):  Default: 50.
+        include_counts (bool | Unset): Default: False.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

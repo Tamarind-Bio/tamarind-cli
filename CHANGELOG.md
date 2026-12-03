@@ -25,6 +25,13 @@
   The token comes from the API's `https://api.tamarind.bio/oauth/token` (api-staging's for
   staging); a browser sign-in stays on the website's address.
 
+### Fixed
+- v1 calls (SDK and CLI) send only the query parameters you set. They used to send the
+  documented defaults too, so `client.molecules.list()` and `tamarind molecules list` were
+  refused ("`sequenceMatch` only applies with `mode=sequence`"), a sequence search was refused
+  for its `dir`, and a list by `node_run_id` was held to your own groups instead of your
+  organization's. Defaults are unchanged: the server applies them.
+
 ### Removed
 - `tamarind org sub-orgs` and `client.organization.list_sub_organizations`. The v1 API no longer
   serves `/organization/sub-organizations` (removed in tamarind-website#7925), so both already
