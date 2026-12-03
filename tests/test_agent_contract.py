@@ -6,6 +6,7 @@ import json
 import sys
 
 import httpx
+import click
 import pytest
 import respx
 from typer.testing import CliRunner
@@ -139,6 +140,45 @@ def test_entrypoint_emits_json_for_usage_errors(monkeypatch, capsys):
     assert payload["error"]["type"] == "MissingParameter"
     assert payload["error"]["exitCode"] == ExitCode.USAGE
     assert "TOOL" in payload["error"]["message"]
+
+
+@pytest.mark.parametrize("argv", [["projects", "list"], ["usage", "refresh"], ["agent-builder", "agents", "list"]])
+def test_help_of_a_v1_command_exits_cleanly(monkeypatch, capsys, argv):
+    # Typer 0.26+ runs on its own copy of Click; these commands are built on the click package.
+    monkeypatch.setattr(sys, "argv", ["tamarind", *argv, "--help"])
+    try:
+        main_module.run()
+    except SystemExit as exc:
+        assert not exc.code
+    captured = capsys.readouterr()
+    assert "Usage:" in captured.out and captured.err == ""
+
+
+def test_usage_error_of_a_v1_command_is_json_with_exit_code_2(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["tamarind", "--json", "projects", "members"])
+    with pytest.raises(SystemExit) as exc:
+        main_module.run()
+    captured = capsys.readouterr()
+    payload = json.loads(captured.err)
+    assert exc.value.code == ExitCode.USAGE and captured.out == ""
+    assert payload["error"]["type"] == "MissingParameter" and "PROJECT_ID" in payload["error"]["message"]
+
+
+@pytest.mark.parametrize(
+    "raised, code", [(click.exceptions.Exit(0), 0), (click.exceptions.Exit(3), 3), (click.Abort(), 1), (click.UsageError("no"), 2)]
+)
+def test_entrypoint_handles_the_click_packages_exits_whichever_click_typer_runs_on(monkeypatch, capsys, raised, code):
+    def app(**_):
+        raise raised
+
+    monkeypatch.setattr(main_module, "app", app)
+    monkeypatch.setattr(sys, "argv", ["tamarind", "--json", "projects", "list"])
+    if code:
+        with pytest.raises(SystemExit) as exc:
+            main_module.run()
+        assert exc.value.code == code
+    else:
+        main_module.run()
 
 
 def test_entrypoint_sanitizes_misplaced_global_option(monkeypatch, capsys):

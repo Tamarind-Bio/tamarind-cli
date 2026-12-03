@@ -94,6 +94,19 @@ jobs:
           assert payload["error"]["exitCode"] == 2, payload
           assert "--json" in payload["error"]["message"], payload
           PY
+      - name: Verify v1 command help and usage errors with latest runtime dependencies
+        shell: bash
+        run: |
+          uv run --quiet --isolated --no-project --with dist/*.whl tamarind projects list --help >help.txt
+          grep -q "Usage:" help.txt
+          set +e
+          uv run --quiet --isolated --no-project --with dist/*.whl \
+            tamarind --json projects members >stdout.txt 2>stderr.json
+          cli_exit=$?
+          set -e
+          test "$cli_exit" -eq 2
+          test ! -s stdout.txt
+          grep -q '"MissingParameter"' stderr.json
 
   test:
     name: Python ${{ matrix.python-version }}

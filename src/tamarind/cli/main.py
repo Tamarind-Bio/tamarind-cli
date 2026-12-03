@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import sys
 from typing import Optional
 
+import click
 import typer
 
 try:  # Newer Typer can vendor Click as ``typer._click``.
@@ -289,7 +290,11 @@ def run() -> None:
         if exc.detail is not None and (problem is None or added) and not _active_output_mode.json:
             typer.echo(typer.style(str(exc.detail), dim=True), err=True)
         raise SystemExit(exc.exit_code)
-    except ClickException as exc:
+    # The v1 commands are built on the click package. Typer 0.26+ runs on its own copy and lets
+    # that package's exit (after --help), usage errors and aborts through.
+    except click.exceptions.Exit as exc:
+        exit_code = exc.exit_code
+    except (ClickException, click.ClickException) as exc:
         if _active_output_mode.json:
             output.error(
                 exc.format_message(),
@@ -300,7 +305,7 @@ def run() -> None:
         else:
             exc.show()
         raise SystemExit(exc.exit_code)
-    except Abort:
+    except (Abort, click.Abort):
         if _active_output_mode.json:
             output.error(
                 "Aborted.",
