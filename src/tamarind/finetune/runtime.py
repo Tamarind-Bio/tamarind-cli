@@ -10,6 +10,10 @@ On the platform the orchestrator sets three environment variables before the scr
 Off the platform none of these are set: ``tm.hyperparameters()`` returns the decorator's defaults with
 environment-variable overrides, and files land under ``./tamarind_run`` so the same script
 runs on a laptop. Nothing here makes a network call, and ``log`` / ``checkpoint`` never raise.
+
+A run on several GPUs is several processes, one per GPU, each running the whole script. The
+launcher (torchrun, say) gives each its ``RANK``. ``log`` and ``checkpoint`` write the run's
+records from rank 0 only: see :func:`_is_main_process`.
 """
 
 from __future__ import annotations
@@ -30,6 +34,12 @@ ENV_RUN_DIR = "TAMARIND_RUN_DIR"
 ENV_HYPERPARAMETERS = "TAMARIND_HYPERPARAMETERS"
 ENV_METRICS_FILE = "TAMARIND_METRICS_FILE"
 ENV_ARTIFACT_DIR = "TAMARIND_ARTIFACT_DIR"
+#: Set by the launcher of a multi-process run (torchrun and the like), not by the platform: the
+#: process's rank across the whole run, and its rank on its own machine.
+ENV_RANK = "RANK"
+ENV_LOCAL_RANK = "LOCAL_RANK"
+# Windows compares environment variable names without case: there `rank` and `RANK` are one.
+_ENV_NAMES_IGNORE_CASE = os.name == "nt"
 
 LOCAL_RUN_DIR = "tamarind_run"
 METRICS_FILENAME = "metrics.jsonl"
@@ -39,6 +49,40 @@ CHECKPOINTS_FILENAME = "checkpoints.jsonl"
 def is_platform() -> bool:
     """True inside a Tamarind training run."""
     return bool(os.environ.get(ENV_RUN_DIR))
+
+
+def _is_main_process() -> bool:
+    """False only in a process its launcher started with a rank above 0.
+
+    Every process of a multi-GPU run executes the same script, so each would write the run's
+    records: the same metrics line once per GPU, and checkpoint directories created, recorded
+    and pruned by processes that know nothing of each other. Rank 0 writes them for the run.
+
+    ``RANK`` decides, and ``LOCAL_RANK`` when it is not set. Everything else is the main
+    process: neither variable set, a value that is not a whole number, and a negative one (the
+    ``-1`` some scripts use for "not distributed"). A run of one process is therefore never
+    silenced by a stray value.
+    """
+    raw = _launcher_value(ENV_RANK) or _launcher_value(ENV_LOCAL_RANK)
+    if not raw:
+        return True
+    try:
+        return int(raw) <= 0
+    except ValueError:
+        return True
+
+
+def _launcher_value(variable: str) -> str | None:
+    """A rank variable's value, unless the variable holds a hyperparameter instead.
+
+    A declared hyperparameter is passed as an environment variable of its own name (see
+    :func:`hyperparameters`). One named ``RANK``, or ``rank`` on Windows, would otherwise be read
+    as a rank, and a LoRA rank of 8 would stop a run of one process from recording anything.
+    """
+    fold = str.upper if _ENV_NAMES_IGNORE_CASE else str
+    if any(fold(name) == variable for name in _declared()):
+        return None
+    return os.environ.get(variable)
 
 
 def run_dir() -> Path:
@@ -186,8 +230,11 @@ def log(metrics: Mapping[str, Any], step: int | None = None, **more: Any) -> Non
 
     Appends one JSON line per call. Non-finite numbers become null. Never raises. Without ``step``
     the line is the run's summary (final test scores, say): the platform lists it beside the curves
-    rather than plotting it as a point.
+    rather than plotting it as a point. In a run of several processes (one per GPU) only rank 0
+    writes, so a metric is recorded once and not once per GPU.
     """
+    if not _is_main_process():
+        return
     try:
         record: dict[str, Any] = {}
         record.update(metrics)
@@ -234,6 +281,8 @@ ENV_OBJECTIVE = "TAMARIND_OBJECTIVE"
 # their objective score: the only directories the SDK ever deletes.
 _managed: list[tuple[Path, float | None]] = []
 _next_index = 0
+# The directory a process other than rank 0 is handed by `tm.checkpoint()`, made on first use.
+_scratch: Path | None = None
 
 
 def _objective() -> tuple[str, str] | None:
@@ -352,6 +401,26 @@ def _prune(new: Path, objective: tuple[str, str] | None) -> None:
     _managed = remaining
 
 
+def _scratch_checkpoint_dir() -> Path:
+    """Where a process other than rank 0 saves when it asks for a checkpoint directory.
+
+    One directory per process, outside the run and handed back by every call. Rank 0 owns the
+    run's checkpoint directories: it creates, records and prunes them, so another process must
+    not be given one to write into. A script that saves from every rank still gets a directory
+    its save succeeds in, and what it writes there is neither uploaded nor registered. Reusing
+    the one directory keeps that to a single checkpoint's size on disk.
+    """
+    global _scratch
+    if _scratch is None:
+        _scratch = Path(tempfile.mkdtemp(prefix="tamarind-unrecorded-checkpoint-"))
+        print(
+            "[tamarind] this process is not rank 0, so tm.checkpoint() records nothing here and "
+            f"returns {_scratch}, which is not part of the run; save the model from rank 0",
+            file=sys.stderr,
+        )
+    return _scratch
+
+
 def checkpoint(
     path: str | os.PathLike[str] | None = None,
     *,
@@ -368,13 +437,21 @@ def checkpoint(
     checkpoint starts in case this save fails. The platform registers the best recorded checkpoint
     as the model, with the metrics logged at its step; with no objective, the latest one. A
     ``path`` you pass is used as given and never deleted.
+
+    In a run of several processes (one per GPU) only rank 0 records and prunes. Any other
+    process gets a directory that exists and that it may save into, with nothing recorded: the
+    ``path`` you passed, resolved as on rank 0, or else a scratch directory outside the run.
     """
     global _managed
     # Never raises: a directory that cannot be created is reported, and the path is still
     # returned so the script's own save shows the real error where it happens.
     managed = path is None
+    main = _is_main_process()
     try:
-        if managed:
+        if managed and not main:
+            target = _scratch_checkpoint_dir()
+            enroll = False
+        elif managed:
             target = _default_checkpoint_dir(step)
             if _checkpoint_root().is_symlink() or target.is_symlink():
                 # Never hand back a destination that leads outside the run: save into a fresh
@@ -406,6 +483,8 @@ def checkpoint(
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         print(f"[tamarind] could not create checkpoint directory {target}: {exc}", file=sys.stderr)
+    if not main:
+        return target
     try:
         record: dict[str, Any] = {"time": time.time(), "path": str(target)}
         if step is not None:

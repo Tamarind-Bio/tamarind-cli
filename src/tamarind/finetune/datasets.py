@@ -482,10 +482,14 @@ def log_dataset(
     row when hashing every column is not wanted (``key="sequence"``).
 
     Only a fingerprint of the rows, their count and the name are recorded. A later call with the
-    same role replaces the earlier one. Never raises.
+    same role replaces the earlier one. Never raises. In a run of several processes (one per
+    GPU) only rank 0 records, as for ``tm.log``.
     """
     from tamarind.finetune import runtime
 
+    if not runtime._is_main_process():
+        # Before the fingerprint, which reads every row: the other ranks have nothing to add.
+        return
     known = _role(role)
     if known is None:
         _note(f"not recording a dataset with role {role!r}: use one of {', '.join(ROLES)}")
@@ -656,9 +660,12 @@ def _take(dataset: Any, part: Any) -> Any:
 def report_split(dataset: Any, parts: Any) -> None:
     """Record what a splitter returned for ``dataset``: ``(train, validation)`` or
     ``(train, validation, test)``, each a list of row positions, a boolean mask, or the rows
-    themselves. Never raises; a shape it does not recognize is left unreported with one note."""
+    themselves. Never raises; a shape it does not recognize is left unreported with one note.
+    In a run of several processes (one per GPU) only rank 0 records, as for ``tm.log``."""
     from tamarind.finetune import runtime
 
+    if not runtime._is_main_process():
+        return
     try:
         if not isinstance(parts, (tuple, list)) or not 2 <= len(parts) <= 3:
             _note(

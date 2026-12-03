@@ -13,7 +13,8 @@ from tamarind.finetune import datasets, decorators, runtime
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     decorators.reset_registry()
-    monkeypatch.delenv(runtime.ENV_RUN_DIR, raising=False)
+    for name in (runtime.ENV_RUN_DIR, runtime.ENV_RANK, runtime.ENV_LOCAL_RANK):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
     yield
     decorators.reset_registry()
@@ -766,6 +767,49 @@ def test_on_the_platform_the_record_goes_to_the_run_dir(
     monkeypatch.setenv(runtime.ENV_RUN_DIR, str(out))
     tm.log_dataset(ROWS)
     assert (out / datasets.DATASETS_FILENAME).exists()
+
+
+# --- several processes, one per GPU -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("variable", [runtime.ENV_RANK, runtime.ENV_LOCAL_RANK])
+def test_only_rank_zero_records_a_dataset(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+    variable: str,
+):
+    fingerprinted = []
+    real = datasets.fingerprint
+    monkeypatch.setattr(
+        datasets, "fingerprint", lambda *a, **k: fingerprinted.append(1) or real(*a, **k)
+    )
+    monkeypatch.setenv(variable, "1")
+    tm.log_dataset(ROWS, role="train")
+    tm.log_dataset(ROWS, role="nonsense")
+    assert not (tmp_path / runtime.LOCAL_RUN_DIR).exists()
+    # Nothing read and nothing said: rank 0 hashes the rows and reports a bad role, once.
+    assert fingerprinted == []
+    assert capsys.readouterr().err == ""
+    monkeypatch.setenv(variable, "0")
+    tm.log_dataset(ROWS, role="train")
+    assert [record["role"] for record in _recorded(tmp_path)] == ["train"]
+
+
+@pytest.mark.parametrize("variable", [runtime.ENV_RANK, runtime.ENV_LOCAL_RANK])
+def test_only_rank_zero_records_a_split_and_every_rank_gets_its_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, variable: str
+):
+    @tm.splitter
+    def split(dataset):
+        return [0, 2], [1]
+
+    monkeypatch.setenv(variable, "1")
+    assert split(ROWS) == ([0, 2], [1])
+    assert not (tmp_path / runtime.LOCAL_RUN_DIR).exists()
+    monkeypatch.setenv(variable, "0")
+    assert split(ROWS) == ([0, 2], [1])
+    assert [record["role"] for record in _recorded(tmp_path)] == ["train", "validation"]
 
 
 # --- @tm.splitter ----------------------------------------------------------------------------
