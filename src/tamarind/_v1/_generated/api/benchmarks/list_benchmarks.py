@@ -13,8 +13,8 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 25,
-    scope: str | Unset = "mine",
+    limit: int | Unset = UNSET,
+    scope: str | Unset = UNSET,
     group_id: None | Unset | UUID = UNSET,
     created_by: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -127,8 +127,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 25,
-    scope: str | Unset = "mine",
+    limit: int | Unset = UNSET,
+    scope: str | Unset = UNSET,
     group_id: None | Unset | UUID = UNSET,
     created_by: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -146,8 +146,8 @@ def sync_detailed(
 
     Args:
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 25.
-        scope (str | Unset):  Default: 'mine'.
+        limit (int | Unset): Default: 25.
+        scope (str | Unset): Default: 'mine'.
         group_id (None | Unset | UUID):
         created_by (None | str | Unset):
         tamarind_version (str | Unset):
@@ -180,8 +180,8 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 25,
-    scope: str | Unset = "mine",
+    limit: int | Unset = UNSET,
+    scope: str | Unset = UNSET,
     group_id: None | Unset | UUID = UNSET,
     created_by: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -199,8 +199,8 @@ def sync(
 
     Args:
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 25.
-        scope (str | Unset):  Default: 'mine'.
+        limit (int | Unset): Default: 25.
+        scope (str | Unset): Default: 'mine'.
         group_id (None | Unset | UUID):
         created_by (None | str | Unset):
         tamarind_version (str | Unset):
@@ -228,8 +228,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 25,
-    scope: str | Unset = "mine",
+    limit: int | Unset = UNSET,
+    scope: str | Unset = UNSET,
     group_id: None | Unset | UUID = UNSET,
     created_by: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -247,8 +247,8 @@ async def asyncio_detailed(
 
     Args:
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 25.
-        scope (str | Unset):  Default: 'mine'.
+        limit (int | Unset): Default: 25.
+        scope (str | Unset): Default: 'mine'.
         group_id (None | Unset | UUID):
         created_by (None | str | Unset):
         tamarind_version (str | Unset):
@@ -279,8 +279,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     cursor: None | str | Unset = UNSET,
-    limit: int | Unset = 25,
-    scope: str | Unset = "mine",
+    limit: int | Unset = UNSET,
+    scope: str | Unset = UNSET,
     group_id: None | Unset | UUID = UNSET,
     created_by: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
@@ -298,8 +298,8 @@ async def asyncio(
 
     Args:
         cursor (None | str | Unset):
-        limit (int | Unset):  Default: 25.
-        scope (str | Unset):  Default: 'mine'.
+        limit (int | Unset): Default: 25.
+        scope (str | Unset): Default: 'mine'.
         group_id (None | Unset | UUID):
         created_by (None | str | Unset):
         tamarind_version (str | Unset):

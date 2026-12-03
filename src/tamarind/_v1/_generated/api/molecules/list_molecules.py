@@ -22,19 +22,19 @@ def _get_kwargs(
     node_run_id: None | str | Unset = UNSET,
     type_: list[MoleculeType] | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    mode: str | Unset = "default",
-    sequence_match: str | Unset = "subsequence",
+    mode: str | Unset = UNSET,
+    sequence_match: str | Unset = UNSET,
     molecules_per_group: int | None | Unset = UNSET,
     examples_per_group: int | None | Unset = UNSET,
     sequence: None | str | Unset = UNSET,
     filter_: list[str] | None | Unset = UNSET,
     tags: list[str] | None | Unset = UNSET,
-    scope: str | Unset = "mine",
-    sort_by: str | Unset = "added",
-    dir_: str | Unset = "desc",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    dir_: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    view: ListMoleculesView | Unset = ListMoleculesView.FULL,
+    view: ListMoleculesView | Unset = UNSET,
     search_caps: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -274,19 +274,19 @@ def sync_detailed(
     node_run_id: None | str | Unset = UNSET,
     type_: list[MoleculeType] | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    mode: str | Unset = "default",
-    sequence_match: str | Unset = "subsequence",
+    mode: str | Unset = UNSET,
+    sequence_match: str | Unset = UNSET,
     molecules_per_group: int | None | Unset = UNSET,
     examples_per_group: int | None | Unset = UNSET,
     sequence: None | str | Unset = UNSET,
     filter_: list[str] | None | Unset = UNSET,
     tags: list[str] | None | Unset = UNSET,
-    scope: str | Unset = "mine",
-    sort_by: str | Unset = "added",
-    dir_: str | Unset = "desc",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    dir_: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    view: ListMoleculesView | Unset = ListMoleculesView.FULL,
+    view: ListMoleculesView | Unset = UNSET,
     search_caps: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[MoleculeCapsPage | MoleculeCardCapsPage | MoleculeCardPage | MoleculePage | Problem]:
@@ -350,7 +350,7 @@ def sync_detailed(
             `nextCursor` value from the response into this parameter and send another request with the
             same filters. Repeat until `nextCursor` is null, even if a page is empty.
         view (ListMoleculesView | Unset): Return full molecules (default) or molecule cards.
-            Default: ListMoleculesView.FULL.
+            Default: 'full'.
         search_caps (None | str | Unset): Comma-separated list of capabilities. The response's
             `caps` field lists the values the API supports from your request.
         tamarind_version (str | Unset):
@@ -403,19 +403,19 @@ def sync(
     node_run_id: None | str | Unset = UNSET,
     type_: list[MoleculeType] | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    mode: str | Unset = "default",
-    sequence_match: str | Unset = "subsequence",
+    mode: str | Unset = UNSET,
+    sequence_match: str | Unset = UNSET,
     molecules_per_group: int | None | Unset = UNSET,
     examples_per_group: int | None | Unset = UNSET,
     sequence: None | str | Unset = UNSET,
     filter_: list[str] | None | Unset = UNSET,
     tags: list[str] | None | Unset = UNSET,
-    scope: str | Unset = "mine",
-    sort_by: str | Unset = "added",
-    dir_: str | Unset = "desc",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    dir_: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    view: ListMoleculesView | Unset = ListMoleculesView.FULL,
+    view: ListMoleculesView | Unset = UNSET,
     search_caps: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> MoleculeCapsPage | MoleculeCardCapsPage | MoleculeCardPage | MoleculePage | Problem | None:
@@ -479,7 +479,7 @@ def sync(
             `nextCursor` value from the response into this parameter and send another request with the
             same filters. Repeat until `nextCursor` is null, even if a page is empty.
         view (ListMoleculesView | Unset): Return full molecules (default) or molecule cards.
-            Default: ListMoleculesView.FULL.
+            Default: 'full'.
         search_caps (None | str | Unset): Comma-separated list of capabilities. The response's
             `caps` field lists the values the API supports from your request.
         tamarind_version (str | Unset):
@@ -527,19 +527,19 @@ async def asyncio_detailed(
     node_run_id: None | str | Unset = UNSET,
     type_: list[MoleculeType] | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    mode: str | Unset = "default",
-    sequence_match: str | Unset = "subsequence",
+    mode: str | Unset = UNSET,
+    sequence_match: str | Unset = UNSET,
     molecules_per_group: int | None | Unset = UNSET,
     examples_per_group: int | None | Unset = UNSET,
     sequence: None | str | Unset = UNSET,
     filter_: list[str] | None | Unset = UNSET,
     tags: list[str] | None | Unset = UNSET,
-    scope: str | Unset = "mine",
-    sort_by: str | Unset = "added",
-    dir_: str | Unset = "desc",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    dir_: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    view: ListMoleculesView | Unset = ListMoleculesView.FULL,
+    view: ListMoleculesView | Unset = UNSET,
     search_caps: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[MoleculeCapsPage | MoleculeCardCapsPage | MoleculeCardPage | MoleculePage | Problem]:
@@ -603,7 +603,7 @@ async def asyncio_detailed(
             `nextCursor` value from the response into this parameter and send another request with the
             same filters. Repeat until `nextCursor` is null, even if a page is empty.
         view (ListMoleculesView | Unset): Return full molecules (default) or molecule cards.
-            Default: ListMoleculesView.FULL.
+            Default: 'full'.
         search_caps (None | str | Unset): Comma-separated list of capabilities. The response's
             `caps` field lists the values the API supports from your request.
         tamarind_version (str | Unset):
@@ -654,19 +654,19 @@ async def asyncio(
     node_run_id: None | str | Unset = UNSET,
     type_: list[MoleculeType] | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    mode: str | Unset = "default",
-    sequence_match: str | Unset = "subsequence",
+    mode: str | Unset = UNSET,
+    sequence_match: str | Unset = UNSET,
     molecules_per_group: int | None | Unset = UNSET,
     examples_per_group: int | None | Unset = UNSET,
     sequence: None | str | Unset = UNSET,
     filter_: list[str] | None | Unset = UNSET,
     tags: list[str] | None | Unset = UNSET,
-    scope: str | Unset = "mine",
-    sort_by: str | Unset = "added",
-    dir_: str | Unset = "desc",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    sort_by: str | Unset = UNSET,
+    dir_: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
-    view: ListMoleculesView | Unset = ListMoleculesView.FULL,
+    view: ListMoleculesView | Unset = UNSET,
     search_caps: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> MoleculeCapsPage | MoleculeCardCapsPage | MoleculeCardPage | MoleculePage | Problem | None:
@@ -730,7 +730,7 @@ async def asyncio(
             `nextCursor` value from the response into this parameter and send another request with the
             same filters. Repeat until `nextCursor` is null, even if a page is empty.
         view (ListMoleculesView | Unset): Return full molecules (default) or molecule cards.
-            Default: ListMoleculesView.FULL.
+            Default: 'full'.
         search_caps (None | str | Unset): Comma-separated list of capabilities. The response's
             `caps` field lists the values the API supports from your request.
         tamarind_version (str | Unset):

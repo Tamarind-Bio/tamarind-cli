@@ -11,8 +11,8 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    scope: str | Unset = "mine",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -102,8 +102,8 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[MoleculeSchemaPage | Problem]:
@@ -114,7 +114,7 @@ def sync_detailed(
     Pass `scope=org` to include every schema in your organization.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         limit (int | Unset): Maximum number of items to return in one page. Default: 50.
         cursor (None | str | Unset): Pagination token from the previous response's `nextCursor`.
             Omit for the first page; follow `nextCursor` until null (an empty `items` page while
@@ -146,8 +146,8 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> MoleculeSchemaPage | Problem | None:
@@ -158,7 +158,7 @@ def sync(
     Pass `scope=org` to include every schema in your organization.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         limit (int | Unset): Maximum number of items to return in one page. Default: 50.
         cursor (None | str | Unset): Pagination token from the previous response's `nextCursor`.
             Omit for the first page; follow `nextCursor` until null (an empty `items` page while
@@ -185,8 +185,8 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[MoleculeSchemaPage | Problem]:
@@ -197,7 +197,7 @@ async def asyncio_detailed(
     Pass `scope=org` to include every schema in your organization.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         limit (int | Unset): Maximum number of items to return in one page. Default: 50.
         cursor (None | str | Unset): Pagination token from the previous response's `nextCursor`.
             Omit for the first page; follow `nextCursor` until null (an empty `items` page while
@@ -227,8 +227,8 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
-    limit: int | Unset = 50,
+    scope: str | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> MoleculeSchemaPage | Problem | None:
@@ -239,7 +239,7 @@ async def asyncio(
     Pass `scope=org` to include every schema in your organization.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         limit (int | Unset): Maximum number of items to return in one page. Default: 50.
         cursor (None | str | Unset): Pagination token from the previous response's `nextCursor`.
             Omit for the first page; follow `nextCursor` until null (an empty `items` page while

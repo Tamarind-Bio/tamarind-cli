@@ -14,8 +14,8 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     status: ListAssaysStatus | Unset = UNSET,
-    scope: ListAssaysScope | Unset = ListAssaysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListAssaysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -111,8 +111,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     status: ListAssaysStatus | Unset = UNSET,
-    scope: ListAssaysScope | Unset = ListAssaysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListAssaysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ListAssaysResponse200 | Problem]:
@@ -124,8 +124,8 @@ def sync_detailed(
 
     Args:
         status (ListAssaysStatus | Unset):
-        scope (ListAssaysScope | Unset):  Default: ListAssaysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListAssaysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -156,8 +156,8 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     status: ListAssaysStatus | Unset = UNSET,
-    scope: ListAssaysScope | Unset = ListAssaysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListAssaysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> ListAssaysResponse200 | Problem | None:
@@ -169,8 +169,8 @@ def sync(
 
     Args:
         status (ListAssaysStatus | Unset):
-        scope (ListAssaysScope | Unset):  Default: ListAssaysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListAssaysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -196,8 +196,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     status: ListAssaysStatus | Unset = UNSET,
-    scope: ListAssaysScope | Unset = ListAssaysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListAssaysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ListAssaysResponse200 | Problem]:
@@ -209,8 +209,8 @@ async def asyncio_detailed(
 
     Args:
         status (ListAssaysStatus | Unset):
-        scope (ListAssaysScope | Unset):  Default: ListAssaysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListAssaysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -239,8 +239,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     status: ListAssaysStatus | Unset = UNSET,
-    scope: ListAssaysScope | Unset = ListAssaysScope.MINE,
-    limit: int | Unset = 50,
+    scope: ListAssaysScope | Unset = UNSET,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> ListAssaysResponse200 | Problem | None:
@@ -252,8 +252,8 @@ async def asyncio(
 
     Args:
         status (ListAssaysStatus | Unset):
-        scope (ListAssaysScope | Unset):  Default: ListAssaysScope.MINE.
-        limit (int | Unset):  Default: 50.
+        scope (ListAssaysScope | Unset): Default: 'mine'.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

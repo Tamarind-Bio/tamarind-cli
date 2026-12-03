@@ -18,7 +18,7 @@ def _get_kwargs(
     template_id: None | str | Unset = UNSET,
     scope: ListPipelineRunsScopeType0 | None | Unset = UNSET,
     source: ListPipelineRunsSourceType0 | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -144,7 +144,7 @@ def sync_detailed(
     template_id: None | str | Unset = UNSET,
     scope: ListPipelineRunsScopeType0 | None | Unset = UNSET,
     source: ListPipelineRunsSourceType0 | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineRunPage | Problem]:
@@ -198,7 +198,7 @@ def sync(
     template_id: None | str | Unset = UNSET,
     scope: ListPipelineRunsScopeType0 | None | Unset = UNSET,
     source: ListPipelineRunsSourceType0 | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineRunPage | Problem | None:
@@ -247,7 +247,7 @@ async def asyncio_detailed(
     template_id: None | str | Unset = UNSET,
     scope: ListPipelineRunsScopeType0 | None | Unset = UNSET,
     source: ListPipelineRunsSourceType0 | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineRunPage | Problem]:
@@ -299,7 +299,7 @@ async def asyncio(
     template_id: None | str | Unset = UNSET,
     scope: ListPipelineRunsScopeType0 | None | Unset = UNSET,
     source: ListPipelineRunsSourceType0 | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineRunPage | Problem | None:

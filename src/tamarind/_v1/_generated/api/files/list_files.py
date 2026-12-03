@@ -13,11 +13,11 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     folder: str | Unset = UNSET,
-    recursive: bool | Unset = False,
+    recursive: bool | Unset = UNSET,
     extension: list[str] | Unset = UNSET,
     type_: ListFilesType | Unset = UNSET,
     search: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -124,11 +124,11 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     folder: str | Unset = UNSET,
-    recursive: bool | Unset = False,
+    recursive: bool | Unset = UNSET,
     extension: list[str] | Unset = UNSET,
     type_: ListFilesType | Unset = UNSET,
     search: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[FileEntryPage | Problem]:
@@ -154,11 +154,11 @@ def sync_detailed(
 
     Args:
         folder (str | Unset):
-        recursive (bool | Unset):  Default: False.
+        recursive (bool | Unset): Default: False.
         extension (list[str] | Unset):
         type_ (ListFilesType | Unset):
         search (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -192,11 +192,11 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     folder: str | Unset = UNSET,
-    recursive: bool | Unset = False,
+    recursive: bool | Unset = UNSET,
     extension: list[str] | Unset = UNSET,
     type_: ListFilesType | Unset = UNSET,
     search: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> FileEntryPage | Problem | None:
@@ -222,11 +222,11 @@ def sync(
 
     Args:
         folder (str | Unset):
-        recursive (bool | Unset):  Default: False.
+        recursive (bool | Unset): Default: False.
         extension (list[str] | Unset):
         type_ (ListFilesType | Unset):
         search (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -255,11 +255,11 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     folder: str | Unset = UNSET,
-    recursive: bool | Unset = False,
+    recursive: bool | Unset = UNSET,
     extension: list[str] | Unset = UNSET,
     type_: ListFilesType | Unset = UNSET,
     search: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[FileEntryPage | Problem]:
@@ -285,11 +285,11 @@ async def asyncio_detailed(
 
     Args:
         folder (str | Unset):
-        recursive (bool | Unset):  Default: False.
+        recursive (bool | Unset): Default: False.
         extension (list[str] | Unset):
         type_ (ListFilesType | Unset):
         search (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -321,11 +321,11 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     folder: str | Unset = UNSET,
-    recursive: bool | Unset = False,
+    recursive: bool | Unset = UNSET,
     extension: list[str] | Unset = UNSET,
     type_: ListFilesType | Unset = UNSET,
     search: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> FileEntryPage | Problem | None:
@@ -351,11 +351,11 @@ async def asyncio(
 
     Args:
         folder (str | Unset):
-        recursive (bool | Unset):  Default: False.
+        recursive (bool | Unset): Default: False.
         extension (list[str] | Unset):
         type_ (ListFilesType | Unset):
         search (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

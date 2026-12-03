@@ -13,7 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     provider: ListAssayTypesProvider | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -103,7 +103,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     provider: ListAssayTypesProvider | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[AssayTypePage | Problem]:
@@ -116,7 +116,7 @@ def sync_detailed(
 
     Args:
         provider (ListAssayTypesProvider | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -146,7 +146,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     provider: ListAssayTypesProvider | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> AssayTypePage | Problem | None:
@@ -159,7 +159,7 @@ def sync(
 
     Args:
         provider (ListAssayTypesProvider | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -184,7 +184,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     provider: ListAssayTypesProvider | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[AssayTypePage | Problem]:
@@ -197,7 +197,7 @@ async def asyncio_detailed(
 
     Args:
         provider (ListAssayTypesProvider | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -225,7 +225,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     provider: ListAssayTypesProvider | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> AssayTypePage | Problem | None:
@@ -238,7 +238,7 @@ async def asyncio(
 
     Args:
         provider (ListAssayTypesProvider | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

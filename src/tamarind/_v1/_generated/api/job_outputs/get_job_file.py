@@ -15,7 +15,7 @@ def _get_kwargs(
     job_id: str,
     *,
     path: str,
-    delivery: GetJobFileDelivery | Unset = GetJobFileDelivery.URL,
+    delivery: GetJobFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -119,7 +119,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetJobFileDelivery | Unset = GetJobFileDelivery.URL,
+    delivery: GetJobFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | DownloadLink | Problem]:
     """Download one file a job or a batch produced
@@ -134,7 +134,7 @@ def sync_detailed(
     Args:
         job_id (str):
         path (str):
-        delivery (GetJobFileDelivery | Unset):  Default: GetJobFileDelivery.URL.
+        delivery (GetJobFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -164,7 +164,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetJobFileDelivery | Unset = GetJobFileDelivery.URL,
+    delivery: GetJobFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | DownloadLink | Problem | None:
     """Download one file a job or a batch produced
@@ -179,7 +179,7 @@ def sync(
     Args:
         job_id (str):
         path (str):
-        delivery (GetJobFileDelivery | Unset):  Default: GetJobFileDelivery.URL.
+        delivery (GetJobFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -204,7 +204,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetJobFileDelivery | Unset = GetJobFileDelivery.URL,
+    delivery: GetJobFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | DownloadLink | Problem]:
     """Download one file a job or a batch produced
@@ -219,7 +219,7 @@ async def asyncio_detailed(
     Args:
         job_id (str):
         path (str):
-        delivery (GetJobFileDelivery | Unset):  Default: GetJobFileDelivery.URL.
+        delivery (GetJobFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -247,7 +247,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetJobFileDelivery | Unset = GetJobFileDelivery.URL,
+    delivery: GetJobFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | DownloadLink | Problem | None:
     """Download one file a job or a batch produced
@@ -262,7 +262,7 @@ async def asyncio(
     Args:
         job_id (str):
         path (str):
-        delivery (GetJobFileDelivery | Unset):  Default: GetJobFileDelivery.URL.
+        delivery (GetJobFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:

@@ -13,7 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     job_id: str,
     *,
-    max_bytes: int | Unset = 65536,
+    max_bytes: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -104,7 +104,7 @@ def sync_detailed(
     job_id: str,
     *,
     client: AuthenticatedClient | Client,
-    max_bytes: int | Unset = 65536,
+    max_bytes: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobLogChunk | Problem]:
@@ -131,7 +131,7 @@ def sync_detailed(
 
     Args:
         job_id (str):
-        max_bytes (int | Unset):  Default: 65536.
+        max_bytes (int | Unset): Default: 65536.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -161,7 +161,7 @@ def sync(
     job_id: str,
     *,
     client: AuthenticatedClient | Client,
-    max_bytes: int | Unset = 65536,
+    max_bytes: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobLogChunk | Problem | None:
@@ -188,7 +188,7 @@ def sync(
 
     Args:
         job_id (str):
-        max_bytes (int | Unset):  Default: 65536.
+        max_bytes (int | Unset): Default: 65536.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -213,7 +213,7 @@ async def asyncio_detailed(
     job_id: str,
     *,
     client: AuthenticatedClient | Client,
-    max_bytes: int | Unset = 65536,
+    max_bytes: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[JobLogChunk | Problem]:
@@ -240,7 +240,7 @@ async def asyncio_detailed(
 
     Args:
         job_id (str):
-        max_bytes (int | Unset):  Default: 65536.
+        max_bytes (int | Unset): Default: 65536.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -268,7 +268,7 @@ async def asyncio(
     job_id: str,
     *,
     client: AuthenticatedClient | Client,
-    max_bytes: int | Unset = 65536,
+    max_bytes: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> JobLogChunk | Problem | None:
@@ -295,7 +295,7 @@ async def asyncio(
 
     Args:
         job_id (str):
-        max_bytes (int | Unset):  Default: 65536.
+        max_bytes (int | Unset): Default: 65536.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

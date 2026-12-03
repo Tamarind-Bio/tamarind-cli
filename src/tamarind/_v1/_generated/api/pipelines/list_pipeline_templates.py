@@ -15,7 +15,7 @@ def _get_kwargs(
     published: bool | None | Unset = UNSET,
     scope: ListPipelineTemplatesScopeType0 | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -129,7 +129,7 @@ def sync_detailed(
     published: bool | None | Unset = UNSET,
     scope: ListPipelineTemplatesScopeType0 | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineTemplatePage | Problem]:
@@ -178,7 +178,7 @@ def sync(
     published: bool | None | Unset = UNSET,
     scope: ListPipelineTemplatesScopeType0 | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineTemplatePage | Problem | None:
@@ -222,7 +222,7 @@ async def asyncio_detailed(
     published: bool | None | Unset = UNSET,
     scope: ListPipelineTemplatesScopeType0 | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[PipelineTemplatePage | Problem]:
@@ -269,7 +269,7 @@ async def asyncio(
     published: bool | None | Unset = UNSET,
     scope: ListPipelineTemplatesScopeType0 | None | Unset = UNSET,
     search: None | str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> PipelineTemplatePage | Problem | None:

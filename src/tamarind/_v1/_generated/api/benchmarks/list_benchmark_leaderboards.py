@@ -11,10 +11,10 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    scope: str | Unset = "mine",
+    scope: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     tool: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -115,10 +115,10 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
+    scope: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     tool: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[BenchmarkLeaderboardList | Problem]:
     """List Benchmark Leaderboards
@@ -137,10 +137,10 @@ def sync_detailed(
     `organization_required`.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         task (None | str | Unset):
         tool (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         tamarind_version (str | Unset):
 
     Raises:
@@ -169,10 +169,10 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
+    scope: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     tool: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> BenchmarkLeaderboardList | Problem | None:
     """List Benchmark Leaderboards
@@ -191,10 +191,10 @@ def sync(
     `organization_required`.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         task (None | str | Unset):
         tool (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         tamarind_version (str | Unset):
 
     Raises:
@@ -218,10 +218,10 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
+    scope: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     tool: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[BenchmarkLeaderboardList | Problem]:
     """List Benchmark Leaderboards
@@ -240,10 +240,10 @@ async def asyncio_detailed(
     `organization_required`.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         task (None | str | Unset):
         tool (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         tamarind_version (str | Unset):
 
     Raises:
@@ -270,10 +270,10 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    scope: str | Unset = "mine",
+    scope: str | Unset = UNSET,
     task: None | str | Unset = UNSET,
     tool: None | str | Unset = UNSET,
-    limit: int | Unset = 100,
+    limit: int | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> BenchmarkLeaderboardList | Problem | None:
     """List Benchmark Leaderboards
@@ -292,10 +292,10 @@ async def asyncio(
     `organization_required`.
 
     Args:
-        scope (str | Unset):  Default: 'mine'.
+        scope (str | Unset): Default: 'mine'.
         task (None | str | Unset):
         tool (None | str | Unset):
-        limit (int | Unset):  Default: 100.
+        limit (int | Unset): Default: 100.
         tamarind_version (str | Unset):
 
     Raises:

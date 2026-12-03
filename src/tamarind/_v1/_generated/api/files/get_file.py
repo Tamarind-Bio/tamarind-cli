@@ -13,7 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     path: str,
-    delivery: GetFileDelivery | Unset = GetFileDelivery.URL,
+    delivery: GetFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -114,7 +114,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetFileDelivery | Unset = GetFileDelivery.URL,
+    delivery: GetFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | DownloadLink | Problem]:
     """Download a workspace file
@@ -124,7 +124,7 @@ def sync_detailed(
 
     Args:
         path (str):
-        delivery (GetFileDelivery | Unset):  Default: GetFileDelivery.URL.
+        delivery (GetFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -152,7 +152,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetFileDelivery | Unset = GetFileDelivery.URL,
+    delivery: GetFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | DownloadLink | Problem | None:
     """Download a workspace file
@@ -162,7 +162,7 @@ def sync(
 
     Args:
         path (str):
-        delivery (GetFileDelivery | Unset):  Default: GetFileDelivery.URL.
+        delivery (GetFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -185,7 +185,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetFileDelivery | Unset = GetFileDelivery.URL,
+    delivery: GetFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | DownloadLink | Problem]:
     """Download a workspace file
@@ -195,7 +195,7 @@ async def asyncio_detailed(
 
     Args:
         path (str):
-        delivery (GetFileDelivery | Unset):  Default: GetFileDelivery.URL.
+        delivery (GetFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:
@@ -221,7 +221,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     path: str,
-    delivery: GetFileDelivery | Unset = GetFileDelivery.URL,
+    delivery: GetFileDelivery | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | DownloadLink | Problem | None:
     """Download a workspace file
@@ -231,7 +231,7 @@ async def asyncio(
 
     Args:
         path (str):
-        delivery (GetFileDelivery | Unset):  Default: GetFileDelivery.URL.
+        delivery (GetFileDelivery | Unset): Default: 'url'.
         tamarind_version (str | Unset):
 
     Raises:

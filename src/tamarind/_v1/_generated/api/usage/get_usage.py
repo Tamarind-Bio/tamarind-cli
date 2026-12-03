@@ -15,14 +15,14 @@ from ...types import UNSET, Response, Unset
 
 def _get_kwargs(
     *,
-    metric: GetUsageMetric | Unset = GetUsageMetric.WEIGHTEDHOURS,
+    metric: GetUsageMetric | Unset = UNSET,
     group_by: list[GetUsageGroupByItem] | Unset = UNSET,
     from_: datetime.datetime | Unset = UNSET,
     to: datetime.datetime | Unset = UNSET,
-    scope: GetUsageScope | Unset = GetUsageScope.MINE,
+    scope: GetUsageScope | Unset = UNSET,
     organization_slug: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -140,14 +140,14 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    metric: GetUsageMetric | Unset = GetUsageMetric.WEIGHTEDHOURS,
+    metric: GetUsageMetric | Unset = UNSET,
     group_by: list[GetUsageGroupByItem] | Unset = UNSET,
     from_: datetime.datetime | Unset = UNSET,
     to: datetime.datetime | Unset = UNSET,
-    scope: GetUsageScope | Unset = GetUsageScope.MINE,
+    scope: GetUsageScope | Unset = UNSET,
     organization_slug: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | UsagePage]:
@@ -178,14 +178,14 @@ def sync_detailed(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset):  Default: GetUsageMetric.WEIGHTEDHOURS.
+        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
-        scope (GetUsageScope | Unset):  Default: GetUsageScope.MINE.
+        scope (GetUsageScope | Unset): Default: 'mine'.
         organization_slug (str | Unset):
         api_key_id (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -220,14 +220,14 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    metric: GetUsageMetric | Unset = GetUsageMetric.WEIGHTEDHOURS,
+    metric: GetUsageMetric | Unset = UNSET,
     group_by: list[GetUsageGroupByItem] | Unset = UNSET,
     from_: datetime.datetime | Unset = UNSET,
     to: datetime.datetime | Unset = UNSET,
-    scope: GetUsageScope | Unset = GetUsageScope.MINE,
+    scope: GetUsageScope | Unset = UNSET,
     organization_slug: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | UsagePage | None:
@@ -258,14 +258,14 @@ def sync(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset):  Default: GetUsageMetric.WEIGHTEDHOURS.
+        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
-        scope (GetUsageScope | Unset):  Default: GetUsageScope.MINE.
+        scope (GetUsageScope | Unset): Default: 'mine'.
         organization_slug (str | Unset):
         api_key_id (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -295,14 +295,14 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    metric: GetUsageMetric | Unset = GetUsageMetric.WEIGHTEDHOURS,
+    metric: GetUsageMetric | Unset = UNSET,
     group_by: list[GetUsageGroupByItem] | Unset = UNSET,
     from_: datetime.datetime | Unset = UNSET,
     to: datetime.datetime | Unset = UNSET,
-    scope: GetUsageScope | Unset = GetUsageScope.MINE,
+    scope: GetUsageScope | Unset = UNSET,
     organization_slug: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Problem | UsagePage]:
@@ -333,14 +333,14 @@ async def asyncio_detailed(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset):  Default: GetUsageMetric.WEIGHTEDHOURS.
+        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
-        scope (GetUsageScope | Unset):  Default: GetUsageScope.MINE.
+        scope (GetUsageScope | Unset): Default: 'mine'.
         organization_slug (str | Unset):
         api_key_id (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 
@@ -373,14 +373,14 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    metric: GetUsageMetric | Unset = GetUsageMetric.WEIGHTEDHOURS,
+    metric: GetUsageMetric | Unset = UNSET,
     group_by: list[GetUsageGroupByItem] | Unset = UNSET,
     from_: datetime.datetime | Unset = UNSET,
     to: datetime.datetime | Unset = UNSET,
-    scope: GetUsageScope | Unset = GetUsageScope.MINE,
+    scope: GetUsageScope | Unset = UNSET,
     organization_slug: str | Unset = UNSET,
     api_key_id: str | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Problem | UsagePage | None:
@@ -411,14 +411,14 @@ async def asyncio(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset):  Default: GetUsageMetric.WEIGHTEDHOURS.
+        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
-        scope (GetUsageScope | Unset):  Default: GetUsageScope.MINE.
+        scope (GetUsageScope | Unset): Default: 'mine'.
         organization_slug (str | Unset):
         api_key_id (str | Unset):
-        limit (int | Unset):  Default: 50.
+        limit (int | Unset): Default: 50.
         cursor (str | Unset):
         tamarind_version (str | Unset):
 

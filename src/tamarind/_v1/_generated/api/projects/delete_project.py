@@ -13,7 +13,7 @@ def _get_kwargs(
     project_id: str,
     *,
     move_to_project_id: str | Unset = UNSET,
-    confirm_job_removal: bool | Unset = False,
+    confirm_job_removal: bool | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -113,7 +113,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     move_to_project_id: str | Unset = UNSET,
-    confirm_job_removal: bool | Unset = False,
+    confirm_job_removal: bool | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | Problem]:
     """Delete a project. Its jobs are kept
@@ -144,7 +144,7 @@ def sync_detailed(
     Args:
         project_id (str):
         move_to_project_id (str | Unset):
-        confirm_job_removal (bool | Unset):  Default: False.
+        confirm_job_removal (bool | Unset): Default: False.
         tamarind_version (str | Unset):
 
     Raises:
@@ -174,7 +174,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     move_to_project_id: str | Unset = UNSET,
-    confirm_job_removal: bool | Unset = False,
+    confirm_job_removal: bool | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | Problem | None:
     """Delete a project. Its jobs are kept
@@ -205,7 +205,7 @@ def sync(
     Args:
         project_id (str):
         move_to_project_id (str | Unset):
-        confirm_job_removal (bool | Unset):  Default: False.
+        confirm_job_removal (bool | Unset): Default: False.
         tamarind_version (str | Unset):
 
     Raises:
@@ -230,7 +230,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     move_to_project_id: str | Unset = UNSET,
-    confirm_job_removal: bool | Unset = False,
+    confirm_job_removal: bool | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[Any | Problem]:
     """Delete a project. Its jobs are kept
@@ -261,7 +261,7 @@ async def asyncio_detailed(
     Args:
         project_id (str):
         move_to_project_id (str | Unset):
-        confirm_job_removal (bool | Unset):  Default: False.
+        confirm_job_removal (bool | Unset): Default: False.
         tamarind_version (str | Unset):
 
     Raises:
@@ -289,7 +289,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     move_to_project_id: str | Unset = UNSET,
-    confirm_job_removal: bool | Unset = False,
+    confirm_job_removal: bool | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Any | Problem | None:
     """Delete a project. Its jobs are kept
@@ -320,7 +320,7 @@ async def asyncio(
     Args:
         project_id (str):
         move_to_project_id (str | Unset):
-        confirm_job_removal (bool | Unset):  Default: False.
+        confirm_job_removal (bool | Unset): Default: False.
         tamarind_version (str | Unset):
 
     Raises:

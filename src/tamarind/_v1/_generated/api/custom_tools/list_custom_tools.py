@@ -14,7 +14,7 @@ def _get_kwargs(
     *,
     status: CustomToolStatus | None | Unset = UNSET,
     published: bool | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -120,7 +120,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     status: CustomToolStatus | None | Unset = UNSET,
     published: bool | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[CustomToolPage | Problem]:
@@ -166,7 +166,7 @@ def sync(
     client: AuthenticatedClient | Client,
     status: CustomToolStatus | None | Unset = UNSET,
     published: bool | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> CustomToolPage | Problem | None:
@@ -207,7 +207,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     status: CustomToolStatus | None | Unset = UNSET,
     published: bool | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[CustomToolPage | Problem]:
@@ -251,7 +251,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     status: CustomToolStatus | None | Unset = UNSET,
     published: bool | None | Unset = UNSET,
-    limit: int | Unset = 50,
+    limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
     tamarind_version: str | Unset = UNSET,
 ) -> CustomToolPage | Problem | None:
