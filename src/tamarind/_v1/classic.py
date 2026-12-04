@@ -797,15 +797,27 @@ def get_files(client: Router, params: dict[str, Any]) -> list[str]:
     passes only the folder and includeFolders), so neither does this."""
     folder = params.get("folder") or None
     with_folders = str(params.get("includeFolders")).lower() == "true"
-    entries = list(_entries(client, **({"folder": folder} if folder else {})))
+    query = {"folder": folder} if folder else {}
+    if not with_folders:
+        query["type_"] = "file"  # an account can have tens of thousands of folders
+    entries = list(_entries(client, **query))
     files = [e for e in entries if e.get("type") == "file" and not str(e.get("path", "")).endswith(".zip")]
     files.sort(key=lambda e: str(e.get("modifiedAt") or ""), reverse=True)
     paths = [str(e.get("path")) for e in files]
     if with_folders:
         folders = [str(e.get("path")).rstrip("/") + "/" for e in entries if e.get("type") == "folder"]
         paths = folders + paths
-    rest = sorted(paths[5:], key=lambda path: (path.casefold(), path))
-    return paths[:5] + rest
+    return paths[:5] + sorted(paths[5:], key=_locale_key)
+
+
+# classic sorts with JavaScript's localeCompare: punctuation in this order, then digits, then
+# letters without regard to case (lower case first when nothing else differs).
+_PUNCTUATION = {c: i for i, c in enumerate(" _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$")}
+
+
+def _locale_key(path: str) -> tuple[list[tuple[int, int, str]], str]:
+    parts = [(0, _PUNCTUATION[c], "") if c in _PUNCTUATION else (1, 0, c) for c in path.casefold()]
+    return parts, path.swapcase()
 
 
 def get_folders(client: Router, params: dict[str, Any]) -> dict[str, Any]:

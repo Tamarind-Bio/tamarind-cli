@@ -1085,6 +1085,29 @@ def test_files_list_in_a_folder(env):
     env.v1.answers["files.list"] = _page({"path": "runs/x.pdb", "type": "file"})
     out = json.loads(env.run("v1", "--json", "files", "list", "--folder", "runs").stdout)
     assert out["files"] == ["runs/x.pdb"] and env.v1.calls[-1][2]["folder"] == "runs"
+    assert env.v1.calls[-1][2]["type_"] == "file"
+
+
+@pytest.mark.parametrize("command", ["list", "stats"])
+def test_files_list_and_stats_ask_only_for_files(env, command):
+    # An account can have tens of thousands of folders: reading them took minutes.
+    env.v1.answers["files.list"] = _page(*(e for e in ENTRIES if e["type"] == "file"))
+    assert env.run("v1", "--json", "files", command).exit_code == 0
+    calls = [c for c in env.v1.calls if c[0] == "files.list"]
+    assert calls == [("files.list", (), {"type_": "file", "limit": 200, "cursor": None})]
+
+
+def test_files_listing_with_folders_reads_both(monkeypatch):
+    asked: list[dict] = []
+    monkeypatch.setattr(classic, "_entries", lambda client, **query: asked.append(query) or ENTRIES)
+    paths = classic.get_files(None, {"includeFolders": "true", "folder": "a"})  # type: ignore[arg-type]
+    assert asked == [{"folder": "a"}] and paths[0] == "runs/"
+
+
+def test_files_after_the_newest_five_are_in_javascripts_order():
+    # ["a_b", "a-b", "a.b", "a1", "aa", "Aa", "ab", "B"].sort((x, y) => x.localeCompare(y))
+    names = ["a_b", "a-b", "a.b", "a1", "aa", "Aa", "ab", "B"]
+    assert sorted(reversed(names), key=classic._locale_key) == names
 
 
 def test_files_folders_are_v1s_folder_page(env):
