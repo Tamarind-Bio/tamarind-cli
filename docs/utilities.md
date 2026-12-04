@@ -77,7 +77,8 @@ findings as dicts with `check`, `severity`, `count` and `message`; a finding nev
 
 The numeric metrics use the definitions Tamarind benchmarks use, so a score during training is
 the score the leaderboard shows. A statistic that is undefined (one class only, too few rows) is
-`None`, never NaN. All take `(predictions, truths)`, in that order, as `@tm.evaluator` does.
+`None`, never NaN, and a row missing either value is left out. All take `(predictions, truths)`,
+in that order, as `@tm.evaluator` does.
 
 ```python
 predictions = [y + random.gauss(0, 1) for y in val_y]  # stands in for a model's output
@@ -85,15 +86,129 @@ print(tm.metrics.regression(predictions, val_y, only=["spearman", "rmse"]))
 print(tm.metrics.bootstrap_ci(tm.metrics.spearman, predictions, val_y, n=200))
 ```
 
-`classification` and `screening` bundle the class and ranking metrics. `paired_bootstrap` says
-whether two models scored on the same rows really differ, and `per_group` averages a metric over
-targets so one large target does not dominate. `tm.metrics.DIRECTIONS` says whether each metric
-is better high or low.
+Every metric, and whether a higher or lower value is better (`tm.metrics.DIRECTIONS` has the same).
+For numbers:
+
+| Metric | Better | Measures |
+|---|---|---|
+| `spearman`, `pearson`, `kendall` | high | rank, linear and pairwise-order agreement |
+| `r2` | high | 1 minus the squared error over the truths' variance; below 0 is worse than guessing their mean |
+| `rmse`, `mae`, `median_abs_error` | low | error in the units of the truths; `rmse` weighs big misses most |
+| `within_tolerance` | high | share of rows within `tolerance` of the truth |
+| `ndcg` | high | how well the ranking puts the largest truths first |
+| `bias` | near 0 | mean prediction minus truth; above 0 overpredicts |
+| `abs_errors` | none | one absolute error per row, in row order |
+
+For labels, predicted and true classes (`positive` names the positive class, 1 by default;
+`labels_at(scores, threshold)` turns scores into labels, and `confusion` returns the counts):
+
+| Metric | Better | Measures |
+|---|---|---|
+| `accuracy` | high | share of rows right |
+| `balanced_accuracy` | high | mean of `recall` and `specificity`, so a rare class counts |
+| `f1`, `mcc` | high | precision and recall together; correlation of predicted and true labels, 0 is chance |
+| `precision`, `recall` | high | how often a positive call is right; the share of true positives found |
+| `specificity`, `npv` | high | the same for negatives: share of true negatives kept; how often a negative call is right |
+| `fpr` | low | share of true negatives called positive |
+
+For scores against a class (`auroc`, `auprc`, `hit_rate` and `enrichment` take
+`lower_is_positive=True` when a low score marks a hit, as a docking energy does):
+
+| Metric | Better | Measures |
+|---|---|---|
+| `auroc` | high | the chance a random positive outscores a random negative; 0.5 is random |
+| `auprc` | high | average precision |
+| `hit_rate`, `enrichment` | high | share of positives in the top `top_fraction` of scores; the same over the share in all rows, so 1 is random |
+| `mean_difference`, `cohens_d` | high | mean score of positives minus negatives; the same in pooled standard deviations |
+
+`regression`, `classification` and `screening` run a set at once and return a dict. `regression`
+gives `spearman`, `pearson`, `kendall`, `rmse`, `mae`, `r2` and `bias`. `classification` takes
+scores and gives `auroc`, `auprc`, `f1`, `precision`, `recall`, `mcc`, `balanced_accuracy` and
+`accuracy` (labels cut at `threshold`, 0.5 by default). `screening` gives `auroc`, `auprc`,
+`hit_rate` and `enrichment` over the top `top_fraction` (1% by default). `only=[...]` picks some;
+any other name raises `ValueError`. A decorator argument must be a literal
+([finetune.md](finetune.md)), so write `metrics={"spearman": "max"}` out instead of building it
+from `DIRECTIONS`.
+
+`bootstrap_ci` puts an interval on any metric. `paired_bootstrap` says whether two models scored
+on the same rows really differ, and `per_group` averages a metric over targets so one large target
+does not dominate.
 
 ```python
 other = [y + random.gauss(0, 2) for y in val_y]
 print(tm.metrics.paired_bootstrap(tm.metrics.spearman, predictions, other, val_y, n=200))
 ```
 
-For designed sequences: `identity`, `sequence_recovery`, `mutations`, `perplexity`, `diversity`
-and `novelty`.
+For designed sequences:
+
+| Function | Better | Gives |
+|---|---|---|
+| `identity` | none | identical residues over aligned columns of two sequences |
+| `sequence_recovery` | high | share of positions a design recovers; a mask limits it to the designed positions |
+| `mutations` | none | the substitutions against a parent, as A23G (1-based) |
+| `perplexity` | low | from the log probability of each token |
+| `diversity`, `novelty` | none | mean pairwise difference within a set; mean difference from the nearest training sequence |
+
+## All together
+
+A whole training script with nothing but this page's helpers. Run it from an empty folder, with
+no GPU and no extra package: it writes the metrics, the split and the checkpoint to
+`./tamarind_run/`. The straight line fitted to one count stands in for your model. Deploying it,
+and serving a model with `@tm.predictor`, are in [finetune.md](finetune.md).
+
+```python
+import json
+import random
+
+import tamarind as tm
+
+AA = "ACDEFGHIKLMNPQRSTVWY"
+
+
+def load_rows():  # stands in for reading your own table
+    rng = random.Random(0)
+    rows = []
+    for family in range(30):
+        parent = "".join(rng.choice(AA) for _ in range(40))
+        for _ in range(8):
+            s = "".join(c if rng.random() > 0.1 else rng.choice(AA) for c in parent)
+            rows.append({"sequence": s, "family": family, "y": s.count("L") + rng.gauss(0, 0.5)})
+    return rows
+
+
+@tm.splitter
+def split(rows):
+    return tm.splits.group([r["family"] for r in rows], fractions=0.2, seed=0)
+
+
+@tm.evaluator(metrics={"spearman": "max", "rmse": "min"})
+def score(predictions, truths):
+    return tm.metrics.regression(predictions, truths, only=["spearman", "rmse"])
+
+
+@tm.training_run(timeout_hours=1, objective=("val/spearman", "max"))
+def main():
+    rows = load_rows()
+    train, val = ([rows[i] for i in part] for part in split(rows))
+    train_x, train_y = [r["sequence"] for r in train], [r["y"] for r in train]
+    val_x, val_y = [r["sequence"] for r in val], [r["y"] for r in val]
+    tm.checks.split(train_x, val_x, train_y)  # prints what it finds, never stops the run
+
+    counts = [s.count("L") for s in train_x]
+    mean_c, mean_y = sum(counts) / len(counts), sum(train_y) / len(train_y)
+    slope = sum((c - mean_c) * (y - mean_y) for c, y in zip(counts, train_y))
+    slope /= sum((c - mean_c) ** 2 for c in counts)
+    predictions = [mean_y + slope * (s.count("L") - mean_c) for s in val_x]
+
+    metrics = {f"val/{k}": v for k, v in tm.evaluate(predictions, val_y).items()}
+    baseline = tm.metrics.rmse([mean_y] * len(val_y), val_y)  # always guess the training mean
+    metrics["val/rmse_over_baseline"] = metrics["val/rmse"] / baseline
+    tm.log(metrics, step=1)
+    out = tm.checkpoint(step=1, metrics=metrics)
+    (out / "model.json").write_text(json.dumps({"mean_c": mean_c, "mean_y": mean_y, "slope": slope}))
+    print(metrics)
+
+
+if __name__ == "__main__":
+    main()
+```
