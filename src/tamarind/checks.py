@@ -29,7 +29,7 @@ def _finding(check: str, severity: str, count: int, message: str) -> Finding:
 
 
 def duplicates(inputs: Any, labels: Any = None) -> list[Finding]:
-    """Repeated inputs, and the ones whose labels disagree."""
+    """Repeated inputs, and the ones whose observed labels disagree."""
     rows = [str(v) for v in as_list(inputs)]
     out = []
     repeats = sum(n - 1 for n in Counter(rows).values() if n > 1)
@@ -38,7 +38,8 @@ def duplicates(inputs: Any, labels: Any = None) -> list[Finding]:
     if labels is not None:
         seen: dict[str, set[Any]] = {}
         for row, label in zip(rows, as_list(labels)):
-            seen.setdefault(row, set()).add(label)
+            if not missing(label):
+                seen.setdefault(row, set()).add(label)
         clash = sum(len(values) > 1 for values in seen.values())
         if clash:
             out.append(_finding("conflicting_labels", "warning", clash, f"{clash} inputs carry different labels"))

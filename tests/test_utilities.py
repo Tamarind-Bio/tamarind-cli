@@ -431,6 +431,14 @@ def test_leakage_and_duplicates_are_reported():
     assert tm.checks.duplicates(["A", "A", "B"], [1.0, 2.0, 3.0])
 
 
+def test_missing_labels_do_not_count_as_conflicting_labels():
+    found = tm.checks.duplicates(
+        ["ACDE", "ACDE", "GHIK", "GHIK", "KLMN", "KLMN"],
+        ["a", None, "b", float("nan"), "a", "b"],
+    )
+    assert {f["check"]: f["count"] for f in found} == {"duplicates": 3, "conflicting_labels": 1}
+
+
 def test_sequence_and_label_checks():
     found = {f["check"]: f["count"] for f in tm.checks.sequences(["ACDX", "", "ACDEFG"], max_length=5)}
     assert found == {"non_canonical": 1, "empty": 1, "too_long": 1}
