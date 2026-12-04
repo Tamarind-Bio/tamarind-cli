@@ -61,7 +61,15 @@ _FINETUNE_EXPORTS = frozenset(
 )
 
 
+# The utilities (tm.metrics, tm.splits, tm.checks), imported on first use like the rest.
+_UTILITIES = frozenset({"checks", "metrics", "splits"})
+
+
 def __getattr__(name: str):  # type: ignore[no-untyped-def]
+    if name in _UTILITIES:
+        import importlib
+
+        return importlib.import_module(f"tamarind.{name}")
     if name in _FINETUNE_EXPORTS:
         from tamarind import finetune
 
@@ -70,7 +78,7 @@ def __getattr__(name: str):  # type: ignore[no-untyped-def]
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | _FINETUNE_EXPORTS)
+    return sorted(set(globals()) | _FINETUNE_EXPORTS | _UTILITIES)
 
 
 try:

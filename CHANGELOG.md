@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- Finetuning utilities, imported on first use and needing nothing beyond the standard library:
+  `tm.metrics` (regression, classification, screening and sequence metrics, with bootstrap
+  intervals, defined as Tamarind benchmarks define them), `tm.splits` (splits that keep groups,
+  sequence families, times, variants or interaction partners apart, returned as row positions for
+  `@tm.splitter`) and `tm.checks` (duplicates, leakage, label and sequence problems, tags on one
+  side of a split). Sequence-identity splits call MMseqs2. See `docs/utilities.md`.
 - `tm.log_dataset(rows, role="validation", name=, key=)`: a training run records which rows it
   trained, validated or tested on, as an order-independent fingerprint, a row count and a name
   in `datasets.jsonl`. The rows are never written. The platform ranks an experiment's runs
