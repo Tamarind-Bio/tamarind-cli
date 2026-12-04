@@ -8,9 +8,14 @@ user's script, and as JSON in config.json. The backend (tamarind-website
 
 from __future__ import annotations
 
+import copy
+import re
 from typing import Any, Callable, Mapping, Sequence
 
 SCALAR_TYPES = ("float", "int", "string", "boolean")
+CONDITIONAL_CHECK_TYPES = ("equals", "not-equals", "includes", "greaterThan", "lessThan")
+MAX_CONDITIONALS = 8
+_SETTING_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 class FinetuneSpecError(ValueError):
@@ -26,6 +31,7 @@ def _spec(
     options: Sequence[Any] | None = None,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {"type": hp_type}
     if default is not None:
@@ -40,6 +46,39 @@ def _spec(
         out["description"] = description
     if display_name is not None:
         out["displayName"] = display_name
+    if conditionals is not None:
+        out["conditionals"] = normalize_conditionals(conditionals)
+    return out
+
+
+def normalize_conditionals(value: Any) -> list[dict[str, Any]]:
+    """`value` as a copied list of conditions, checked for shape only.
+
+    Each is ``{"otherSettingName": <name>, "checkType": <kind>, "otherSettingValue": <value>}``,
+    1 to 8 of them, and all must hold for the hyperparameter to be shown and submitted. The
+    platform checks the values, that the named setting exists, and that no two settings depend
+    on each other; this keeps the shape so a typo fails where it is written.
+    """
+    if not isinstance(value, (list, tuple)) or not 1 <= len(value) <= MAX_CONDITIONALS:
+        raise FinetuneSpecError(
+            f"conditionals must be a list of 1 to {MAX_CONDITIONALS} dicts "
+            '{"otherSettingName": ..., "checkType": ..., "otherSettingValue": ...}'
+        )
+    out: list[dict[str, Any]] = []
+    for i, entry in enumerate(value):
+        if not isinstance(entry, Mapping):
+            raise FinetuneSpecError(f"conditionals[{i}] must be a dict")
+        name = entry.get("otherSettingName")
+        if not isinstance(name, str) or not _SETTING_NAME.fullmatch(name):
+            raise FinetuneSpecError(
+                f"conditionals[{i}].otherSettingName must name another setting of this tool "
+                "(letters, digits and underscores, not starting with a digit)"
+            )
+        if "checkType" in entry and entry["checkType"] not in CONDITIONAL_CHECK_TYPES:
+            raise FinetuneSpecError(
+                f"conditionals[{i}].checkType must be one of {list(CONDITIONAL_CHECK_TYPES)}"
+            )
+        out.append(copy.deepcopy(dict(entry)))
     return out
 
 
@@ -50,10 +89,21 @@ def Float(  # noqa: N802 - a constructor-like helper, read as a type
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """A float hyperparameter. `tm.Float(1e-4, 1e-6, 1e-2)` is default, min, max."""
+    """A float hyperparameter. `tm.Float(1e-4, 1e-6, 1e-2)` is default, min, max.
+
+    `conditionals` shows it only while the other settings it names hold (see
+    `normalize_conditionals`); the other helpers take it the same way.
+    """
     return _spec(
-        "float", default, min=min, max=max, description=description, display_name=display_name
+        "float",
+        default,
+        min=min,
+        max=max,
+        description=description,
+        display_name=display_name,
+        conditionals=conditionals,
     )
 
 
@@ -64,10 +114,17 @@ def Int(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """An integer hyperparameter."""
     return _spec(
-        "int", default, min=min, max=max, description=description, display_name=display_name
+        "int",
+        default,
+        min=min,
+        max=max,
+        description=description,
+        display_name=display_name,
+        conditionals=conditionals,
     )
 
 
@@ -76,9 +133,16 @@ def Str(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """A free-text hyperparameter."""
-    return _spec("string", default, description=description, display_name=display_name)
+    return _spec(
+        "string",
+        default,
+        description=description,
+        display_name=display_name,
+        conditionals=conditionals,
+    )
 
 
 def Bool(  # noqa: N802
@@ -86,9 +150,16 @@ def Bool(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """An on/off hyperparameter."""
-    return _spec("boolean", default, description=description, display_name=display_name)
+    return _spec(
+        "boolean",
+        default,
+        description=description,
+        display_name=display_name,
+        conditionals=conditionals,
+    )
 
 
 def Choice(  # noqa: N802
@@ -97,6 +168,7 @@ def Choice(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """One of a fixed set. The type is read off the options: all ints, all numbers, or all strings."""
     values = list(options)
@@ -113,7 +185,12 @@ def Choice(  # noqa: N802
     else:
         raise FinetuneSpecError("Choice options must be all ints, all numbers, or all strings")
     return _spec(
-        hp_type, default, options=values, description=description, display_name=display_name
+        hp_type,
+        default,
+        options=values,
+        description=description,
+        display_name=display_name,
+        conditionals=conditionals,
     )
 
 
@@ -144,6 +221,13 @@ def normalize_hyperparameters(value: Mapping[str, Any] | None) -> dict[str, dict
                 f"or tm.Choice(...), or a dict with a type in {list(SCALAR_TYPES)}"
             )
         out[name] = dict(spec)
+        if spec.get("conditionals") is None:
+            out[name].pop("conditionals", None)
+        else:
+            try:
+                out[name]["conditionals"] = normalize_conditionals(spec["conditionals"])
+            except FinetuneSpecError as exc:
+                raise FinetuneSpecError(f"hyperparameter {name!r}: {exc}") from None
     return out
 
 
