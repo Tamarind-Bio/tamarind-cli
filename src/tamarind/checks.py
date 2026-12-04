@@ -91,7 +91,7 @@ def construct_artifacts(train: Sequence[str], held_out: Sequence[str], gap: floa
     construct design, not on the property."""
     out = []
     for name, pattern in TAGS.items():
-        rates = [sum(bool(re.search(pattern, "" if missing(s) else s)) for s in side) / max(1, len(side)) for side in (train, held_out)]
+        rates = [sum(bool(re.search(pattern, "" if missing(s) else s.upper())) for s in side) / max(1, len(side)) for side in (train, held_out)]
         if abs(rates[0] - rates[1]) >= gap:
             message = f"{name} tag on {rates[0]:.1%} of training and {rates[1]:.1%} of held-out sequences"
             out.append(_finding("construct_artifact", "warning", 1, message))

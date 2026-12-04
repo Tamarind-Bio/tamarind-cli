@@ -466,6 +466,13 @@ def test_a_tag_on_one_side_of_a_split_is_a_construct_artifact():
     assert len(found) == 1 and "His" in found[0]["message"]
 
 
+def test_a_lowercase_tag_is_found_as_an_uppercase_one_is():
+    train = ["ACDEFG"] * 9 + ["ACDEFGHHHHHH"]
+    held = ["ACDEFGHHHHHH"] * 5 + ["ACDEFG"] * 5
+    lower = tm.checks.construct_artifacts([s.lower() for s in train], [s.lower() for s in held])
+    assert lower == tm.checks.construct_artifacts(train, held) and len(lower) == 1
+
+
 def test_a_missing_sequence_is_reported_not_raised():
     nan = float("nan")  # one object on both sides, as numpy's nan is
     found = tm.checks.split(["ACDE", None, "KLMN", nan], ["PQRS", None, nan])
