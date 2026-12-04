@@ -170,6 +170,8 @@ def fold(n_or_groups: Any, k: int = 5, which: int = 0, seed: int = 0) -> Parts:
     """One fold of a k-fold split: ``(train, validation)``. Pass a row count, or a group per row to
     keep groups whole (clusters from ``cluster_by_identity``, say). Make ``which`` a hyperparameter:
     a sweep over it runs one fold per run, which is how experiments average them."""
+    if k < 2:
+        raise ValueError(f"a k-fold split needs k of at least 2, not {k}")
     groups = list(range(n_or_groups)) if isinstance(n_or_groups, int) else as_list(n_or_groups)
     if not 0 <= which < k:
         raise ValueError(f"which must be from 0 to {k - 1}")

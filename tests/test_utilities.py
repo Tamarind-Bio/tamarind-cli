@@ -334,6 +334,11 @@ def test_folds_cover_every_row_once():
     assert sorted(held) == list(range(53))
 
 
+def test_one_fold_is_refused_rather_than_holding_out_everything():
+    with pytest.raises(ValueError, match="at least 2"):
+        tm.splits.fold(4, k=1)
+
+
 def test_folds_keep_groups_whole():
     groups = [i // 4 for i in range(40)]
     for which in range(5):
@@ -425,6 +430,7 @@ def test_sequence_and_label_checks():
     rare = tm.checks.labels(["a"] * 99 + ["b"])
     assert [f["check"] for f in rare] == ["rare_class"]
     assert tm.checks.labels([1.0, None, 2.0])[0]["check"] == "missing_labels"
+    assert tm.checks.labels(iter([1.0, None, 2.0]))[0]["count"] == 1  # read once, not twice
 
 
 def test_pandas_nullable_columns_read_their_missing_cells_as_missing():

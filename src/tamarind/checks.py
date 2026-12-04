@@ -99,9 +99,10 @@ def construct_artifacts(train: Sequence[str], held_out: Sequence[str], gap: floa
 
 def labels(values: Any, rare: float = 0.05) -> list[Finding]:
     """Classes: a class below ``rare``. Numbers: no spread, or most rows at one value."""
-    rows = [v for v in as_list(values) if not missing(v)]
+    given = as_list(values)
+    rows = [v for v in given if not missing(v)]
     out = []
-    unlabelled = len(as_list(values)) - len(rows)
+    unlabelled = len(given) - len(rows)
     if unlabelled:
         out.append(_finding("missing_labels", "warning", unlabelled, f"{unlabelled} rows have no label"))
     counts = Counter(rows)
