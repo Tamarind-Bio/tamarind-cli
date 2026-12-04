@@ -48,7 +48,7 @@ def duplicates(inputs: Any, labels: Any = None) -> list[Finding]:
 def leakage(train: Iterable[str], held_out: Iterable[str]) -> list[Finding]:
     """Held-out inputs that are also in training, exactly; a missing row matches nothing (``sequences``
     reports it). Near-duplicates: ``near_leakage``."""
-    seen, rows = {r for r in train if r and not missing(r)}, list(held_out)
+    seen, rows = {r for r in train if not missing(r) and r}, list(held_out)
     shared = sum(r in seen for r in rows)
     if not shared:
         return []
@@ -99,11 +99,11 @@ def construct_artifacts(train: Sequence[str], held_out: Sequence[str], gap: floa
 
 def labels(values: Any, rare: float = 0.05) -> list[Finding]:
     """Classes: a class below ``rare``. Numbers: no spread, or most rows at one value."""
-    rows = [v for v in as_list(values) if v is not None and v == v]
+    rows = [v for v in as_list(values) if not missing(v)]
     out = []
-    missing = len(as_list(values)) - len(rows)
-    if missing:
-        out.append(_finding("missing_labels", "warning", missing, f"{missing} rows have no label"))
+    unlabelled = len(as_list(values)) - len(rows)
+    if unlabelled:
+        out.append(_finding("missing_labels", "warning", unlabelled, f"{unlabelled} rows have no label"))
     counts = Counter(rows)
     if len(counts) == 1:
         out.append(_finding("constant_label", "error", len(rows), "every row has the same label"))

@@ -9,8 +9,12 @@ Directions = Dict[str, str]
 
 
 def missing(value: Any) -> bool:
-    """No value: ``None``, or NaN as pandas and numpy write a missing cell."""
-    return value is None or (isinstance(value, float) and math.isnan(value))
+    """No value: ``None``, NaN, or pandas' ``NA`` (what a nullable column holds)."""
+    if value is None:
+        return True
+    if isinstance(value, float):
+        return math.isnan(value)
+    return type(value).__name__ == "NAType"
 
 
 def as_list(values: Any) -> list[Any]:
@@ -27,7 +31,7 @@ def as_list(values: Any) -> list[Any]:
 
 
 def as_floats(values: Any) -> list[float]:
-    return [float("nan") if v is None else float(v) for v in as_list(values)]
+    return [float("nan") if missing(v) else float(v) for v in as_list(values)]
 
 
 def paired(left: list[Any], right: list[Any]) -> tuple[list[Any], list[Any]]:

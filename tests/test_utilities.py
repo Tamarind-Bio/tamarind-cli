@@ -257,6 +257,11 @@ def test_small_groups_are_shared_between_validation_and_test():
     assert train == [3, 4, 5, 6, 7, 8] and len(val) + len(test) == 3 and val and test
 
 
+def test_rounding_up_both_held_parts_still_leaves_a_group_to_train_on():
+    train, val, test = tm.splits.group(range(4), (0.4, 0.4), seed=0)  # each part rounds up to 2 rows
+    assert covers_each_row_once((train, val, test), 4) and train and val and test
+
+
 def test_a_test_set_is_a_third_part_and_bad_fractions_are_refused():
     train, val, test = tm.splits.random_split(100, (0.2, 0.1), seed=0)
     assert covers_each_row_once((train, val, test), 100)
@@ -334,6 +339,16 @@ def test_a_validation_pair_shares_neither_side_with_training():
     assert not {right[i] for i in train} & {right[i] for i in val}
 
 
+def test_an_interaction_split_keeps_a_group_of_each_side_for_training():
+    # all four pairs are linked; holding both left groups would leave nothing to train on
+    left, right = [2, 0, 0, 0], [2, 1, 2, 1]
+    for seed in range(10):
+        train, val = tm.splits.by_interaction(left, right, 0.2, seed=seed)
+        assert train and val
+        assert not {left[i] for i in train} & {left[i] for i in val}
+        assert not {right[i] for i in train} & {right[i] for i in val}
+
+
 # Stands in for MMseqs2 `easy-cluster`: sequences sharing their first three residues are one cluster,
 # headed by its first member, and the arguments are kept to check what was asked.
 FAKE_MMSEQS = """#!{python}
@@ -399,6 +414,16 @@ def test_sequence_and_label_checks():
     rare = tm.checks.labels(["a"] * 99 + ["b"])
     assert [f["check"] for f in rare] == ["rare_class"]
     assert tm.checks.labels([1.0, None, 2.0])[0]["check"] == "missing_labels"
+
+
+def test_pandas_nullable_columns_read_their_missing_cells_as_missing():
+    pd = pytest.importorskip("pandas")
+    train = pd.Series(["ACDE", None, "KLMN"], dtype="string")  # the missing cell is pd.NA
+    found = tm.checks.split(train, pd.Series(["PQRS", None], dtype="string"))
+    assert [(f["check"], f["count"]) for f in found if f["check"] == "empty"] == [("empty", 2)]
+    assert tm.checks.labels(pd.Series([1, None, 2], dtype="Int64"))[0]["check"] == "missing_labels"
+    assert tm.metrics.mae(pd.Series([1.0, None, 3.0], dtype="Float64"), [2, 5, 3]) == pytest.approx(0.5)
+    assert tm.metrics.accuracy(pd.Series(["y", None], dtype="string"), ["y", "n"]) == pytest.approx(1.0)
 
 
 def test_a_tag_on_one_side_of_a_split_is_a_construct_artifact():

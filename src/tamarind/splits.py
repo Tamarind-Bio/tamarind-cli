@@ -50,10 +50,10 @@ def group(labels: Any, fractions: Fractions = 0.2, seed: int = 0) -> Parts:
     held: list[list[int]] = [[] for _ in shares]
     train: list[int] = []
     caps = [share * len(values) + 0.5 for share in shares]
-    for label in order:
+    for n, label in enumerate(order, 1):
         members = rows[label]
         fits = [k for k, part in enumerate(held) if len(part) + len(members) <= caps[k]]
-        if fits:
+        if fits and (train or n < len(order)):  # the last group trains if nothing else does
             held[max(fits, key=lambda k: (caps[k] - len(held[k]), -k))].extend(members)
         else:
             train.extend(members)
@@ -235,11 +235,14 @@ def by_interaction(left_groups: Any, right_groups: Any, fraction: float = 0.2, s
             rows += counts[g]
         return held
 
-    held_left, held_right = hold(left), hold(right)
-    sides = [(a in held_left, b in held_right) for a, b in zip(left, right)]
-    train = [i for i, side in enumerate(sides) if side == (False, False)]
-    held = [i for i, side in enumerate(sides) if side == (True, True)]
-    if not train or not held:
+    for _ in range(20):  # another order when one leaves a part empty
+        held_left, held_right = hold(left), hold(right)
+        sides = [(a in held_left, b in held_right) for a, b in zip(left, right)]
+        train = [i for i, side in enumerate(sides) if side == (False, False)]
+        held = [i for i, side in enumerate(sides) if side == (True, True)]
+        if train and held:
+            break
+    else:
         raise ValueError("no pairs on one side of the split: too few groups, or the two sides go together")
     print(f"[tamarind] by_interaction: {len(sides) - len(train) - len(held)} of {len(sides)} pairs are in neither part")
     return train, held
