@@ -9,6 +9,12 @@
   together only when they report the same validation set.
 - `@tm.splitter` now records the train, validation and (optional) test sets it returns, the
   same way, and returns its result unchanged.
+- `@tm.training_run(gpu=, gpu_count=4)`: a training run on several GPUs of the tool's one type
+  (1 or 4, on `L40S` and `A100`). The script starts one process per GPU itself (torchrun), and
+  `tm.log`, `tm.checkpoint`, `tm.log_dataset` and `@tm.splitter` then write from rank 0 only
+  (`RANK`, else `LOCAL_RANK`), so a metric or a checkpoint is recorded once and not once per
+  GPU. In another process `tm.checkpoint()` returns a scratch directory that is not part of the
+  run. A run of one process is unchanged.
 - Benchmarks, with v1 on for the key: `client.benchmarks.list`, `get`, `validate`, `create`,
   `update`, `estimate`, `run`, `stop_run`, `results`, `delete` and `leaderboards`, and
   `tamarind benchmarks …`.

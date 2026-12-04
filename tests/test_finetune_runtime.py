@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+import tempfile
 
 import pytest
 
@@ -18,6 +19,8 @@ def _clean(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         runtime.ENV_HYPERPARAMETERS,
         runtime.ENV_METRICS_FILE,
         runtime.ENV_ARTIFACT_DIR,
+        runtime.ENV_RANK,
+        runtime.ENV_LOCAL_RANK,
         "lr",
         "epochs",
         "rank",
@@ -26,6 +29,7 @@ def _clean(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(runtime, "_managed", [])
     monkeypatch.setattr(runtime, "_next_index", 0)
+    monkeypatch.setattr(runtime, "_scratch", None)
     monkeypatch.delenv(runtime.ENV_OBJECTIVE, raising=False)
     yield
     decorators.reset_registry()
@@ -54,6 +58,33 @@ def test_decorators_return_a_callable_that_runs_the_body_and_record_metadata() -
     assert record["kind"] == "training_run"
     assert record["block"]["artifact"] == "ckpt"
     assert decorators.registered("training_run")["target"] is main
+
+
+def test_gpu_count_goes_on_the_resources_only_when_given() -> None:
+    @tm.training_run(gpu="A100", memory="64Gi", cpu=8)
+    def one():
+        return None
+
+    assert getattr(one, decorators.METADATA_ATTR)["resources"] == {
+        "gpuType": "A100",
+        "memory": "64Gi",
+        "cpu": 8,
+    }
+
+    @tm.training_run(gpu="A100", gpu_count=4, memory="64Gi", cpu=8)
+    def four():
+        return None
+
+    assert getattr(four, decorators.METADATA_ATTR)["resources"] == {
+        "gpuType": "A100",
+        "gpuCount": 4,
+        "memory": "64Gi",
+        "cpu": 8,
+    }
+    assert decorators.registered("training_run")["resources"]["gpuCount"] == 4
+    # Inference runs on one GPU, so the predictor takes no count.
+    with pytest.raises(TypeError):
+        tm.predictor(gpu="L4", gpu_count=4)  # type: ignore[call-arg]
 
 
 def test_predictor_requires_load_and_predict() -> None:
@@ -535,6 +566,181 @@ def test_a_directory_that_could_not_be_created_is_not_enrolled(
     tm.checkpoint(step=2, metrics={"val/spearman": 0.99})
     monkeypatch.setattr(Path, "mkdir", real_mkdir)
     assert all(path.name != "step-00000002" for path, _ in runtime._managed)
+
+
+# ---- several processes, one per GPU ----
+
+# Each is (RANK, LOCAL_RANK) as a launcher might leave them; None is unset.
+_MAIN = [
+    (None, None),  # one process, no launcher
+    ("0", None),
+    ("0", "0"),
+    (None, "0"),
+    ("0", "1"),  # RANK decides when both are set
+    ("", "0"),  # an empty RANK is no RANK
+    ("zero", None),  # not a whole number: never silence the run for it
+    ("1.5", None),
+    (None, "abc"),
+    ("-1", None),  # some scripts' "not distributed"
+    (None, "-1"),
+]
+_NOT_MAIN = [
+    ("1", None),
+    ("3", "3"),
+    (None, "1"),
+    ("1", "0"),  # the first process of a second machine: not the run's rank 0
+    ("", "2"),
+    (" 2 ", None),
+]
+
+
+def _set_ranks(monkeypatch: pytest.MonkeyPatch, rank: str | None, local_rank: str | None) -> None:
+    for name, value in ((runtime.ENV_RANK, rank), (runtime.ENV_LOCAL_RANK, local_rank)):
+        if value is not None:
+            monkeypatch.setenv(name, value)
+
+
+@pytest.fixture
+def scratch_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Where a scratch checkpoint directory lands in a test, instead of the machine's temp dir."""
+    root = tmp_path / "machine-tmp"
+    root.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(root))
+    return root
+
+
+@pytest.mark.parametrize(("rank", "local_rank"), _MAIN)
+def test_the_main_process_logs_and_checkpoints(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rank: str | None, local_rank: str | None
+) -> None:
+    _set_ranks(monkeypatch, rank, local_rank)
+    assert runtime._is_main_process()
+    tm.log({"train/loss": 0.5}, step=1)
+    target = tm.checkpoint(step=1, metrics={"val/loss": 0.2})
+    run = tmp_path / "tamarind_run"
+    assert json.loads((run / "metrics.jsonl").read_text())["train/loss"] == 0.5
+    assert target == run / "checkpoints" / "step-00000001"
+    assert json.loads((run / "checkpoints.jsonl").read_text())["path"] == str(target)
+
+
+@pytest.mark.parametrize(("rank", "local_rank"), _NOT_MAIN)
+def test_another_rank_does_not_log(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rank: str | None, local_rank: str | None
+) -> None:
+    _set_ranks(monkeypatch, rank, local_rank)
+    assert not runtime._is_main_process()
+    tm.log({"train/loss": 0.5}, step=1)
+    tm.log({"test/loss": 0.4})
+    # Not even the run directory: this process has nothing of the run's to write.
+    assert not (tmp_path / "tamarind_run").exists()
+
+
+def test_a_hyperparameter_named_like_a_rank_variable_is_not_a_rank(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # The platform and a local shell both pass a hyperparameter as a variable of its own name.
+    @tm.training_run(hyperparameters={"RANK": tm.Int(8), "rank": tm.Int(8)})
+    def main():
+        return None
+
+    monkeypatch.setenv(runtime.ENV_RANK, "8")
+    assert runtime._is_main_process()
+    tm.log({"train/loss": 0.5}, step=1)
+    assert (tmp_path / "tamarind_run" / "metrics.jsonl").exists()
+    # The launcher's other variable still tells the processes apart.
+    monkeypatch.setenv(runtime.ENV_LOCAL_RANK, "1")
+    assert not runtime._is_main_process()
+
+
+def test_on_windows_a_lower_case_rank_hyperparameter_is_not_a_rank(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    @tm.training_run(hyperparameters={"rank": tm.Int(8)})
+    def main():
+        return None
+
+    # What Windows does with `set rank=8`: the one variable answers to both spellings.
+    monkeypatch.setenv(runtime.ENV_RANK, "8")
+    monkeypatch.setattr(runtime, "_ENV_NAMES_IGNORE_CASE", True)
+    assert runtime._is_main_process()
+    # Where names keep their case, `rank` is another variable and RANK is the launcher's.
+    monkeypatch.setattr(runtime, "_ENV_NAMES_IGNORE_CASE", False)
+    assert not runtime._is_main_process()
+
+
+def test_another_rank_does_not_log_to_the_platform_metrics_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    target = tmp_path / "m.jsonl"
+    monkeypatch.setenv(runtime.ENV_METRICS_FILE, str(target))
+    monkeypatch.setenv(runtime.ENV_RANK, "1")
+    tm.log({"a": 1})
+    assert not target.exists()
+    monkeypatch.setenv(runtime.ENV_RANK, "0")
+    tm.log({"a": 1})
+    assert len(target.read_text().splitlines()) == 1
+
+
+@pytest.mark.parametrize(("rank", "local_rank"), _NOT_MAIN)
+def test_another_rank_gets_a_scratch_checkpoint_directory_and_records_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    scratch_root: Path,
+    capsys: pytest.CaptureFixture[str],
+    rank: str | None,
+    local_rank: str | None,
+) -> None:
+    _declare_objective()
+    _set_ranks(monkeypatch, rank, local_rank)
+    first = tm.checkpoint(step=1, metrics={"val/spearman": 0.3})
+    # A script that saves from every rank must not crash, so the directory is there to save into.
+    assert first.is_dir()
+    (first / "weights.pt").write_text("1")
+    assert first.parent == scratch_root
+    # One directory for the process, so unguarded saves cost one checkpoint's disk and no more.
+    assert tm.checkpoint(step=2, metrics={"val/spearman": 0.9}) == first
+    assert tm.checkpoint() == first
+    assert runtime._managed == []
+    assert not (tmp_path / "tamarind_run").exists()
+    assert capsys.readouterr().err.count("not rank 0") == 1  # said once, not per checkpoint
+
+
+def test_another_rank_never_touches_rank_zeros_checkpoints(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scratch_root: Path
+) -> None:
+    # One process stands in for both ranks: what rank 0 created and enrolled must survive any
+    # number of checkpoints "from" rank 1, which would otherwise prune them as its own.
+    _declare_objective()
+    for step, score in ((1, 0.3), (2, 0.8), (3, 0.6)):
+        _save(step, score)
+    records = tmp_path / "tamarind_run" / "checkpoints.jsonl"
+    before = (_left(tmp_path), records.read_text(), list(runtime._managed))
+    monkeypatch.setenv(runtime.ENV_RANK, "1")
+    for step, score in ((4, 0.5), (5, 0.4), (6, 0.99)):
+        _save(step, score)
+    assert (_left(tmp_path), records.read_text(), list(runtime._managed)) == before
+
+
+def test_another_rank_gets_the_named_path_but_does_not_record_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scratch_root: Path
+) -> None:
+    monkeypatch.setenv(runtime.ENV_RANK, "2")
+    target = tm.checkpoint("epoch_2", step=2, metrics={"val/loss": 0.2})
+    # The same place rank 0 resolves it to, so every process agrees where "epoch_2" is.
+    assert target == tmp_path / "tamarind_run" / "epoch_2"
+    assert target.is_dir()
+    assert not (tmp_path / "tamarind_run" / "checkpoints.jsonl").exists()
+    assert list(scratch_root.iterdir()) == []
+
+
+def test_another_rank_never_raises_when_no_scratch_directory_can_be_made(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv(runtime.ENV_RANK, "1")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path / "missing"))
+    assert tm.checkpoint(step=1) == Path(runtime.CHECKPOINTS_DIRNAME)
+    assert "could not resolve the checkpoint directory" in capsys.readouterr().err
+    assert not (tmp_path / "tamarind_run").exists()
 
 
 # ---- plots ----

@@ -53,6 +53,7 @@ def reset_registry() -> None:
 def training_run(
     *,
     gpu: str | None = None,
+    gpu_count: int | None = None,
     memory: str | None = None,
     cpu: int | None = None,
     timeout_hours: float | None = None,
@@ -71,6 +72,10 @@ def training_run(
             ...
 
     `gpu`, `memory` and `cpu` set the tool's resources (config.json `gpuType`, `memory`, `cpu`).
+    `gpu_count` asks for several GPUs of that one type for each training run (config.json
+    `gpuCount`): 1 or 4, on "L40S" and "A100" only. The platform checks it, and it gives the run
+    the GPUs, not the processes: the script starts one process per GPU itself (torchrun, say),
+    and `tm.log` and `tm.checkpoint` then write from rank 0 only.
     `hyperparameters` become submit-form settings and the sweep axes; the script reads the
     chosen values with `tm.hyperparameters()`. `objective` names the metric, and whether higher
     ("max") or lower ("min") is better, that picks which `tm.checkpoint` becomes the model.
@@ -88,7 +93,9 @@ def training_run(
         plots=plots,
     )
     resources = {
-        k: v for k, v in (("gpuType", gpu), ("memory", memory), ("cpu", cpu)) if v is not None
+        k: v
+        for k, v in (("gpuType", gpu), ("gpuCount", gpu_count), ("memory", memory), ("cpu", cpu))
+        if v is not None
     }
 
     def decorate(fn: F) -> F:

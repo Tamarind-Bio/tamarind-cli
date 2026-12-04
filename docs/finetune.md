@@ -50,12 +50,14 @@ if __name__ == "__main__":
 
 | Decorator | On | What the platform does with it |
 |---|---|---|
-| `@tm.training_run` | the function to invoke | Schedules the run with `gpu`/`memory`/`cpu`, caps it at `timeout_hours`, offers each hyperparameter as a submit setting and a sweep axis, registers the best checkpoint by `objective` as the model (or the `artifact` directory when the run saved no checkpoints) |
+| `@tm.training_run` | the function to invoke | Schedules the run with `gpu`/`gpu_count`/`memory`/`cpu`, caps it at `timeout_hours`, offers each hyperparameter as a submit setting and a sweep axis, registers the best checkpoint by `objective` as the model (or the `artifact` directory when the run saved no checkpoints) |
 | `@tm.predictor` | a class with `load()` and `predict()` | Serves the artifact as a tool with the declared `inputs` and `outputs`; `embed()` is optional |
 | `@tm.evaluator` | `score(predictions, truths)` | The same scoring for validation during training and for benchmarks |
 | `@tm.splitter` | `split(dataset)` | A custom train/validation split. Calling it records the datasets it produced (see Datasets) |
 
 `memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi or 180Gi.
+`gpu_count` asks for several GPUs of the one `gpu` type for each training run: 1 (the default) or
+4, with `gpu="L40S"` or `gpu="A100"` only (see Training on several GPUs).
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
 those, or `tm.Float` / `tm.Int` / `tm.Str` / `tm.Bool` / `tm.Choice` with literal arguments.
 The platform's build reads the folder without importing it (the block is needed before the
@@ -67,9 +69,9 @@ file and line.
 | Call | Does |
 |---|---|
 | `tm.hyperparameters()` | The chosen values, typed. On the platform, from the run's file; locally, the declared defaults with environment-variable overrides (`epochs=3 python train.py`) |
-| `tm.log({...}, step=n)` | Appends a JSON line to the run's metrics file. Never raises; non-finite numbers become null. Without `step` (final test scores, logged once at the end) the line is the run's summary: the app lists it under final metrics, not as a point on a curve |
-| `tm.checkpoint(path=None, step=, metrics=)` | Returns a new directory to save this checkpoint into (`checkpoints/step-00000412`) and records its step and metrics. See Checkpoints |
-| `tm.log_dataset(rows, role="validation", name=, key=)` | Records which rows the run trained, validated or tested on: a fingerprint, a row count and a name, never the rows. See Datasets |
+| `tm.log({...}, step=n)` | Appends a JSON line to the run's metrics file. Never raises; non-finite numbers become null. Without `step` (final test scores, logged once at the end) the line is the run's summary: the app lists it under final metrics, not as a point on a curve. On several GPUs, rank 0 only |
+| `tm.checkpoint(path=None, step=, metrics=)` | Returns a new directory to save this checkpoint into (`checkpoints/step-00000412`) and records its step and metrics. See Checkpoints. On several GPUs, rank 0 only |
+| `tm.log_dataset(rows, role="validation", name=, key=)` | Records which rows the run trained, validated or tested on: a fingerprint, a row count and a name, never the rows. See Datasets. On several GPUs, rank 0 only |
 | `tm.evaluate(predictions, truths)` | Calls your `@tm.evaluator` |
 | `tm.artifact_dir()` / `tm.run_dir()` | Where the model and the run's outputs go (`/app/out/...` on the platform, `./tamarind_run/...` locally) |
 | `tm.is_platform()` | True inside a Tamarind run |
@@ -153,6 +155,50 @@ On an experiment's page, runs that reported the same validation set are ranked t
 runs that reported different ones (the folds of a cross-validation, say) are kept apart or
 averaged as a group. A run that reports nothing still works: it is compared by its inputs, and
 the page says so.
+
+## Training on several GPUs
+
+`gpu_count` gives each training run several GPUs of the tool's one type:
+
+```python
+@tm.training_run(gpu="A100", gpu_count=4, timeout_hours=12, objective=("val/spearman", "max"))
+def main(): ...
+```
+
+- The count is 1 (the default) or 4, and the type is `L40S` or `A100`. The platform refuses
+  anything else. A tool has one GPU type, so a run never mixes types.
+- The run is billed per GPU: an hour on 4 GPUs is billed as 4 GPU hours.
+- `@tm.predictor` takes no count. A prediction always runs on one GPU.
+
+The platform gives the run its GPUs and starts `run.sh` once. Starting one process per GPU is up
+to you, for example with torchrun and `DistributedDataParallel`:
+
+```sh
+if [ "$TAMARIND_MODE" = "predict" ]; then
+    python train.py                          # a prediction is one process on one GPU
+else
+    torchrun --nproc_per_node=4 train.py     # one training process per GPU
+fi
+```
+
+Every one of those processes runs your whole script, so the SDK writes the run's records from
+one of them only:
+
+- `tm.log`, `tm.checkpoint`, `tm.log_dataset` and a `@tm.splitter`'s record write from rank 0. In
+  any other process they write nothing, so a metric is recorded once and not once per GPU. The
+  splitter still returns its split in every process.
+- Save the model from rank 0. In another process `tm.checkpoint()` returns a scratch directory
+  outside the run, the same one on every call: a save into it succeeds, and is neither recorded
+  nor uploaded. A `path` you pass is returned as on rank 0, with nothing recorded.
+- `tm.hyperparameters()`, `tm.run_dir()` and `tm.artifact_dir()` answer the same in every process.
+- The SDK reads the rank from the `RANK` environment variable torchrun gives each process
+  (`LOCAL_RANK` when there is no `RANK`). If you start the processes another way, set `RANK` in
+  each, or call these helpers from your rank 0 only. A process with neither variable, or with a
+  value that is not a whole number, writes as a single-process run does.
+- Do not name a hyperparameter `RANK` or `LOCAL_RANK`. A hyperparameter is also passed as an
+  environment variable of its own name, and its value would be read as the rank. The SDK skips
+  a variable named after a hyperparameter declared in `@tm.training_run`, so `rank` is safe (also
+  on Windows, where `rank` and `RANK` are one variable). A block written by hand has no such check.
 
 ## Watching runs
 
@@ -289,6 +335,9 @@ the build naming both, rather than one silently winning:
   "evaluator": "train.py:score"
 }
 ```
+
+The hardware is not part of the `finetune` block: a tool written by hand sets it with
+`config.json`'s own `gpuType`, `gpuCount`, `memory` and `cpu`.
 
 The Dockerfile stays yours. Base model weights go into the image at build time; the runtime
 has no network. The trained artifact goes out through `tm.artifact_dir()`, never into the image.
