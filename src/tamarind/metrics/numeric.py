@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence
 
 from tamarind.metrics._core import Directions, as_floats, as_list, missing, paired
 
@@ -341,17 +341,28 @@ def cohens_d(scores: Any, truths: Any, positive: Any = 1) -> float | None:
 
 def ndcg(predictions: Any, truths: Any, k: int | None = None) -> float | None:
     """How well the ranking puts the largest measured values first. New: benchmarks have no NDCG.
-    Gains are the truths shifted to start at 0."""
+    Gains are the truths shifted to start at 0. Rows with tied predictions share their places, so
+    the score does not depend on row order (scikit-learn's ``ndcg_score`` does the same)."""
     clean = _finite(predictions, truths)
     if not clean:
         return None
     floor = min(t for _, t in clean)
+    last = len(clean) if k is None else k
 
-    def gain(rows: Iterable[tuple[float, float]]) -> float:
-        return sum((t - floor) / math.log2(i + 2) for i, (_, t) in enumerate(list(rows)[:k]))
+    def dcg(side: int) -> float:
+        ordered = sorted(clean, key=lambda pt: -pt[side])
+        total, start = 0.0, 0
+        while start < len(ordered):
+            end = start
+            while end < len(ordered) and ordered[end][side] == ordered[start][side]:
+                end += 1
+            places = sum(1 / math.log2(i + 2) for i in range(start, min(end, last)))
+            total += places * sum(t - floor for _, t in ordered[start:end]) / (end - start)
+            start = end
+        return total
 
-    ideal = gain(sorted(clean, key=lambda pt: -pt[1]))
-    return gain(sorted(clean, key=lambda pt: -pt[0])) / ideal if ideal else None
+    ideal = dcg(1)
+    return dcg(0) / ideal if ideal else None
 
 
 # ---- bundles: the body of an @tm.evaluator --------------------------------------------------------

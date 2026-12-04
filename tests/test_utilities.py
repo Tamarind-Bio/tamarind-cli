@@ -80,6 +80,17 @@ def test_class_metrics_leave_out_rows_missing_a_label_as_the_benchmarks_do():
     assert got["auroc"] is None and got["accuracy"] == pytest.approx(1.0) and got["precision"] == pytest.approx(1.0)
 
 
+def test_ndcg_does_not_depend_on_the_order_of_tied_predictions():
+    # tied rows share places 1 and 2: each gets the mean gain, as scikit-learn's ndcg_score does
+    shared = (1 + 1 / math.log2(3)) / 2
+    assert tm.metrics.ndcg([1, 1], [0, 1]) == pytest.approx(shared)
+    assert tm.metrics.ndcg([1, 1], [1, 0]) == pytest.approx(shared)
+    assert tm.metrics.ndcg([3, 2, 1], [0, 4, 5], k=1) == pytest.approx(0.0)  # the top pick has no gain
+    assert tm.metrics.ndcg([3, 2, 1], [0, 4, 5]) == pytest.approx(
+        (4 / math.log2(3) + 5 / 2) / (5 + 4 / math.log2(3))
+    )
+
+
 def test_rows_tied_at_the_top_fraction_cutoff_share_its_places():
     # top half is 2 rows: the 0.9 positive, then one place shared by a positive and a negative at 0.5
     assert tm.metrics.hit_rate([0.9, 0.5, 0.5, 0.1], [1, 1, 0, 0], top_fraction=0.5) == pytest.approx(0.75)
