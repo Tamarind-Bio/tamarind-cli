@@ -251,6 +251,12 @@ def test_group_split_keeps_groups_whole_and_repeats_with_a_seed():
     assert parts != tm.splits.group(labels, 0.2, seed=4)
 
 
+def test_small_groups_are_shared_between_validation_and_test():
+    # offered to validation first, the three single rows would all go there and leave test empty
+    train, val, test = tm.splits.group([0, 1, 2] + [3] * 6, (0.3, 0.3), seed=0)
+    assert train == [3, 4, 5, 6, 7, 8] and len(val) + len(test) == 3 and val and test
+
+
 def test_a_test_set_is_a_third_part_and_bad_fractions_are_refused():
     train, val, test = tm.splits.random_split(100, (0.2, 0.1), seed=0)
     assert covers_each_row_once((train, val, test), 100)

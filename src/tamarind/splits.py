@@ -36,7 +36,8 @@ def _held_out(fractions: Fractions) -> tuple[float, ...]:
 
 def group(labels: Any, fractions: Fractions = 0.2, seed: int = 0) -> Parts:
     """Rows sharing a label (a clonotype, a target, a parent) stay together. Groups are shuffled and
-    each goes to a held-out part while it fits; the rest, and any group too big for one, train."""
+    each goes to the held-out part with the most room left that it fits; the rest, and any group too
+    big for one, train."""
     values = as_list(labels)
     shares = _held_out(fractions)
     rows: dict[Hashable, list[int]] = {}
@@ -48,12 +49,12 @@ def group(labels: Any, fractions: Fractions = 0.2, seed: int = 0) -> Parts:
     random.Random(seed).shuffle(order)
     held: list[list[int]] = [[] for _ in shares]
     train: list[int] = []
+    caps = [share * len(values) + 0.5 for share in shares]
     for label in order:
         members = rows[label]
-        for part, share in zip(held, shares):
-            if len(part) + len(members) <= share * len(values) + 0.5:
-                part.extend(members)
-                break
+        fits = [k for k, part in enumerate(held) if len(part) + len(members) <= caps[k]]
+        if fits:
+            held[max(fits, key=lambda k: (caps[k] - len(held[k]), -k))].extend(members)
         else:
             train.extend(members)
     for part in held:
