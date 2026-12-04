@@ -778,3 +778,122 @@ def test_plots_go_on_the_block() -> None:
 def test_bad_plots_fail_at_decoration(plots, message) -> None:
     with pytest.raises(FinetuneSpecError, match=message):
         tm.training_run(hyperparameters={"lr": tm.Float(1e-4)}, plots=plots)
+
+
+# ---- conditionals ----
+
+_CLASSIFICATION = {
+    "otherSettingName": "dataType",
+    "checkType": "equals",
+    "otherSettingValue": "classification",
+}
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda c: tm.Float(1e-3, 1e-5, 1e-2, conditionals=c),
+        lambda c: tm.Int(3, conditionals=c),
+        lambda c: tm.Str("a", conditionals=c),
+        lambda c: tm.Bool(False, conditionals=c),
+        lambda c: tm.Choice(8, [4, 8], conditionals=c),
+    ],
+    ids=["Float", "Int", "Str", "Bool", "Choice"],
+)
+def test_every_helper_puts_conditionals_in_the_spec_as_a_copy(make) -> None:
+    given = [
+        dict(_CLASSIFICATION),
+        {"otherSettingName": "mode", "checkType": "includes", "otherSettingValue": ["a", "b"]},
+        {"otherSettingName": "warm_start", "otherSettingValue": True},  # checkType left to default
+    ]
+    spec = make(tuple(given))
+    assert spec["conditionals"] == given
+    assert "checkType" not in spec["conditionals"][2]  # the default is the platform's to apply
+    spec["conditionals"][1]["otherSettingValue"].append("c")
+    spec["conditionals"][0]["otherSettingName"] = "changed"
+    assert given[1]["otherSettingValue"] == ["a", "b"]  # the caller's dicts are never shared
+    assert given[0]["otherSettingName"] == "dataType"
+    assert "conditionals" not in make(None)  # existing specs are unchanged
+
+
+@pytest.mark.parametrize("kind", ["equals", "not-equals", "includes", "greaterThan", "lessThan"])
+def test_every_check_type_is_accepted(kind: str) -> None:
+    condition = {"otherSettingName": "dataType", "checkType": kind, "otherSettingValue": 1}
+    assert tm.Int(1, conditionals=[condition])["conditionals"] == [condition]
+
+
+def test_up_to_eight_conditionals_are_accepted() -> None:
+    assert len(tm.Bool(conditionals=[_CLASSIFICATION] * 8)["conditionals"]) == 8
+
+
+_BAD_CONDITIONALS = [
+    ([], "1 to 8"),
+    ((), "1 to 8"),
+    ([_CLASSIFICATION] * 9, "1 to 8"),
+    ("equals", "must be a list"),
+    (_CLASSIFICATION, "must be a list"),
+    (["dataType"], r"conditionals\[0\] must be a dict"),
+    ([{"checkType": "equals", "otherSettingValue": 1}], "otherSettingName must name"),
+    ([{"otherSettingName": 3}], "otherSettingName must name"),
+    ([{"otherSettingName": ""}], "otherSettingName must name"),
+    ([{"otherSettingName": "1abc"}], "otherSettingName must name"),
+    ([{"otherSettingName": "two words"}], "otherSettingName must name"),
+    ([{"otherSettingName": "dataType\n"}], "otherSettingName must name"),
+    ([_CLASSIFICATION, {"otherSettingName": "ok", "checkType": "contains"}], "checkType must be"),
+    ([{"otherSettingName": "ok", "checkType": None}], "checkType must be"),
+]
+
+
+@pytest.mark.parametrize(("conditionals", "message"), _BAD_CONDITIONALS)
+def test_bad_conditionals_fail_where_they_are_written(conditionals, message) -> None:
+    with pytest.raises(FinetuneSpecError, match=message):
+        tm.Bool(False, conditionals=conditionals)
+    # A hand-written dict takes the same path, and the error names the hyperparameter.
+    with pytest.raises(FinetuneSpecError, match=message) as raised:
+        tm.training_run(
+            hyperparameters={"useClassWeights": {"type": "boolean", "conditionals": conditionals}}
+        )
+    assert "hyperparameter 'useClassWeights'" in str(raised.value)
+
+
+def test_conditionals_go_on_the_block_and_other_specs_are_unchanged() -> None:
+    @tm.training_run(
+        hyperparameters={
+            "dataType": tm.Choice("regression", ["regression", "classification"]),
+            "useClassWeights": tm.Bool(False, conditionals=[_CLASSIFICATION]),
+            "lr": tm.Float(1e-3),
+            "hand": {"type": "int", "default": 2, "conditionals": [_CLASSIFICATION]},
+            "unset": {"type": "int", "default": 2, "conditionals": None},
+        }
+    )
+    def main() -> None: ...
+
+    declared = decorators.registered("training_run")["block"]["hyperparameters"]
+    assert declared["useClassWeights"] == {
+        "type": "boolean",
+        "default": False,
+        "conditionals": [_CLASSIFICATION],
+    }
+    assert declared["hand"]["conditionals"] == [_CLASSIFICATION]
+    assert declared["hand"]["conditionals"][0] is not _CLASSIFICATION  # a copy, not the literal
+    assert declared["lr"] == {"type": "float", "default": 1e-3}
+    assert declared["unset"] == {"type": "int", "default": 2}  # None is the same as absent
+
+
+def test_a_hidden_hyperparameter_runs_with_its_declared_default(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    @tm.training_run(
+        hyperparameters={
+            "dataType": tm.Choice("regression", ["regression", "classification"]),
+            "useClassWeights": tm.Bool(True, conditionals=[_CLASSIFICATION]),
+        }
+    )
+    def main() -> None: ...
+
+    submitted = tmp_path / "hp.json"
+    submitted.write_text(json.dumps({"dataType": "regression"}))  # hidden, so not submitted
+    monkeypatch.setenv(runtime.ENV_HYPERPARAMETERS, str(submitted))
+    assert tm.hyperparameters() == {"dataType": "regression", "useClassWeights": True}
+    submitted.write_text(json.dumps({"dataType": "classification", "useClassWeights": False}))
+    assert tm.hyperparameters() == {"dataType": "classification", "useClassWeights": False}

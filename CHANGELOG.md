@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- `conditionals=[{"otherSettingName": ..., "checkType": ..., "otherSettingValue": ...}]` on
+  `tm.Float`, `tm.Int`, `tm.Str`, `tm.Bool` and `tm.Choice`: a hyperparameter shown only while
+  other settings have given values (`checkType` is `equals`, `not-equals`, `includes`,
+  `greaterThan` or `lessThan`). When it is hidden the run sees the declared default.
 - `tm.log_dataset(rows, role="validation", name=, key=)`: a training run records which rows it
   trained, validated or tested on, as an order-independent fingerprint, a row count and a name
   in `datasets.jsonl`. The rows are never written. The platform ranks an experiment's runs
