@@ -69,6 +69,17 @@ def test_an_undefined_statistic_is_none_not_nan():
     assert tm.metrics.auroc([0.1, 0.2], [1, 1]) is None
 
 
+def test_class_metrics_leave_out_rows_missing_a_label_as_the_benchmarks_do():
+    # counted as negatives, the missing labels would make these defined, or change them
+    assert tm.metrics.auroc([0.9, 0.1], [1, None]) is None
+    assert tm.metrics.auprc([0.9, 0.1, 0.2], [1, float("nan"), 1]) is None
+    assert tm.metrics.hit_rate([0.9, 0.8, 0.1], [None, 1, 0], top_fraction=0.34) == pytest.approx(1.0)
+    assert tm.metrics.confusion([1, 1, None], [1, None, 0]) == {"tp": 1, "fp": 0, "fn": 0, "tn": 0}
+    assert tm.metrics.accuracy([1, 0], [1, None]) == pytest.approx(1.0)
+    got = tm.metrics.classification([0.9, 0.8], [1, None])  # as a negative, 0.8 would be a false positive
+    assert got["auroc"] is None and got["accuracy"] == pytest.approx(1.0) and got["precision"] == pytest.approx(1.0)
+
+
 def test_rows_tied_at_the_top_fraction_cutoff_share_its_places():
     # top half is 2 rows: the 0.9 positive, then one place shared by a positive and a negative at 0.5
     assert tm.metrics.hit_rate([0.9, 0.5, 0.5, 0.1], [1, 1, 0, 0], top_fraction=0.5) == pytest.approx(0.75)
@@ -375,8 +386,9 @@ def test_a_tag_on_one_side_of_a_split_is_a_construct_artifact():
 
 
 def test_a_missing_sequence_is_reported_not_raised():
-    found = tm.checks.split(["ACDE", None, "KLMN"], ["PQRS", None])
-    assert [(f["check"], f["count"]) for f in found if f["check"] == "empty"] == [("empty", 2)]
+    nan = float("nan")  # one object on both sides, as numpy's nan is
+    found = tm.checks.split(["ACDE", None, "KLMN", nan], ["PQRS", None, nan])
+    assert [(f["check"], f["count"]) for f in found if f["check"] == "empty"] == [("empty", 4)]
     assert "leakage" not in {f["check"] for f in found}  # two blanks are not a shared row
 
 

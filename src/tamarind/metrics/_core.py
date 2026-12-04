@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any, Dict
 
 Directions = Dict[str, str]
+
+
+def missing(value: Any) -> bool:
+    """No value: ``None``, or NaN as pandas and numpy write a missing cell."""
+    return value is None or (isinstance(value, float) and math.isnan(value))
 
 
 def as_list(values: Any) -> list[Any]:

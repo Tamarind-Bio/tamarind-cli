@@ -12,7 +12,7 @@ import math
 import statistics
 from typing import Any, Iterable, Sequence
 
-from tamarind.metrics._core import Directions, as_floats, as_list, paired
+from tamarind.metrics._core import Directions, as_floats, as_list, missing, paired
 
 DIRECTIONS: Directions = {
     "spearman": "max",
@@ -176,11 +176,17 @@ def within_tolerance(predictions: Any, truths: Any, tolerance: float) -> float |
 
 
 def confusion(predictions: Any, truths: Any, positive: Any = 1) -> dict[str, int]:
-    """Counts over predicted labels. Use ``labels_at`` first to cut a score."""
+    """Counts over predicted labels. Use ``labels_at`` first to cut a score. A row missing either
+    label is left out, as the benchmarks leave it out."""
     out = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
-    for p, t in zip(*paired(as_list(predictions), as_list(truths))):
+    for p, t in _labelled(predictions, truths):
         out[("t" if (p == positive) == (t == positive) else "f") + ("p" if p == positive else "n")] += 1
     return out
+
+
+def _labelled(predictions: Any, truths: Any) -> list[tuple[Any, Any]]:
+    pairs = zip(*paired(as_list(predictions), as_list(truths)))
+    return [(p, t) for p, t in pairs if not missing(p) and not missing(t)]
 
 
 def labels_at(
@@ -196,8 +202,8 @@ def labels_at(
 
 
 def accuracy(predictions: Any, truths: Any) -> float | None:
-    ps, ts = paired(as_list(predictions), as_list(truths))
-    return sum(p == t for p, t in zip(ps, ts)) / len(ps) if ps else None
+    rows = _labelled(predictions, truths)
+    return sum(p == t for p, t in rows) / len(rows) if rows else None
 
 
 def f1(predictions: Any, truths: Any, positive: Any = 1) -> float | None:
@@ -250,7 +256,7 @@ def mcc(predictions: Any, truths: Any, positive: Any = 1) -> float | None:
 def _scored(scores: Any, truths: Any, positive: Any, lower: bool) -> list[tuple[float, bool]]:
     sign = -1.0 if lower else 1.0
     pairs = zip(*paired(as_floats(scores), as_list(truths)))
-    return [(sign * s, t == positive) for s, t in pairs if math.isfinite(s)]
+    return [(sign * s, t == positive) for s, t in pairs if math.isfinite(s) and not missing(t)]
 
 
 def auroc(scores: Any, truths: Any, positive: Any = 1, lower_is_positive: bool = False) -> float | None:
@@ -371,7 +377,7 @@ def classification(
     """From scores: ranking metrics on the score, label metrics on the score cut at ``threshold``."""
     actual = as_list(truths)
     labels = labels_at(scores, threshold, positive=True, negative=False)
-    kept = [(p, t == positive) for p, t in zip(*paired(labels, actual)) if p is not None]
+    kept = [(p, t == positive) for p, t in zip(*paired(labels, actual)) if p is not None and not missing(t)]
     ps, ts = [p for p, _ in kept], [t for _, t in kept]
     values: dict[str, Any] = {"auroc": auroc(scores, actual, positive), "auprc": auprc(scores, actual, positive)}
     for fn in (f1, precision, recall, mcc, balanced_accuracy):

@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from typing import Any, Iterable, Sequence
 
-from tamarind.metrics._core import as_list
+from tamarind.metrics._core import as_list, missing
 
 Finding = dict[str, Any]
 _CANONICAL = set("ACDEFGHIKLMNPQRSTVWY")
@@ -46,8 +46,9 @@ def duplicates(inputs: Any, labels: Any = None) -> list[Finding]:
 
 
 def leakage(train: Iterable[str], held_out: Iterable[str]) -> list[Finding]:
-    """Held-out inputs that are also in training, exactly. Near-duplicates: ``near_leakage``."""
-    seen, rows = {r for r in train if r}, list(held_out)  # a missing row is `sequences`' to report
+    """Held-out inputs that are also in training, exactly; a missing row matches nothing (``sequences``
+    reports it). Near-duplicates: ``near_leakage``."""
+    seen, rows = {r for r in train if r and not missing(r)}, list(held_out)
     shared = sum(r in seen for r in rows)
     if not shared:
         return []
@@ -69,7 +70,7 @@ def near_leakage(train: Sequence[str], held_out: Sequence[str], threshold: float
 
 def sequences(values: Iterable[str], max_length: int | None = None) -> list[Finding]:
     """Residues outside the 20, empty or missing rows, and rows longer than the model reads."""
-    rows = [s or "" for s in values]
+    rows = ["" if missing(s) else s for s in values]
     odd = sum(bool(set(s.upper()) - _CANONICAL) for s in rows)
     empty = sum(not s for s in rows)
     out = []
@@ -89,7 +90,7 @@ def construct_artifacts(train: Sequence[str], held_out: Sequence[str], gap: floa
     construct design, not on the property."""
     out = []
     for name, pattern in TAGS.items():
-        rates = [sum(bool(re.search(pattern, s or "")) for s in side) / max(1, len(side)) for side in (train, held_out)]
+        rates = [sum(bool(re.search(pattern, "" if missing(s) else s)) for s in side) / max(1, len(side)) for side in (train, held_out)]
         if abs(rates[0] - rates[1]) >= gap:
             message = f"{name} tag on {rates[0]:.1%} of training and {rates[1]:.1%} of held-out sequences"
             out.append(_finding("construct_artifact", "warning", 1, message))
