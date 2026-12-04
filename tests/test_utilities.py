@@ -243,6 +243,21 @@ def test_paired_bootstrap_compares_only_rows_both_models_scored():
         assert (got["difference"], got["low"], got["high"], got["tied"]) == (1.0, 1.0, 1.0, False)
 
 
+def test_paired_bootstrap_with_no_row_both_models_scored_is_undefined():
+    undefined = {"difference": None, "low": None, "high": None, "tied": None, "resamples": 0}
+    for gap in (float("nan"), float("inf"), None):
+        assert tm.metrics.paired_bootstrap(tm.metrics.mae, [gap] * 3, [1, 2, 3], [1, 2, 4], n=5) == undefined
+        assert tm.metrics.paired_bootstrap(tm.metrics.mae, [1, 2, 3], [gap] * 3, [1, 2, 4], n=5) == undefined
+    assert tm.metrics.paired_bootstrap(tm.metrics.mae, [], [], [], n=5) == undefined
+
+
+def test_abs_errors_leave_out_rows_the_other_metrics_leave_out():
+    gap = float("nan")
+    got = tm.metrics.abs_errors([1, None, gap, float("inf"), 4], [2, 2, 2, 2, 2])
+    assert got == [1.0, 2.0]
+    assert sum(got) / len(got) == tm.metrics.mae([1, None, gap, float("inf"), 4], [2, 2, 2, 2, 2])
+
+
 def test_per_group_weighs_groups_equally_and_counts_the_undefined():
     got = tm.metrics.per_group(
         tm.metrics.spearman,

@@ -136,8 +136,9 @@ def kendall(predictions: Any, truths: Any) -> float | None:
 
 
 def abs_errors(predictions: Any, truths: Any) -> list[float]:
-    """One absolute error per row, in row order."""
-    return [abs(p - t) for p, t in zip(*paired(as_floats(predictions), as_floats(truths)))]
+    """One absolute error per scored row, in row order. A row missing either value, or infinite,
+    is left out, so the mean of this list is ``mae``."""
+    return [abs(p - t) for p, t in _finite(predictions, truths)]
 
 
 def mae(predictions: Any, truths: Any) -> float | None:

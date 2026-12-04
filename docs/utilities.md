@@ -97,7 +97,7 @@ For numbers:
 | `within_tolerance` | high | share of rows within `tolerance` of the truth |
 | `ndcg` | high | how well the ranking puts the largest truths first |
 | `bias` | near 0 | mean prediction minus truth; above 0 overpredicts |
-| `abs_errors` | none | one absolute error per row, in row order |
+| `abs_errors` | none | one absolute error per scored row, in row order; their mean is `mae` |
 
 For labels, predicted and true classes (`positive` names the positive class, 1 by default;
 `labels_at(scores, threshold)` turns scores into labels, and `confusion` returns the counts):
