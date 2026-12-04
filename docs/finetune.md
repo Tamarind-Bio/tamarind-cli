@@ -6,6 +6,8 @@ hyperparameters you declare, records what you log, and keeps the trained model a
 tool you can run, put in a pipeline, or benchmark against Tamarind's own models.
 
 You keep the training loop. Nothing here owns your data loader, your loss, or your framework.
+If you want them, there are optional helpers for metrics, splits and dataset checks in
+[utilities.md](utilities.md).
 
 ## The script
 
