@@ -217,6 +217,13 @@ def test_paired_bootstrap_ties_a_model_with_itself_and_separates_a_better_one():
     assert apart["difference"] == pytest.approx(2.9) and apart["tied"] is False
 
 
+def test_paired_bootstrap_compares_only_rows_both_models_scored():
+    # scored separately, a's missing row would leave a on row 0 alone and b on both: -3.5
+    for gap in (float("nan"), float("inf"), None):
+        got = tm.metrics.paired_bootstrap(tm.metrics.mae, [2, gap], [1, 110], [0, 100], n=20)
+        assert (got["difference"], got["low"], got["high"], got["tied"]) == (1.0, 1.0, 1.0, False)
+
+
 def test_per_group_weighs_groups_equally_and_counts_the_undefined():
     got = tm.metrics.per_group(
         tm.metrics.spearman,
@@ -266,6 +273,16 @@ def test_by_time_holds_out_the_newest_without_splitting_a_time():
     train, val = tm.splits.by_time(list(reversed(times)), 0.25)
     assert val == [0]
     assert covers_each_row_once((train, val), len(times))
+
+
+def test_by_time_moves_a_cut_back_when_moving_it_on_would_empty_a_part():
+    # a tie at rows 5 to 7 sits on the first cut (6): forward meets the second cut (8), back does not
+    assert tm.splits.by_time([0, 1, 2, 3, 4, 5, 5, 5, 8, 9], (0.2, 0.2)) == (
+        [0, 1, 2, 3, 4], [5, 6, 7], [8, 9]
+    )
+    # the nearest change for the first cut (9) is the last one, which the test set needs
+    times = ["A"] * 5 + ["B"] * 4 + ["C"]
+    assert tm.splits.by_time(times, (0.1, 0.1)) == ([0, 1, 2, 3, 4], [5, 6, 7, 8], [9])
 
 
 def test_mutation_count_split():

@@ -90,21 +90,22 @@ def stratified(labels: Any, fractions: Fractions = 0.2, seed: int = 0) -> Parts:
 
 def by_time(times: Any, fractions: Fractions = 0.2) -> Parts:
     """Train on the earliest rows, hold out the latest: how the model will be used. Rows sharing a
-    time are never divided. With two fractions the test set is the newest."""
+    time are never divided: each cut moves to the nearest change of time. With two fractions the
+    test set is the newest."""
     values = as_list(times)
     shares = _held_out(fractions)
     order = sorted(range(len(values)), key=lambda i: values[i])
     cuts = [round(len(values) * (1 - sum(shares[k:]))) for k in range(len(shares))]
+    bounds = [b for b in range(1, len(order)) if values[order[b]] != values[order[b - 1]]]
     edges = [0]
-    for cut in cuts:
-        while 0 < cut < len(order) and values[order[cut]] == values[order[cut - 1]]:
-            cut += 1
-        edges.append(max(cut, edges[-1]))
+    for k, cut in enumerate(cuts):
+        room = [b for b in bounds if b > edges[-1]]
+        usable = room[: len(room) - (len(cuts) - k - 1)]  # leave a boundary for each later part
+        if not usable:
+            raise ValueError("a part is empty: too many rows share a time")
+        edges.append(min(usable, key=lambda b: (abs(b - cut), -b)))  # equally near: the later one
     edges.append(len(order))
-    parts = [sorted(order[a:b]) for a, b in zip(edges, edges[1:])]
-    if not all(parts):
-        raise ValueError("a part is empty: too many rows share a time")
-    return tuple(parts)
+    return tuple(sorted(order[a:b]) for a, b in zip(edges, edges[1:]))
 
 
 def by_mutations(sequences: Sequence[str], parent: str, train_max: int = 1) -> Parts:

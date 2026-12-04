@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import math
 import random
 from typing import Any, Callable, Hashable
 
-from tamarind.metrics._core import as_list, paired
+from tamarind.metrics._core import as_list, missing, paired
 
 Metric = Callable[..., Any]
 
@@ -20,6 +21,11 @@ def _quantile(values: list[float], q: float) -> float:
 
 def _take(rows: list[Any], index: list[int]) -> list[Any]:
     return [rows[i] for i in index]
+
+
+def _predicted(value: Any) -> bool:
+    """A value a metric scores: not missing, and not infinite (the numeric metrics drop both)."""
+    return not missing(value) and not (isinstance(value, float) and math.isinf(value))
 
 
 def bootstrap_ci(
@@ -45,9 +51,12 @@ def paired_bootstrap(
     metric: Metric, a: Any, b: Any, truths: Any, n: int = 1000, level: float = 0.95, seed: int = 0, **kwargs: Any
 ) -> dict[str, Any]:
     """Two models on the same rows: ``difference`` is metric(a) - metric(b), with an interval from
-    resampling the rows both were scored on. ``tied`` when the interval spans 0."""
+    resampling the rows both were scored on. A row either model has no prediction for is left out
+    of both. ``tied`` when the interval spans 0."""
     pa, ts = paired(as_list(a), as_list(truths))
     pb, _ = paired(as_list(b), ts)
+    both = [i for i, (x, y) in enumerate(zip(pa, pb)) if _predicted(x) and _predicted(y)]
+    pa, pb, ts = _take(pa, both), _take(pb, both), _take(ts, both)
     rng = random.Random(seed)
     deltas = []
     for _ in range(n):
