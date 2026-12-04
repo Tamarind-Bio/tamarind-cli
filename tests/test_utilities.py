@@ -63,6 +63,14 @@ def test_regression_statistics_against_hand_values():
     assert tm.metrics.pearson(PREDICTIONS, TRUTHS) == pytest.approx(0.958694, abs=1e-5)
 
 
+@pytest.mark.parametrize("name", ["regression", "classification", "screening"])
+def test_metric_bundle_accepts_one_shot_inputs(name):
+    bundle = getattr(tm.metrics, name)
+    scores = [0.1, 0.8, 0.4, 0.3]
+    truths = [0, 1, 1, 0]
+    assert bundle(iter(scores), iter(truths)) == bundle(scores, truths)
+
+
 def test_an_undefined_statistic_is_none_not_nan():
     assert tm.metrics.spearman([1, 1, 1], [1, 2, 3]) is None
     assert tm.metrics.pearson([1, 2], [1, 2]) is None  # the benchmarks need 3 rows for a correlation
@@ -461,3 +469,8 @@ def test_split_runs_every_check_prints_and_never_raises(capsys):
     found = tm.checks.split(["ACDE", "ACDE", "KLMN"], ["ACDE", "PQRS"], train_labels=[1.0, 2.0, 3.0])
     assert {f["check"] for f in found} >= {"duplicates", "conflicting_labels", "leakage"}
     assert "[tamarind] error: 1 of 2 held-out rows are in the training set" in capsys.readouterr().out
+
+
+def test_split_checks_both_conflicting_and_missing_labels_from_an_iterator():
+    found = tm.checks.split(["ACDE", "ACDE", "KLMN"], ["PQRS"], train_labels=iter([1.0, 2.0, None]))
+    assert {f["check"]: f["count"] for f in found} == {"duplicates": 1, "conflicting_labels": 1, "missing_labels": 1}

@@ -123,6 +123,7 @@ def split(
     train: Sequence[str], held_out: Sequence[str], train_labels: Any = None, max_length: int | None = None
 ) -> list[Finding]:
     """Every sequence check that needs no binary, in one call. Prints what it finds."""
+    train_labels = as_list(train_labels) if train_labels is not None else None
     found = duplicates(train, train_labels) + leakage(train, held_out)
     found += sequences([*train, *held_out], max_length) + construct_artifacts(train, held_out)
     if train_labels is not None:

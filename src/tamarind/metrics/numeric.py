@@ -378,6 +378,7 @@ def _pick(values: dict[str, Any], only: Sequence[str] | None) -> dict[str, Any]:
 
 
 def regression(predictions: Any, truths: Any, only: Sequence[str] | None = None) -> dict[str, Any]:
+    predictions, truths = as_list(predictions), as_list(truths)
     fns = (spearman, pearson, kendall, rmse, mae, r2, bias)
     return _pick({fn.__name__: fn(predictions, truths) for fn in fns}, only)
 
@@ -386,6 +387,7 @@ def classification(
     scores: Any, truths: Any, positive: Any = 1, threshold: float = 0.5, only: Sequence[str] | None = None
 ) -> dict[str, Any]:
     """From scores: ranking metrics on the score, label metrics on the score cut at ``threshold``."""
+    scores = as_list(scores)
     actual = as_list(truths)
     labels = labels_at(scores, threshold, positive=True, negative=False)
     kept = [(p, t == positive) for p, t in zip(*paired(labels, actual)) if p is not None and not missing(t)]
@@ -405,7 +407,7 @@ def screening(
     lower_is_positive: bool = False,
     only: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    args = (scores, truths, positive)
+    args = (as_list(scores), as_list(truths), positive)
     return _pick(
         {
             "auroc": auroc(*args, lower_is_positive),
