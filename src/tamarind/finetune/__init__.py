@@ -28,6 +28,7 @@ from tamarind.finetune.decorators import evaluator, predictor, splitter, trainin
 from tamarind.finetune.predict import is_predicting
 from tamarind.finetune.runtime import (
     artifact_dir,
+    base_model,
     checkpoint,
     evaluate,
     hyperparameters,
@@ -45,6 +46,7 @@ __all__ = [
     "Int",
     "Str",
     "artifact_dir",
+    "base_model",
     "checkpoint",
     "evaluate",
     "evaluator",
