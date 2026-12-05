@@ -107,22 +107,13 @@ def sync_detailed(
     body: UpdateApiKeyRequest,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ApiKey | Problem]:
-    r"""Rename an API key
+    """Rename an API key
 
      Renames a key you created with a person's key, or, for an organization admin, a service
     account's created key. Keys have no budget or expiry yet: a non-null `budget` or `expiresAt`
     is 422 `not_supported` at that field. A body without `name` renames nothing and returns the
     key. The original key and revoked keys can't be renamed: 409 `api_key_not_changeable`. A
     service account's key can't rename keys: 403 `org_admin_required`.
-
-    Only when fine-grained keys are on for the account, this can also narrow `access`,
-    `permissions` and `orgAdmin`; otherwise each field is refused as unknown, as today.
-    These choices are saved but not yet applied when the key is used. Full access means every
-    area and level, Read only means Read in every area, and Custom means its chosen pairs of
-    area and level; the new pairs must be a subset of the old, and `orgAdmin` can only go from
-    true to false. Custom access needs at least one permission; Write or Run adds Read, and
-    areas with no level are left out. Broadening is 422 `validation_failed` with the message
-    \"A key's permissions can only be narrowed. Make a new key for more access.\"
 
     Args:
         key_id (str):
@@ -157,22 +148,13 @@ def sync(
     body: UpdateApiKeyRequest,
     tamarind_version: str | Unset = UNSET,
 ) -> ApiKey | Problem | None:
-    r"""Rename an API key
+    """Rename an API key
 
      Renames a key you created with a person's key, or, for an organization admin, a service
     account's created key. Keys have no budget or expiry yet: a non-null `budget` or `expiresAt`
     is 422 `not_supported` at that field. A body without `name` renames nothing and returns the
     key. The original key and revoked keys can't be renamed: 409 `api_key_not_changeable`. A
     service account's key can't rename keys: 403 `org_admin_required`.
-
-    Only when fine-grained keys are on for the account, this can also narrow `access`,
-    `permissions` and `orgAdmin`; otherwise each field is refused as unknown, as today.
-    These choices are saved but not yet applied when the key is used. Full access means every
-    area and level, Read only means Read in every area, and Custom means its chosen pairs of
-    area and level; the new pairs must be a subset of the old, and `orgAdmin` can only go from
-    true to false. Custom access needs at least one permission; Write or Run adds Read, and
-    areas with no level are left out. Broadening is 422 `validation_failed` with the message
-    \"A key's permissions can only be narrowed. Make a new key for more access.\"
 
     Args:
         key_id (str):
@@ -202,22 +184,13 @@ async def asyncio_detailed(
     body: UpdateApiKeyRequest,
     tamarind_version: str | Unset = UNSET,
 ) -> Response[ApiKey | Problem]:
-    r"""Rename an API key
+    """Rename an API key
 
      Renames a key you created with a person's key, or, for an organization admin, a service
     account's created key. Keys have no budget or expiry yet: a non-null `budget` or `expiresAt`
     is 422 `not_supported` at that field. A body without `name` renames nothing and returns the
     key. The original key and revoked keys can't be renamed: 409 `api_key_not_changeable`. A
     service account's key can't rename keys: 403 `org_admin_required`.
-
-    Only when fine-grained keys are on for the account, this can also narrow `access`,
-    `permissions` and `orgAdmin`; otherwise each field is refused as unknown, as today.
-    These choices are saved but not yet applied when the key is used. Full access means every
-    area and level, Read only means Read in every area, and Custom means its chosen pairs of
-    area and level; the new pairs must be a subset of the old, and `orgAdmin` can only go from
-    true to false. Custom access needs at least one permission; Write or Run adds Read, and
-    areas with no level are left out. Broadening is 422 `validation_failed` with the message
-    \"A key's permissions can only be narrowed. Make a new key for more access.\"
 
     Args:
         key_id (str):
@@ -250,22 +223,13 @@ async def asyncio(
     body: UpdateApiKeyRequest,
     tamarind_version: str | Unset = UNSET,
 ) -> ApiKey | Problem | None:
-    r"""Rename an API key
+    """Rename an API key
 
      Renames a key you created with a person's key, or, for an organization admin, a service
     account's created key. Keys have no budget or expiry yet: a non-null `budget` or `expiresAt`
     is 422 `not_supported` at that field. A body without `name` renames nothing and returns the
     key. The original key and revoked keys can't be renamed: 409 `api_key_not_changeable`. A
     service account's key can't rename keys: 403 `org_admin_required`.
-
-    Only when fine-grained keys are on for the account, this can also narrow `access`,
-    `permissions` and `orgAdmin`; otherwise each field is refused as unknown, as today.
-    These choices are saved but not yet applied when the key is used. Full access means every
-    area and level, Read only means Read in every area, and Custom means its chosen pairs of
-    area and level; the new pairs must be a subset of the old, and `orgAdmin` can only go from
-    true to false. Custom access needs at least one permission; Write or Run adds Read, and
-    areas with no level are left out. Broadening is 422 `validation_failed` with the message
-    \"A key's permissions can only be narrowed. Make a new key for more access.\"
 
     Args:
         key_id (str):

@@ -22,7 +22,7 @@ T = TypeVar("T", bound="ApiKeyPermissions")
 
 @_attrs_define
 class ApiKeyPermissions:
-    """Saved per-area permissions, not yet applied when the key is used; Write or Run adds Read.
+    """Saved per-area permissions, not yet applied when the key is used; Write or Run adds Read; duplicates are ignored.
 
     Attributes:
         agent (list[ApiKeyPermissionsAgentItem] | Unset):

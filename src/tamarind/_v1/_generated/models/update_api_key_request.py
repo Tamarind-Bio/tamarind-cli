@@ -32,7 +32,7 @@ class UpdateApiKeyRequest:
             admin, is not yet applied and may only change from true to false in this PATCH; accepted only when fine-grained
             keys are on for the account, otherwise refused as an unknown field, as today.
         permissions (ApiKeyPermissions | Unset): Saved per-area permissions, not yet applied when the key is used; Write
-            or Run adds Read.
+            or Run adds Read; duplicates are ignored.
     """
 
     access: ApiKeyAccess | Unset = UNSET

@@ -358,9 +358,6 @@ paths:
         and the key isn't a service account's. Otherwise it's 403 `org_admin_required`, or
         `mfa_required` when the organization forces MFA. An admin can see members' keys here but
         can't change them.
-
-        Only when fine-grained keys are on for the account, each key includes `access`, `permissions`
-        and `orgAdmin`; these choices are saved but not yet applied when the key is used.
       x-change: new
       x-replaces:
       - GET /service-accounts/list
@@ -430,11 +427,6 @@ paths:
         For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
         clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
         token endpoint. The secret is refused as a key.
-
-        `access`, `permissions` and `orgAdmin` are accepted only when fine-grained keys are on for
-        the account; otherwise each field is refused as unknown, as today. These choices are saved
-        but not yet applied when the key is used. Omit them all to keep full access. Custom access
-        needs at least one permission; Write or Run adds Read, and areas with no level are left out.
       x-change: new
       x-replaces:
       - POST /service-accounts/create
@@ -525,8 +517,6 @@ paths:
       summary: Get an API key
       description: One of your own keys or, for an organization admin, one of your organization's service accounts'
         keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.
-        Only when fine-grained keys are on for the account, the key includes `access`, `permissions`
-        and `orgAdmin`; these choices are saved but not yet applied when the key is used.
       x-change: new
       x-replaces: []
       x-clients:
@@ -578,15 +568,6 @@ paths:
         is 422 `not_supported` at that field. A body without `name` renames nothing and returns the
         key. The original key and revoked keys can't be renamed: 409 `api_key_not_changeable`. A
         service account's key can't rename keys: 403 `org_admin_required`.
-
-        Only when fine-grained keys are on for the account, this can also narrow `access`,
-        `permissions` and `orgAdmin`; otherwise each field is refused as unknown, as today.
-        These choices are saved but not yet applied when the key is used. Full access means every
-        area and level, Read only means Read in every area, and Custom means its chosen pairs of
-        area and level; the new pairs must be a subset of the old, and `orgAdmin` can only go from
-        true to false. Custom access needs at least one permission; Write or Run adds Read, and
-        areas with no level are left out. Broadening is 422 `validation_failed` with the message
-        "A key's permissions can only be narrowed. Make a new key for more access."
       x-change: new
       x-replaces: []
       x-clients:
@@ -14316,17 +14297,20 @@ components:
           - 'null'
           description: Always null for now. Keys aren't rotated through this API.
         access:
+          x-requires-flag: fine-grained-api-keys
           $ref: '#/components/schemas/ApiKeyAccess'
           default: full
           description: The saved access choice, defaulting to `full` when none is stored, present only when
             fine-grained keys are on for the account and not yet applied when the key is used.
         permissions:
+          x-requires-flag: fine-grained-api-keys
           description: The saved per-area permissions or null when none are stored, present only when fine-grained
             keys are on for the account and not yet applied when the key is used.
           oneOf:
           - $ref: '#/components/schemas/ApiKeyPermissions'
           - type: 'null'
         orgAdmin:
+          x-requires-flag: fine-grained-api-keys
           type: boolean
           description: Whether the key has the saved Organization admin choice, present only when fine-grained
             keys are on for the account and not yet applied when the key is used.
@@ -14369,11 +14353,10 @@ components:
     ApiKeyPermissions:
       type: object
       additionalProperties: false
-      description: Saved per-area permissions, not yet applied when the key is used; Write or Run adds Read.
+      description: Saved per-area permissions, not yet applied when the key is used; Write or Run adds Read; duplicates are ignored.
       properties:
         jobs:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14382,7 +14365,6 @@ components:
             - run
         files:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14391,7 +14373,6 @@ components:
             - run
         pipelines:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14400,7 +14381,6 @@ components:
             - run
         molecules:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14409,7 +14389,6 @@ components:
             - run
         finetuned_models:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14418,7 +14397,6 @@ components:
             - run
         custom_tools:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14427,7 +14405,6 @@ components:
             - run
         assays:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14436,7 +14413,6 @@ components:
             - run
         projects:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14445,7 +14421,6 @@ components:
             - run
         agent:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -14454,7 +14429,6 @@ components:
             - run
         benchmarks:
           type: array
-          uniqueItems: true
           items:
             type: string
             enum:
@@ -17799,15 +17773,18 @@ components:
           description: The service account to make the key for. Without it (absent or null) the request is 403
             `session_required`, checked before the rest of the body, because a key never makes a key for its own owner.
         access:
+          x-requires-flag: fine-grained-api-keys
           $ref: '#/components/schemas/ApiKeyAccess'
           description: The saved access choice, not yet applied when the key is used; accepted only when fine-grained
             keys are on for the account, otherwise refused as an unknown field, as today.
         permissions:
+          x-requires-flag: fine-grained-api-keys
           $ref: '#/components/schemas/ApiKeyPermissions'
           description: Per-area permissions, required for `access` of `custom` and refused otherwise, saved but not yet
             applied; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown field,
-            as today.
+            as today. Custom access needs at least one permission; areas with no level are left out.
         orgAdmin:
+          x-requires-flag: fine-grained-api-keys
           type: boolean
           description: Whether to save the Organization admin choice, which needs a verified organization admin and is
             not yet applied; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown
@@ -24416,16 +24393,22 @@ components:
           - $ref: '#/components/schemas/ApiKeyBudget'
           - type: 'null'
         access:
+          x-requires-flag: fine-grained-api-keys
           $ref: '#/components/schemas/ApiKeyAccess'
           description: The saved access choice, which this PATCH may only narrow and which is not yet applied when the
             key is used; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown
-            field, as today.
+            field, as today. Full access means every area and level, Read only means Read in every area, and Custom
+            means its chosen pairs of area and level; the new pairs must be a subset of the old. Broadening is 422
+            `validation_failed` with the message "A key's permissions can only be narrowed. Make a new key for more access."
         permissions:
+          x-requires-flag: fine-grained-api-keys
           $ref: '#/components/schemas/ApiKeyPermissions'
           description: Per-area permissions, required for `access` of `custom` and refused otherwise, saved but not yet
             applied and only narrowed by this PATCH; accepted only when fine-grained keys are on for the account,
-            otherwise refused as an unknown field, as today.
+            otherwise refused as an unknown field, as today. Custom access needs at least one permission; areas with
+            no level are left out.
         orgAdmin:
+          x-requires-flag: fine-grained-api-keys
           type: boolean
           description: Whether to save the Organization admin choice, which needs a verified organization admin, is not
             yet applied and may only change from true to false in this PATCH; accepted only when fine-grained keys are

@@ -113,7 +113,7 @@
    "body": null,
    "cli": "keys get",
    "confirmFirst": false,
-   "description": "One of your own keys or, for an organization admin, one of your organization's service accounts' keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these choices are saved but not yet applied when the key is used.",
+   "description": "One of your own keys or, for an organization admin, one of your organization's service accounts' keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.",
    "headers": [],
    "links": false,
    "method": "GET",

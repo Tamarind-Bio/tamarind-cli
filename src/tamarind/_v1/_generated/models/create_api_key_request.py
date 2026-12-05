@@ -33,7 +33,7 @@ class CreateApiKeyRequest:
             admin and is not yet applied; accepted only when fine-grained keys are on for the account, otherwise refused as
             an unknown field, as today.
         permissions (ApiKeyPermissions | Unset): Saved per-area permissions, not yet applied when the key is used; Write
-            or Run adds Read.
+            or Run adds Read; duplicates are ignored.
     """
 
     name: str

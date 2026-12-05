@@ -93,9 +93,7 @@ def sync_detailed(
     """Get an API key
 
      One of your own keys or, for an organization admin, one of your organization's service accounts'
-    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-
-    grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these
-    choices are saved but not yet applied when the key is used.
+    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.
 
     Args:
         key_id (str):
@@ -130,9 +128,7 @@ def sync(
     """Get an API key
 
      One of your own keys or, for an organization admin, one of your organization's service accounts'
-    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-
-    grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these
-    choices are saved but not yet applied when the key is used.
+    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.
 
     Args:
         key_id (str):
@@ -162,9 +158,7 @@ async def asyncio_detailed(
     """Get an API key
 
      One of your own keys or, for an organization admin, one of your organization's service accounts'
-    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-
-    grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these
-    choices are saved but not yet applied when the key is used.
+    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.
 
     Args:
         key_id (str):
@@ -197,9 +191,7 @@ async def asyncio(
     """Get an API key
 
      One of your own keys or, for an organization admin, one of your organization's service accounts'
-    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-
-    grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these
-    choices are saved but not yet applied when the key is used.
+    keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.
 
     Args:
         key_id (str):

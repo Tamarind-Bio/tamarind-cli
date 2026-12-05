@@ -139,11 +139,6 @@ def sync_detailed(
     clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
     token endpoint. The secret is refused as a key.
 
-    `access`, `permissions` and `orgAdmin` are accepted only when fine-grained keys are on for
-    the account; otherwise each field is refused as unknown, as today. These choices are saved
-    but not yet applied when the key is used. Omit them all to keep full access. Custom access
-    needs at least one permission; Write or Run adds Read, and areas with no level are left out.
-
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
@@ -198,11 +193,6 @@ def sync(
     clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
     token endpoint. The secret is refused as a key.
 
-    `access`, `permissions` and `orgAdmin` are accepted only when fine-grained keys are on for
-    the account; otherwise each field is refused as unknown, as today. These choices are saved
-    but not yet applied when the key is used. Omit them all to keep full access. Custom access
-    needs at least one permission; Write or Run adds Read, and areas with no level are left out.
-
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
@@ -251,11 +241,6 @@ async def asyncio_detailed(
     For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
     clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
     token endpoint. The secret is refused as a key.
-
-    `access`, `permissions` and `orgAdmin` are accepted only when fine-grained keys are on for
-    the account; otherwise each field is refused as unknown, as today. These choices are saved
-    but not yet applied when the key is used. Omit them all to keep full access. Custom access
-    needs at least one permission; Write or Run adds Read, and areas with no level are left out.
 
     Args:
         idempotency_key (str | Unset):
@@ -308,11 +293,6 @@ async def asyncio(
     For an OAuth-only service account (`oauthOnly`), this makes a client secret instead (`type:
     clientSecret`). `secret` is the client secret and `serviceAccountId` is the client ID, for the
     token endpoint. The secret is refused as a key.
-
-    `access`, `permissions` and `orgAdmin` are accepted only when fine-grained keys are on for
-    the account; otherwise each field is refused as unknown, as today. These choices are saved
-    but not yet applied when the key is used. Omit them all to keep full access. Custom access
-    needs at least one permission; Write or Run adds Read, and areas with no level are left out.
 
     Args:
         idempotency_key (str | Unset):
