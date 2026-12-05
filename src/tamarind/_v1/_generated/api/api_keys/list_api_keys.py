@@ -120,6 +120,9 @@ def sync_detailed(
     `mfa_required` when the organization forces MFA. An admin can see members' keys here but
     can't change them.
 
+    Only when fine-grained keys are on for the account, each key includes `access`, `permissions`
+    and `orgAdmin`; these choices are saved but not yet applied when the key is used.
+
     Args:
         scope (ListApiKeysScope | Unset): Default: 'mine'.
         limit (int | Unset): Default: 50.
@@ -169,6 +172,9 @@ def sync(
     `mfa_required` when the organization forces MFA. An admin can see members' keys here but
     can't change them.
 
+    Only when fine-grained keys are on for the account, each key includes `access`, `permissions`
+    and `orgAdmin`; these choices are saved but not yet applied when the key is used.
+
     Args:
         scope (ListApiKeysScope | Unset): Default: 'mine'.
         limit (int | Unset): Default: 50.
@@ -212,6 +218,9 @@ async def asyncio_detailed(
     and the key isn't a service account's. Otherwise it's 403 `org_admin_required`, or
     `mfa_required` when the organization forces MFA. An admin can see members' keys here but
     can't change them.
+
+    Only when fine-grained keys are on for the account, each key includes `access`, `permissions`
+    and `orgAdmin`; these choices are saved but not yet applied when the key is used.
 
     Args:
         scope (ListApiKeysScope | Unset): Default: 'mine'.
@@ -259,6 +268,9 @@ async def asyncio(
     and the key isn't a service account's. Otherwise it's 403 `org_admin_required`, or
     `mfa_required` when the organization forces MFA. An admin can see members' keys here but
     can't change them.
+
+    Only when fine-grained keys are on for the account, each key includes `access`, `permissions`
+    and `orgAdmin`; these choices are saved but not yet applied when the key is used.
 
     Args:
         scope (ListApiKeysScope | Unset): Default: 'mine'.

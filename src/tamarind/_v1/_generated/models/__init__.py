@@ -26,9 +26,21 @@ from .analysis_config_in import AnalysisConfigIn
 from .analysis_config_in_designpick import AnalysisConfigInDesignpick
 from .antibody_sequence import AntibodySequence
 from .api_key import ApiKey
+from .api_key_access import ApiKeyAccess
 from .api_key_budget import ApiKeyBudget
 from .api_key_budget_period import ApiKeyBudgetPeriod
 from .api_key_page import ApiKeyPage
+from .api_key_permissions import ApiKeyPermissions
+from .api_key_permissions_agent_item import ApiKeyPermissionsAgentItem
+from .api_key_permissions_assays_item import ApiKeyPermissionsAssaysItem
+from .api_key_permissions_benchmarks_item import ApiKeyPermissionsBenchmarksItem
+from .api_key_permissions_custom_tools_item import ApiKeyPermissionsCustomToolsItem
+from .api_key_permissions_files_item import ApiKeyPermissionsFilesItem
+from .api_key_permissions_finetuned_models_item import ApiKeyPermissionsFinetunedModelsItem
+from .api_key_permissions_jobs_item import ApiKeyPermissionsJobsItem
+from .api_key_permissions_molecules_item import ApiKeyPermissionsMoleculesItem
+from .api_key_permissions_pipelines_item import ApiKeyPermissionsPipelinesItem
+from .api_key_permissions_projects_item import ApiKeyPermissionsProjectsItem
 from .api_key_status import ApiKeyStatus
 from .api_key_type import ApiKeyType
 from .api_key_with_secret import ApiKeyWithSecret
@@ -156,6 +168,7 @@ from .compare_stat import CompareStat
 from .complete_file_upload_body import CompleteFileUploadBody
 from .complete_file_upload_body_parts_item import CompleteFileUploadBodyPartsItem
 from .confusion_chart_in import ConfusionChartIn
+from .continue_job_body import ContinueJobBody
 from .contract import Contract
 from .contract_terms_item import ContractTermsItem
 from .coverage_chart_in import CoverageChartIn
@@ -669,9 +682,21 @@ __all__ = (
     "AnalysisConfigInDesignpick",
     "AntibodySequence",
     "ApiKey",
+    "ApiKeyAccess",
     "ApiKeyBudget",
     "ApiKeyBudgetPeriod",
     "ApiKeyPage",
+    "ApiKeyPermissions",
+    "ApiKeyPermissionsAgentItem",
+    "ApiKeyPermissionsAssaysItem",
+    "ApiKeyPermissionsBenchmarksItem",
+    "ApiKeyPermissionsCustomToolsItem",
+    "ApiKeyPermissionsFilesItem",
+    "ApiKeyPermissionsFinetunedModelsItem",
+    "ApiKeyPermissionsJobsItem",
+    "ApiKeyPermissionsMoleculesItem",
+    "ApiKeyPermissionsPipelinesItem",
+    "ApiKeyPermissionsProjectsItem",
     "ApiKeyStatus",
     "ApiKeyType",
     "ApiKeyWithSecret",
@@ -785,6 +810,7 @@ __all__ = (
     "CompleteFileUploadBody",
     "CompleteFileUploadBodyPartsItem",
     "ConfusionChartIn",
+    "ContinueJobBody",
     "Contract",
     "ContractTermsItem",
     "CoverageChartIn",

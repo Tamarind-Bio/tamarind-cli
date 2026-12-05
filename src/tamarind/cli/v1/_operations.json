@@ -113,7 +113,7 @@
    "body": null,
    "cli": "keys get",
    "confirmFirst": false,
-   "description": "One of your own keys or, for an organization admin, one of your organization's service accounts' keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`.",
+   "description": "One of your own keys or, for an organization admin, one of your organization's service accounts' keys. A member's key is 404 here, even to an admin, who sees it only in `scope=org`. Only when fine-grained keys are on for the account, the key includes `access`, `permissions` and `orgAdmin`; these choices are saved but not yet applied when the key is used.",
    "headers": [],
    "links": false,
    "method": "GET",
@@ -1237,6 +1237,42 @@
     ]
    },
    "summary": "Run a finished job, or a finished batch's jobs, again in place",
+   "tag": "Jobs"
+  },
+  {
+   "body": {
+    "contentTypes": [
+     "application/json"
+    ],
+    "description": "",
+    "required": true
+   },
+   "cli": "jobs continue",
+   "confirmFirst": false,
+   "description": "Runs a finished job for longer, as the app's Continue Running does: a NEW job of the same tool, with the source's settings and project, whose run-length setting is `amount` (the additional amount, not the new total). A molecular dynamics job picks up from its final frame, a free-energy job adds repeats and pools them with the source's, and a design job keeps searching. The new job is named after the source with a `-continued-` suffix and its settings carry `_continueFrom` naming the source. Answers 201 with the new job `In Queue`; poll it with `getJob` as usual. A free-energy tool that splits…",
+   "headers": [],
+   "links": false,
+   "method": "POST",
+   "operationId": "continueJob",
+   "paged": false,
+   "path": "/jobs/{jobId}/continue",
+   "pathParams": [
+    {
+     "description": "A `job_`, `batch_` or `run_` id.",
+     "name": "jobId"
+    }
+   ],
+   "query": [],
+   "sdk": "jobs.continue",
+   "success": {
+    "201": [
+     "application/json"
+    ],
+    "202": [
+     "application/json"
+    ]
+   },
+   "summary": "Start a new job that continues a finished one",
    "tag": "Jobs"
   },
   {

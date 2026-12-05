@@ -8,11 +8,14 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 from dateutil.parser import isoparse
 
+from ..models.api_key_access import ApiKeyAccess
 from ..models.api_key_status import ApiKeyStatus
 from ..models.api_key_type import ApiKeyType
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.api_key_budget import ApiKeyBudget
+    from ..models.api_key_permissions import ApiKeyPermissions
 
 
 T = TypeVar("T", bound="ApiKeyWithSecret")
@@ -43,6 +46,11 @@ class ApiKeyWithSecret:
             refused as a key (401 `client_secret_not_api_key`). `apiKey` for every other key.
         secret (str): The full key, a UUID. For `type: clientSecret`, it's the client secret. Returned once, then never
             again.
+        access (ApiKeyAccess | Unset):
+        org_admin (bool | Unset): Whether the key has the saved Organization admin choice, present only when fine-
+            grained keys are on for the account and not yet applied when the key is used.
+        permissions (ApiKeyPermissions | None | Unset): The saved per-area permissions or null when none are stored,
+            present only when fine-grained keys are on for the account and not yet applied when the key is used.
     """
 
     budget: ApiKeyBudget | None
@@ -60,10 +68,14 @@ class ApiKeyWithSecret:
     status: ApiKeyStatus
     type_: ApiKeyType
     secret: str
+    access: ApiKeyAccess | Unset = UNSET
+    org_admin: bool | Unset = UNSET
+    permissions: ApiKeyPermissions | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.api_key_budget import ApiKeyBudget
+        from ..models.api_key_permissions import ApiKeyPermissions
 
         budget: dict[str, Any] | None
         if isinstance(self.budget, ApiKeyBudget):
@@ -111,6 +123,20 @@ class ApiKeyWithSecret:
 
         secret = self.secret
 
+        access: str | Unset = UNSET
+        if not isinstance(self.access, Unset):
+            access = self.access.value
+
+        org_admin = self.org_admin
+
+        permissions: dict[str, Any] | None | Unset
+        if isinstance(self.permissions, Unset):
+            permissions = UNSET
+        elif isinstance(self.permissions, ApiKeyPermissions):
+            permissions = self.permissions.to_dict()
+        else:
+            permissions = self.permissions
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -132,12 +158,19 @@ class ApiKeyWithSecret:
                 "secret": secret,
             }
         )
+        if access is not UNSET:
+            field_dict["access"] = access
+        if org_admin is not UNSET:
+            field_dict["orgAdmin"] = org_admin
+        if permissions is not UNSET:
+            field_dict["permissions"] = permissions
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.api_key_budget import ApiKeyBudget
+        from ..models.api_key_permissions import ApiKeyPermissions
 
         d = dict(src_dict)
 
@@ -230,6 +263,32 @@ class ApiKeyWithSecret:
 
         secret = d.pop("secret")
 
+        _access = d.pop("access", UNSET)
+        access: ApiKeyAccess | Unset
+        if isinstance(_access, Unset):
+            access = UNSET
+        else:
+            access = ApiKeyAccess(_access)
+
+        org_admin = d.pop("orgAdmin", UNSET)
+
+        def _parse_permissions(data: object) -> ApiKeyPermissions | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                permissions_type_0 = ApiKeyPermissions.from_dict(data)
+
+                return permissions_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ApiKeyPermissions | None | Unset, data)
+
+        permissions = _parse_permissions(d.pop("permissions", UNSET))
+
         api_key_with_secret = cls(
             budget=budget,
             created_at=created_at,
@@ -246,6 +305,9 @@ class ApiKeyWithSecret:
             status=status,
             type_=type_,
             secret=secret,
+            access=access,
+            org_admin=org_admin,
+            permissions=permissions,
         )
 
         api_key_with_secret.additional_properties = d
