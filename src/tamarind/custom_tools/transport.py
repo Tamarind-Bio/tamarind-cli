@@ -44,6 +44,7 @@ from ._generated.api.custom_tools import (
     list_custom_tools,
     publish_custom_tool,
     update_custom_tool,
+    validate_custom_tool_config,
 )
 
 GpuType: TypeAlias = GeneratedGpuType
@@ -74,6 +75,8 @@ _BUILD_CUSTOM_TOOL_VERSION = _Operation(build_custom_tool, 202)
 _CANCEL_CUSTOM_TOOL_BUILD = _Operation(cancel_custom_tool_build, 200)
 _LIST_CUSTOM_TOOL_BUILD_LOGS = _Operation(list_custom_tool_build_logs, 200)
 _PUBLISH_CUSTOM_TOOL_VERSION = _Operation(publish_custom_tool, 200)
+# Declared so the generation test can pin its success status; the SDK does not call it yet.
+_VALIDATE_CUSTOM_TOOL_CONFIG = _Operation(validate_custom_tool_config, 200)
 
 _MODEL_OPERATIONS = (
     _LIST_CUSTOM_TOOLS,
@@ -86,6 +89,7 @@ _MODEL_OPERATIONS = (
     _CANCEL_CUSTOM_TOOL_BUILD,
     _LIST_CUSTOM_TOOL_BUILD_LOGS,
     _PUBLISH_CUSTOM_TOOL_VERSION,
+    _VALIDATE_CUSTOM_TOOL_CONFIG,
 )
 
 

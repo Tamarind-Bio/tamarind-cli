@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- Custom tools can run on `H100` (`gpu_type="H100"`, config.json `gpuType: H100`,
+  `@tm.training_run(gpu="H100")`), including 4 per training run with `gpu_count=4`. The generated
+  Custom Tools and v1 clients are resynced from the website: they accept and return H100, and also
+  carry the fields added since the last sync (`gpuCount`, `diskGi`, `trainable`, `servesModels`,
+  config validation, and `client.jobs.continue_` for `POST /jobs/{jobId}/continue`).
 - `tm.base_model("facebook/esm2_t33_650M_UR50D")`: a training run records which pretrained model it
   finetuned from, in `model.jsonl`. It names the starting weights on the trained model's page and in
   the models table's "Base model" column, which a custom tool's model had no way to fill. A later

@@ -4,9 +4,9 @@ info:
   version: 1.0.0-draft.10
   summary: Run computational biology tools, and manage their inputs, outputs and access.
   description: |
-    DRAFT. Each operation's `x-build` says where it stands. Of its 148 operations, 140 are merged and 8 are
-    open: the 7 webhook operations (website#8174) and `createOAuthToken` (website#8178). main deploys to staging
-    (`https://api-staging.tamarind.bio`), where the API is behind the `api-v1` flag.
+    DRAFT. Each operation's `x-build` says where it stands. Of its 153 operations, 152 are merged and 1 is
+    open: `continueJob` (website#8212). main deploys to staging (`https://api-staging.tamarind.bio`), where the API
+    is behind the `api-v1` flag.
     Where a merged operation doesn't yet do everything this contract describes, its `x-build` names
     what's missing. The keyless catalog reads are built behind a launch switch. See DESIGN.md for the
     reasoning and the settled decisions, and MIGRATION.md for how the website's API routes map here.
@@ -902,7 +902,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: createOAuthToken
-      x-build: 'open (website#8178)'
+      x-build: 'merged (website#8178)'
       tags:
       - Service Accounts
       summary: Get an access token for a service account
@@ -1231,7 +1231,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     get:
       operationId: getWebhook
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Get your organization's webhook
@@ -1284,7 +1284,7 @@ paths:
           $ref: '#/components/responses/Error'
     put:
       operationId: setWebhook
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Set your organization's webhook
@@ -1377,7 +1377,7 @@ paths:
           $ref: '#/components/responses/Error'
     delete:
       operationId: deleteWebhook
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Delete your organization's webhook
@@ -1441,7 +1441,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: rotateWebhookSecret
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Rotate your organization's webhook secret
@@ -1508,7 +1508,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: verifyWebhook
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Verify your organization's webhook
@@ -1576,7 +1576,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: sendWebhookTest
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: Send a test event to your organization's webhook
@@ -1644,7 +1644,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     get:
       operationId: listWebhookDeliveries
-      x-build: 'open (website#8174)'
+      x-build: 'merged (website#8174)'
       tags:
       - Organization
       summary: List your organization's webhook deliveries
@@ -3317,8 +3317,10 @@ paths:
         swept again for anything still running). Anything else that has finished (`Complete`,
         `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-        If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-        (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+        If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+        has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+        rest keep being stopped, and canceling again stops anything left and returns the batch once
+        it's `Stopped`. If a run stopped but stopping its jobs
         wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
         `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
         `/reason`, because the run has nowhere to keep it.
@@ -3520,6 +3522,130 @@ paths:
           $ref: '#/components/responses/UpstreamUnavailable'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /jobs/{jobId}/continue:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - $ref: '#/components/parameters/JobId'
+    post:
+      operationId: continueJob
+      x-build: 'open (website#8212)'
+      tags:
+      - Jobs
+      summary: Start a new job that continues a finished one
+      description: |
+        Runs a finished job for longer, as the app's Continue Running does: a NEW job of the same tool,
+        with the source's settings and project, whose run-length setting is `amount` (the additional
+        amount, not the new total). A molecular dynamics job picks up from its final frame, a free-energy
+        job adds repeats and pools them with the source's, and a design job keeps searching. The new job
+        is named after the source with a `-continued-` suffix and its settings carry `_continueFrom`
+        naming the source. Answers 201 with the new job `In Queue`; poll it with `getJob` as usual. A
+        free-energy tool that splits into a batch answers 202 with the batch, as `submitJob` does. A
+        continued job can be continued again.
+
+        Takes a `job_` id, or the `batch_` id of a free-energy job that fanned out; a `run_` id is 404.
+        `amount` is in the unit of the tool's run-length setting:
+
+        | Tool | Setting | Unit |
+        | --- | --- | --- |
+        | `md-openmm` | `productionTime` | ns |
+        | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
+        | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` | `maxRunTime` | hours |
+        | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least 2) |
+
+        `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+        source's saved final state, so only a job that finished after the tool started saving it can be
+        continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
+        job of theirs can be.
+
+        Everything a submit checks runs again for the new job (tool access, the setting's bounds, free
+        tier caps, the queue limit and your budgets), so it can answer what `submitJob` answers. Also:
+
+        - 404 `not_found`: no job or batch of yours with this id.
+        - 409 `job_not_finished`: the job isn't `Complete`.
+        - 422 `validation_failed`: `amount` is out of range (`out_of_range` at `/amount`); the tool
+          can't be continued (`not_continuable`); the job saved no final state to continue from
+          (`no_saved_state`); its stored settings couldn't be read (`settings_unreadable`); or a
+          molecule its settings read is no longer yours (`not_owned`).
+
+        There's no `Idempotency-Key`: repeating the request starts another continuation.
+      x-change: new
+      x-clients:
+        sdk: jobs.continue
+        cli: jobs continue
+        mcp: null
+      x-mcp-excluded: The MCP keeps today's tool list, which has no tool for this. MCP clients continue a job
+        with `submitJob`, sending `_continueFrom` with the source's settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - amount
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: 0
+                  description: How much longer to run, in the unit of the tool's run-length setting.
+      responses:
+        '201':
+          description: The new job, readable immediately.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmittedJob'
+        '202':
+          description: The batch a free-energy tool split the new job into, readable immediately.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmittedBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/BudgetExceeded'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         default:
           $ref: '#/components/responses/Error'
   /jobs/{jobId}/results:
@@ -12463,7 +12589,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: validateAgent
-      x-build: 'built, in review (website#8173)'
+      x-build: 'merged (website#8173)'
       tags:
       - Agent Builder
       summary: Check a save of an agent
@@ -12646,7 +12772,7 @@ paths:
     - $ref: '#/components/parameters/AgentId'
     get:
       operationId: listAgentVersions
-      x-build: 'built, in review (website#8173)'
+      x-build: 'merged (website#8173)'
       tags:
       - Agent Builder
       summary: 'List an agent''s versions'
@@ -13039,7 +13165,7 @@ paths:
     - $ref: '#/components/parameters/TamarindVersion'
     post:
       operationId: validateSkill
-      x-build: 'built, in review (website#8173)'
+      x-build: 'merged (website#8173)'
       tags:
       - Agent Builder
       summary: Check a skill
@@ -13226,7 +13352,7 @@ paths:
     - $ref: '#/components/parameters/SkillId'
     get:
       operationId: listSkillVersions
-      x-build: 'built, in review (website#8173)'
+      x-build: 'merged (website#8173)'
       tags:
       - Agent Builder
       summary: 'List a skill''s versions'
@@ -17563,7 +17689,7 @@ components:
           type: string
         gpuType:
           default: None
-          description: 'GPU allocated to each run: "None", T4, L4, L40S, or A100. Defaults to "None". A10 is retired:
+          description: 'GPU allocated to each run: "None", T4, L4, L40S, A100, or H100. Defaults to "None". A10 is retired:
             it is still accepted and runs on L4.'
           enum:
           - None
@@ -17572,6 +17698,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         memory:
@@ -17808,6 +17935,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         hasSource:
@@ -18052,6 +18180,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         hasSource:
@@ -24206,9 +24335,10 @@ components:
             - L40S
             - A10
             - A100
+            - H100
             type: string
           - type: 'null'
-          description: 'GPU allocated to each run: "None", T4, L4, L40S, or A100. Omit or pass null to leave it
+          description: 'GPU allocated to each run: "None", T4, L4, L40S, A100, or H100. Omit or pass null to leave it
             unchanged. A10 is retired: it is still accepted and runs on L4.'
           title: Gputype
         homeDiskGi:

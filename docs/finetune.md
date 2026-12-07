@@ -57,7 +57,7 @@ if __name__ == "__main__":
 
 `memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi or 180Gi.
 `gpu_count` asks for several GPUs of the one `gpu` type for each training run: 1 (the default) or
-4, with `gpu="L40S"` or `gpu="A100"` only (see Training on several GPUs).
+4, with `gpu="L40S"`, `gpu="A100"` or `gpu="H100"` only (see Training on several GPUs).
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
 those, or `tm.Float` / `tm.Int` / `tm.Str` / `tm.Bool` / `tm.Choice` with literal arguments.
 The platform's build reads the folder without importing it (the block is needed before the
@@ -191,7 +191,7 @@ the page says so.
 def main(): ...
 ```
 
-- The count is 1 (the default) or 4, and the type is `L40S` or `A100`. The platform refuses
+- The count is 1 (the default) or 4, and the type is `L40S`, `A100` or `H100`. The platform refuses
   anything else. A tool has one GPU type, so a run never mixes types.
 - The run is billed per GPU: an hour on 4 GPUs is billed as 4 GPU hours.
 - `@tm.predictor` takes no count. A prediction always runs on one GPU.
