@@ -5,6 +5,9 @@ from typing import Any, TypeVar
 
 from attrs import define as _attrs_define
 
+from ..models.public_create_custom_tool_request_gpucount import (
+    PublicCreateCustomToolRequestGpucount,
+)
 from ..models.public_create_custom_tool_request_gputype import PublicCreateCustomToolRequestGputype
 from ..models.public_create_custom_tool_request_memory import PublicCreateCustomToolRequestMemory
 from ..types import UNSET, Unset
@@ -20,8 +23,11 @@ class PublicCreateCustomToolRequest:
         cpu (int | Unset): Number of CPU cores allocated to each run. Defaults to 1. Default: 1.
         description (str | Unset): Short explanation of the tool. Defaults to an empty string. Default: ''.
         display_name (str | Unset): Human-readable name shown in the UI. Defaults to an empty string. Default: ''.
-        gpu_type (PublicCreateCustomToolRequestGputype | Unset): GPU allocated to each run: "None", T4, L4, L40S, or
-            A100. Defaults to "None". A10 is retired: it is still accepted and runs on L4. Default:
+        gpu_count (PublicCreateCustomToolRequestGpucount | Unset): Number of GPUs of `gpuType` allocated to each run.
+            Defaults to 1. More than 1 requires gpuType L40S, A100, or H100 and must be enabled for your organization.
+            Default: PublicCreateCustomToolRequestGpucount.VALUE_1.
+        gpu_type (PublicCreateCustomToolRequestGputype | Unset): GPU allocated to each run: "None", T4, L4, L40S, A100,
+            or H100. Defaults to "None". A10 is retired: it is still accepted and runs on L4. Default:
             PublicCreateCustomToolRequestGputype.NONE.
         memory (PublicCreateCustomToolRequestMemory | Unset): Memory allocated to each run. Defaults to "8Gi". Default:
             PublicCreateCustomToolRequestMemory.VALUE_0.
@@ -31,6 +37,9 @@ class PublicCreateCustomToolRequest:
     cpu: int | Unset = 1
     description: str | Unset = ""
     display_name: str | Unset = ""
+    gpu_count: PublicCreateCustomToolRequestGpucount | Unset = (
+        PublicCreateCustomToolRequestGpucount.VALUE_1
+    )
     gpu_type: PublicCreateCustomToolRequestGputype | Unset = (
         PublicCreateCustomToolRequestGputype.NONE
     )
@@ -46,6 +55,10 @@ class PublicCreateCustomToolRequest:
         description = self.description
 
         display_name = self.display_name
+
+        gpu_count: int | Unset = UNSET
+        if not isinstance(self.gpu_count, Unset):
+            gpu_count = self.gpu_count.value
 
         gpu_type: str | Unset = UNSET
         if not isinstance(self.gpu_type, Unset):
@@ -68,6 +81,8 @@ class PublicCreateCustomToolRequest:
             field_dict["description"] = description
         if display_name is not UNSET:
             field_dict["displayName"] = display_name
+        if gpu_count is not UNSET:
+            field_dict["gpuCount"] = gpu_count
         if gpu_type is not UNSET:
             field_dict["gpuType"] = gpu_type
         if memory is not UNSET:
@@ -85,6 +100,13 @@ class PublicCreateCustomToolRequest:
         description = d.pop("description", UNSET)
 
         display_name = d.pop("displayName", UNSET)
+
+        _gpu_count = d.pop("gpuCount", UNSET)
+        gpu_count: PublicCreateCustomToolRequestGpucount | Unset
+        if isinstance(_gpu_count, Unset):
+            gpu_count = UNSET
+        else:
+            gpu_count = PublicCreateCustomToolRequestGpucount(_gpu_count)
 
         _gpu_type = d.pop("gpuType", UNSET)
         gpu_type: PublicCreateCustomToolRequestGputype | Unset
@@ -105,6 +127,7 @@ class PublicCreateCustomToolRequest:
             cpu=cpu,
             description=description,
             display_name=display_name,
+            gpu_count=gpu_count,
             gpu_type=gpu_type,
             memory=memory,
         )

@@ -64,6 +64,8 @@ def _tool(
         "memory": "8Gi",
         "cpu": 1,
         "homeDiskGi": 20,
+        "gpuCount": 1,
+        "diskGi": 0,
         "maxRuntimeSeconds": None,
         "hasSource": source,
         "sourceDigest": source_digest
@@ -81,6 +83,8 @@ def _tool(
         "updatedAt": "2026-08-15T00:00:00Z",
         "canEdit": True,
         "canBuild": True,
+        "trainable": False,
+        "servesModels": False,
     }
 
 
@@ -174,6 +178,23 @@ def test_create_list_and_update_wrap_public_routes() -> None:
     assert update.calls.last.request.headers["X-Tamarind-If-Match"] == '"opaque-validator"'
     assert "If-Match" not in update.calls.last.request.headers
     assert changed.description == "updated"
+
+
+@respx.mock
+def test_an_h100_tool_is_created_and_read_back() -> None:
+    h100 = {**_tool(), "gpuType": "H100"}
+    create = respx.post(f"{BASE}custom-tools").mock(return_value=httpx.Response(201, json=h100))
+    respx.get(f"{BASE}custom-tools").mock(
+        return_value=httpx.Response(200, json={"items": [h100], "nextCursor": None})
+    )
+
+    with Tamarind(api_key="key", api_base=BASE) as client:
+        tool = client.custom_tools.create("example", gpu_type="H100")
+        listed = client.custom_tools.list().items
+
+    assert json.loads(create.calls.last.request.content) == {"name": "example", "gpuType": "H100"}
+    assert tool.gpu_type == "H100"
+    assert listed[0].gpu_type == "H100"
 
 
 @respx.mock

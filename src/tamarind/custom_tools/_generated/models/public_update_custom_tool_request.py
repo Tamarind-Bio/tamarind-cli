@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import Any, Literal, TypeVar, cast
 
 from attrs import define as _attrs_define
 
+from ..models.public_update_custom_tool_request_gpu_count_type_0 import (
+    PublicUpdateCustomToolRequestGpuCountType0,
+)
 from ..models.public_update_custom_tool_request_gpu_type_type_0 import (
     PublicUpdateCustomToolRequestGpuTypeType0,
 )
@@ -25,14 +28,21 @@ class PublicUpdateCustomToolRequest:
         cpu (int | None | Unset): Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged.
         description (None | str | Unset): Short explanation of the tool. Omit or pass null to leave it unchanged; pass
             an empty string to clear it.
+        disk_gi (int | Literal[0] | None | Unset): Total disk in GiB reserved for each run: 0 for Auto (a small
+            reservation that grows after a disk eviction), or 10-200 (10-100 when gpuType is T4 or None). Omit or pass null
+            to leave it unchanged.
         display_name (None | str | Unset): Human-readable name shown in the UI. Omit or pass null to leave it unchanged;
             pass an empty string to clear it.
         est_time (None | str | Unset): Estimated runtime in H:M:S format, for example "0:1:0". Minutes and seconds must
             be 0-59. Omit or pass null to leave it unchanged; pass an empty string to clear it.
         functions (list[str] | None | Unset): Short capability labels used for discovery. Omit or pass null to leave
             them unchanged; pass an empty list to clear them.
+        gpu_count (None | PublicUpdateCustomToolRequestGpuCountType0 | Unset): Number of GPUs of `gpuType` allocated to
+            each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, or H100 and must be
+            enabled for your organization.
         gpu_type (None | PublicUpdateCustomToolRequestGpuTypeType0 | Unset): GPU allocated to each run: "None", T4, L4,
-            L40S, or A100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.
+            L40S, A100, or H100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on
+            L4.
         home_disk_gi (int | None | Unset): Writable home-disk capacity in GiB. Omit or pass null to leave it unchanged.
         memory (None | PublicUpdateCustomToolRequestMemoryType0 | Unset): Memory allocated to each run. Omit or pass
             null to leave it unchanged.
@@ -45,9 +55,11 @@ class PublicUpdateCustomToolRequest:
     auto_publish: bool | None | Unset = UNSET
     cpu: int | None | Unset = UNSET
     description: None | str | Unset = UNSET
+    disk_gi: int | Literal[0] | None | Unset = UNSET
     display_name: None | str | Unset = UNSET
     est_time: None | str | Unset = UNSET
     functions: list[str] | None | Unset = UNSET
+    gpu_count: None | PublicUpdateCustomToolRequestGpuCountType0 | Unset = UNSET
     gpu_type: None | PublicUpdateCustomToolRequestGpuTypeType0 | Unset = UNSET
     home_disk_gi: int | None | Unset = UNSET
     memory: None | PublicUpdateCustomToolRequestMemoryType0 | Unset = UNSET
@@ -73,6 +85,12 @@ class PublicUpdateCustomToolRequest:
         else:
             description = self.description
 
+        disk_gi: int | Literal[0] | None | Unset
+        if isinstance(self.disk_gi, Unset):
+            disk_gi = UNSET
+        else:
+            disk_gi = self.disk_gi
+
         display_name: None | str | Unset
         if isinstance(self.display_name, Unset):
             display_name = UNSET
@@ -93,6 +111,14 @@ class PublicUpdateCustomToolRequest:
 
         else:
             functions = self.functions
+
+        gpu_count: int | None | Unset
+        if isinstance(self.gpu_count, Unset):
+            gpu_count = UNSET
+        elif isinstance(self.gpu_count, PublicUpdateCustomToolRequestGpuCountType0):
+            gpu_count = self.gpu_count.value
+        else:
+            gpu_count = self.gpu_count
 
         gpu_type: None | str | Unset
         if isinstance(self.gpu_type, Unset):
@@ -140,12 +166,16 @@ class PublicUpdateCustomToolRequest:
             field_dict["cpu"] = cpu
         if description is not UNSET:
             field_dict["description"] = description
+        if disk_gi is not UNSET:
+            field_dict["diskGi"] = disk_gi
         if display_name is not UNSET:
             field_dict["displayName"] = display_name
         if est_time is not UNSET:
             field_dict["estTime"] = est_time
         if functions is not UNSET:
             field_dict["functions"] = functions
+        if gpu_count is not UNSET:
+            field_dict["gpuCount"] = gpu_count
         if gpu_type is not UNSET:
             field_dict["gpuType"] = gpu_type
         if home_disk_gi is not UNSET:
@@ -190,6 +220,19 @@ class PublicUpdateCustomToolRequest:
 
         description = _parse_description(d.pop("description", UNSET))
 
+        def _parse_disk_gi(data: object) -> int | Literal[0] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            disk_gi_type_0 = cast(Literal[0], data)
+            if disk_gi_type_0 != 0:
+                raise ValueError(f"diskGi_type_0 must match const 0, got '{disk_gi_type_0}'")
+            return disk_gi_type_0
+            return cast(int | Literal[0] | None | Unset, data)
+
+        disk_gi = _parse_disk_gi(d.pop("diskGi", UNSET))
+
         def _parse_display_name(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -224,6 +267,25 @@ class PublicUpdateCustomToolRequest:
             return cast(list[str] | None | Unset, data)
 
         functions = _parse_functions(d.pop("functions", UNSET))
+
+        def _parse_gpu_count(
+            data: object,
+        ) -> None | PublicUpdateCustomToolRequestGpuCountType0 | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, int):
+                    raise TypeError()
+                gpu_count_type_0 = PublicUpdateCustomToolRequestGpuCountType0(data)
+
+                return gpu_count_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | PublicUpdateCustomToolRequestGpuCountType0 | Unset, data)
+
+        gpu_count = _parse_gpu_count(d.pop("gpuCount", UNSET))
 
         def _parse_gpu_type(
             data: object,
@@ -300,9 +362,11 @@ class PublicUpdateCustomToolRequest:
             auto_publish=auto_publish,
             cpu=cpu,
             description=description,
+            disk_gi=disk_gi,
             display_name=display_name,
             est_time=est_time,
             functions=functions,
+            gpu_count=gpu_count,
             gpu_type=gpu_type,
             home_disk_gi=home_disk_gi,
             memory=memory,

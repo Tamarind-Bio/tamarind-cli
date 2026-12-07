@@ -73,7 +73,7 @@ def training_run(
 
     `gpu`, `memory` and `cpu` set the tool's resources (config.json `gpuType`, `memory`, `cpu`).
     `gpu_count` asks for several GPUs of that one type for each training run (config.json
-    `gpuCount`): 1 or 4, on "L40S" and "A100" only. The platform checks it, and it gives the run
+    `gpuCount`): 1 or 4, on "L40S", "A100" and "H100" only. The platform checks it, and it gives the run
     the GPUs, not the processes: the script starts one process per GPU itself (torchrun, say),
     and `tm.log` and `tm.checkpoint` then write from rank 0 only.
     `hyperparameters` become submit-form settings and the sweep axes; the script reads the

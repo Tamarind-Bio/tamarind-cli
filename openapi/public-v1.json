@@ -189,6 +189,38 @@
         "title": "PublicBuildResult",
         "type": "object"
       },
+      "PublicConfigValidation": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "description": "The first problem found, empty when valid. Fix it and validate again to find any others.",
+            "items": {
+              "$ref": "#/components/schemas/PublicBuildError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "valid": {
+            "description": "Whether a build would accept this `config.json`.",
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "What a build accepts but leaves the tool's results unusable, such as no `taskType` or a `score` tool with no score column. Warnings for now; they will become errors.",
+            "items": {
+              "$ref": "#/components/schemas/PublicBuildError"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "valid",
+          "errors"
+        ],
+        "title": "PublicConfigValidation",
+        "type": "object"
+      },
       "PublicCreateCustomToolRequest": {
         "additionalProperties": false,
         "properties": {
@@ -214,16 +246,27 @@
             "title": "Displayname",
             "type": "string"
           },
+          "gpuCount": {
+            "default": 1,
+            "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, or H100 and must be enabled for your organization.",
+            "enum": [
+              1,
+              4
+            ],
+            "title": "Gpucount",
+            "type": "integer"
+          },
           "gpuType": {
             "default": "None",
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, or A100. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, or H100. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
             "enum": [
               "None",
               "T4",
               "L4",
               "L40S",
               "A10",
-              "A100"
+              "A100",
+              "H100"
             ],
             "title": "Gputype",
             "type": "string"
@@ -329,6 +372,11 @@
             "title": "Description",
             "type": "string"
           },
+          "diskGi": {
+            "description": "Total disk in GiB reserved for each run. 0 means Auto.",
+            "title": "Diskgi",
+            "type": "integer"
+          },
           "displayName": {
             "title": "Displayname",
             "type": "string"
@@ -349,6 +397,11 @@
             "title": "Functions",
             "type": "array"
           },
+          "gpuCount": {
+            "description": "Number of GPUs of `gpuType` allocated to each run.",
+            "title": "Gpucount",
+            "type": "integer"
+          },
           "gpuType": {
             "enum": [
               "None",
@@ -356,7 +409,8 @@
               "L4",
               "L40S",
               "A10",
-              "A100"
+              "A100",
+              "H100"
             ],
             "title": "Gputype",
             "type": "string"
@@ -408,6 +462,11 @@
             "title": "Published",
             "type": "boolean"
           },
+          "servesModels": {
+            "description": "True when that version also declares a `predictor`, so `POST /submit-job` of this tool with a trained model's `modelId` runs the model under the predictor's inputs (`GET /tools/{name}/schema?modelId=`). Always false while the custom-finetuning rollout is off.",
+            "title": "Servesmodels",
+            "type": "boolean"
+          },
           "sourceDigest": {
             "anyOf": [
               {
@@ -430,6 +489,11 @@
             "title": "Tags",
             "type": "array"
           },
+          "trainable": {
+            "description": "True when the published version's config.json has a `finetune` block, so `POST /submit-job` of this tool (settings = its hyperparameters, no `modelId`) trains a model that `GET /finetuned-models` then lists under this tool's name. Always false while your organization's custom-finetuning rollout is off.",
+            "title": "Trainable",
+            "type": "boolean"
+          },
           "updatedAt": {
             "title": "Updatedat",
             "type": "string"
@@ -446,6 +510,8 @@
           "memory",
           "cpu",
           "homeDiskGi",
+          "gpuCount",
+          "diskGi",
           "maxRuntimeSeconds",
           "hasSource",
           "sourceDigest",
@@ -458,7 +524,9 @@
           "createdAt",
           "updatedAt",
           "canEdit",
-          "canBuild"
+          "canBuild",
+          "trainable",
+          "servesModels"
         ],
         "title": "PublicCustomTool",
         "type": "object"
@@ -502,6 +570,11 @@
             "title": "Description",
             "type": "string"
           },
+          "diskGi": {
+            "description": "Total disk in GiB reserved for each run. 0 means Auto.",
+            "title": "Diskgi",
+            "type": "integer"
+          },
           "displayName": {
             "title": "Displayname",
             "type": "string"
@@ -522,6 +595,11 @@
             "title": "Functions",
             "type": "array"
           },
+          "gpuCount": {
+            "description": "Number of GPUs of `gpuType` allocated to each run.",
+            "title": "Gpucount",
+            "type": "integer"
+          },
           "gpuType": {
             "enum": [
               "None",
@@ -529,7 +607,8 @@
               "L4",
               "L40S",
               "A10",
-              "A100"
+              "A100",
+              "H100"
             ],
             "title": "Gputype",
             "type": "string"
@@ -581,6 +660,11 @@
             "title": "Published",
             "type": "boolean"
           },
+          "servesModels": {
+            "description": "True when that version also declares a `predictor`, so `POST /submit-job` of this tool with a trained model's `modelId` runs the model under the predictor's inputs (`GET /tools/{name}/schema?modelId=`). Always false while the custom-finetuning rollout is off.",
+            "title": "Servesmodels",
+            "type": "boolean"
+          },
           "sourceDigest": {
             "anyOf": [
               {
@@ -602,6 +686,11 @@
             },
             "title": "Tags",
             "type": "array"
+          },
+          "trainable": {
+            "description": "True when the published version's config.json has a `finetune` block, so `POST /submit-job` of this tool (settings = its hyperparameters, no `modelId`) trains a model that `GET /finetuned-models` then lists under this tool's name. Always false while your organization's custom-finetuning rollout is off.",
+            "title": "Trainable",
+            "type": "boolean"
           },
           "updatedAt": {
             "title": "Updatedat",
@@ -630,6 +719,8 @@
           "memory",
           "cpu",
           "homeDiskGi",
+          "gpuCount",
+          "diskGi",
           "maxRuntimeSeconds",
           "hasSource",
           "sourceDigest",
@@ -643,6 +734,8 @@
           "updatedAt",
           "canEdit",
           "canBuild",
+          "trainable",
+          "servesModels",
           "version"
         ],
         "title": "PublicCustomToolDetail",
@@ -806,6 +899,24 @@
             "description": "Short explanation of the tool. Omit or pass null to leave it unchanged; pass an empty string to clear it.",
             "title": "Description"
           },
+          "diskGi": {
+            "anyOf": [
+              {
+                "const": 0,
+                "type": "integer"
+              },
+              {
+                "maximum": 200.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total disk in GiB reserved for each run: 0 for Auto (a small reservation that grows after a disk eviction), or 10-200 (10-100 when gpuType is T4 or None). Omit or pass null to leave it unchanged.",
+            "title": "Diskgi"
+          },
           "displayName": {
             "anyOf": [
               {
@@ -849,6 +960,22 @@
             "description": "Short capability labels used for discovery. Omit or pass null to leave them unchanged; pass an empty list to clear them.",
             "title": "Functions"
           },
+          "gpuCount": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  4
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Number of GPUs of `gpuType` allocated to each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, or H100 and must be enabled for your organization.",
+            "title": "Gpucount"
+          },
           "gpuType": {
             "anyOf": [
               {
@@ -858,7 +985,8 @@
                   "L4",
                   "L40S",
                   "A10",
-                  "A100"
+                  "A100",
+                  "H100"
                 ],
                 "type": "string"
               },
@@ -866,7 +994,7 @@
                 "type": "null"
               }
             ],
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, or A100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, or H100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
             "title": "Gputype"
           },
           "homeDiskGi": {
@@ -988,6 +1116,22 @@
           "maxBytes"
         ],
         "title": "PublicUploadSession",
+        "type": "object"
+      },
+      "PublicValidateConfigRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "description": "The full text of the tool's `config.json`.",
+            "minLength": 1,
+            "title": "Config",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "PublicValidateConfigRequest",
         "type": "object"
       },
       "PublicVersion": {
@@ -1295,6 +1439,48 @@
           }
         },
         "summary": "Create a custom tool",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      }
+    },
+    "/custom-tools/validate-config": {
+      "post": {
+        "description": "Check a `config.json` against the contract a build applies, before spending a build on it.\n\nCreates and changes nothing, and the tool need not exist. A config that fails is a successful\ncheck: the response is 200 with `valid: false` and the reason a build would give. It does not\nlook at the rest of the source, so a build can still be refused for a missing `Dockerfile` or\n`run.sh`.",
+        "operationId": "validateCustomToolConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicValidateConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicConfigValidation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Validate a tool config",
         "tags": [
           "custom-tools"
         ],
