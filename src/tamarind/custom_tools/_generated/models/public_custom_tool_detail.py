@@ -27,10 +27,12 @@ class PublicCustomToolDetail:
         created_at (str):
         default_version (None | str): The version used by default, such as `v3`. Null when no version is published.
         description (str):
+        disk_gi (int): Total disk in GiB reserved for each run. 0 means Auto.
         display_name (str):
         est_time (str):
         etag (str): Opaque SDK-managed validator for this Tool snapshot.
         functions (list[str]):
+        gpu_count (int): Number of GPUs of `gpuType` allocated to each run.
         gpu_type (PublicCustomToolDetailGputype):
         has_source (bool):
         home_disk_gi (int):
@@ -39,10 +41,16 @@ class PublicCustomToolDetail:
         name (str):
         paper_url (str):
         published (bool):
+        serves_models (bool): True when that version also declares a `predictor`, so `POST /submit-job` of this tool
+            with a trained model's `modelId` runs the model under the predictor's inputs (`GET
+            /tools/{name}/schema?modelId=`). Always false while the custom-finetuning rollout is off.
         source_digest (None | str): SHA-256 digest of the current source archive after it has been admitted for a build.
             Null when the current source is unbuilt, absent, or hidden.
         status (PublicCustomToolStatus):
         tags (list[str]):
+        trainable (bool): True when the published version's config.json has a `finetune` block, so `POST /submit-job` of
+            this tool (settings = its hyperparameters, no `modelId`) trains a model that `GET /finetuned-models` then lists
+            under this tool's name. Always false while your organization's custom-finetuning rollout is off.
         updated_at (str):
         version (None | PublicVersion): The requested version, or the latest version when no version was requested.
     """
@@ -54,10 +62,12 @@ class PublicCustomToolDetail:
     created_at: str
     default_version: None | str
     description: str
+    disk_gi: int
     display_name: str
     est_time: str
     etag: str
     functions: list[str]
+    gpu_count: int
     gpu_type: PublicCustomToolDetailGputype
     has_source: bool
     home_disk_gi: int
@@ -66,9 +76,11 @@ class PublicCustomToolDetail:
     name: str
     paper_url: str
     published: bool
+    serves_models: bool
     source_digest: None | str
     status: PublicCustomToolStatus
     tags: list[str]
+    trainable: bool
     updated_at: str
     version: None | PublicVersion
 
@@ -90,6 +102,8 @@ class PublicCustomToolDetail:
 
         description = self.description
 
+        disk_gi = self.disk_gi
+
         display_name = self.display_name
 
         est_time = self.est_time
@@ -97,6 +111,8 @@ class PublicCustomToolDetail:
         etag = self.etag
 
         functions = self.functions
+
+        gpu_count = self.gpu_count
 
         gpu_type = self.gpu_type.value
 
@@ -115,12 +131,16 @@ class PublicCustomToolDetail:
 
         published = self.published
 
+        serves_models = self.serves_models
+
         source_digest: None | str
         source_digest = self.source_digest
 
         status = self.status.value
 
         tags = self.tags
+
+        trainable = self.trainable
 
         updated_at = self.updated_at
 
@@ -141,10 +161,12 @@ class PublicCustomToolDetail:
                 "createdAt": created_at,
                 "defaultVersion": default_version,
                 "description": description,
+                "diskGi": disk_gi,
                 "displayName": display_name,
                 "estTime": est_time,
                 "etag": etag,
                 "functions": functions,
+                "gpuCount": gpu_count,
                 "gpuType": gpu_type,
                 "hasSource": has_source,
                 "homeDiskGi": home_disk_gi,
@@ -153,9 +175,11 @@ class PublicCustomToolDetail:
                 "name": name,
                 "paperUrl": paper_url,
                 "published": published,
+                "servesModels": serves_models,
                 "sourceDigest": source_digest,
                 "status": status,
                 "tags": tags,
+                "trainable": trainable,
                 "updatedAt": updated_at,
                 "version": version,
             }
@@ -187,6 +211,8 @@ class PublicCustomToolDetail:
 
         description = d.pop("description")
 
+        disk_gi = d.pop("diskGi")
+
         display_name = d.pop("displayName")
 
         est_time = d.pop("estTime")
@@ -194,6 +220,8 @@ class PublicCustomToolDetail:
         etag = d.pop("etag")
 
         functions = cast(list[str], d.pop("functions"))
+
+        gpu_count = d.pop("gpuCount")
 
         gpu_type = PublicCustomToolDetailGputype(d.pop("gpuType"))
 
@@ -216,6 +244,8 @@ class PublicCustomToolDetail:
 
         published = d.pop("published")
 
+        serves_models = d.pop("servesModels")
+
         def _parse_source_digest(data: object) -> None | str:
             if data is None:
                 return data
@@ -226,6 +256,8 @@ class PublicCustomToolDetail:
         status = PublicCustomToolStatus(d.pop("status"))
 
         tags = cast(list[str], d.pop("tags"))
+
+        trainable = d.pop("trainable")
 
         updated_at = d.pop("updatedAt")
 
@@ -252,10 +284,12 @@ class PublicCustomToolDetail:
             created_at=created_at,
             default_version=default_version,
             description=description,
+            disk_gi=disk_gi,
             display_name=display_name,
             est_time=est_time,
             etag=etag,
             functions=functions,
+            gpu_count=gpu_count,
             gpu_type=gpu_type,
             has_source=has_source,
             home_disk_gi=home_disk_gi,
@@ -264,9 +298,11 @@ class PublicCustomToolDetail:
             name=name,
             paper_url=paper_url,
             published=published,
+            serves_models=serves_models,
             source_digest=source_digest,
             status=status,
             tags=tags,
+            trainable=trainable,
             updated_at=updated_at,
             version=version,
         )

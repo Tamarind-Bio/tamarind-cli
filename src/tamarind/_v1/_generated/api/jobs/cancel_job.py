@@ -148,8 +148,10 @@ def sync_detailed(
     swept again for anything still running). Anything else that has finished (`Complete`,
     `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-    If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-    (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+    If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+    has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+    rest keep being stopped, and canceling again stops anything left and returns the batch once
+    it's `Stopped`. If a run stopped but stopping its jobs
     wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
@@ -203,8 +205,10 @@ def sync(
     swept again for anything still running). Anything else that has finished (`Complete`,
     `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-    If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-    (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+    If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+    has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+    rest keep being stopped, and canceling again stops anything left and returns the batch once
+    it's `Stopped`. If a run stopped but stopping its jobs
     wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
@@ -253,8 +257,10 @@ async def asyncio_detailed(
     swept again for anything still running). Anything else that has finished (`Complete`,
     `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-    If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-    (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+    If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+    has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+    rest keep being stopped, and canceling again stops anything left and returns the batch once
+    it's `Stopped`. If a run stopped but stopping its jobs
     wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.
@@ -306,8 +312,10 @@ async def asyncio(
     swept again for anything still running). Anything else that has finished (`Complete`,
     `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-    If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-    (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+    If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+    has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+    rest keep being stopped, and canceling again stops anything left and returns the batch once
+    it's `Stopped`. If a run stopped but stopping its jobs
     wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
     `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
     `/reason`, because the run has nowhere to keep it.

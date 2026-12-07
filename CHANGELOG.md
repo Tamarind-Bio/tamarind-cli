@@ -7,6 +7,16 @@
   `tm.Float`, `tm.Int`, `tm.Str`, `tm.Bool` and `tm.Choice`: a hyperparameter shown only while
   other settings have given values (`checkType` is `equals`, `not-equals`, `includes`,
   `greaterThan` or `lessThan`). When it is hidden the run sees the declared default.
+- Custom tools can run on `H100` (`gpu_type="H100"`, config.json `gpuType: H100`,
+  `@tm.training_run(gpu="H100")`), including 4 per training run with `gpu_count=4`. The generated
+  Custom Tools and v1 clients are resynced from the website: they accept and return H100, and also
+  carry the fields added since the last sync (`gpuCount`, `diskGi`, `trainable`, `servesModels`,
+  config validation, and `client.jobs.continue_` for `POST /jobs/{jobId}/continue`).
+- `tm.base_model("facebook/esm2_t33_650M_UR50D")`: a training run records which pretrained model it
+  finetuned from, in `model.jsonl`. It names the starting weights on the trained model's page and in
+  the models table's "Base model" column, which a custom tool's model had no way to fill. A later
+  call replaces the earlier one; a value that is not a string, such as a hyperparameter that was
+  never set, is reported on stderr and not recorded.
 - `tm.log_dataset(rows, role="validation", name=, key=)`: a training run records which rows it
   trained, validated or tested on, as an order-independent fingerprint, a row count and a name
   in `datasets.jsonl`. The rows are never written. The platform ranks an experiment's runs
@@ -15,7 +25,7 @@
   same way, and returns its result unchanged.
 - `@tm.training_run(gpu=, gpu_count=4)`: a training run on several GPUs of the tool's one type
   (1 or 4, on `L40S` and `A100`). The script starts one process per GPU itself (torchrun), and
-  `tm.log`, `tm.checkpoint`, `tm.log_dataset` and `@tm.splitter` then write from rank 0 only
+  `tm.log`, `tm.checkpoint`, `tm.log_dataset`, `tm.base_model` and `@tm.splitter` then write from rank 0 only
   (`RANK`, else `LOCAL_RANK`), so a metric or a checkpoint is recorded once and not once per
   GPU. In another process `tm.checkpoint()` returns a scratch directory that is not part of the
   run. A run of one process is unchanged.

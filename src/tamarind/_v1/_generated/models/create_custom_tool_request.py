@@ -20,8 +20,8 @@ class CreateCustomToolRequest:
         cpu (int | Unset): Number of CPU cores allocated to each run. Defaults to 1. Default: 1.
         description (str | Unset): Short explanation of the tool. Defaults to an empty string. Default: ''.
         display_name (str | Unset): Human-readable name shown in the UI. Defaults to an empty string. Default: ''.
-        gpu_type (CreateCustomToolRequestGputype | Unset): GPU allocated to each run: "None", T4, L4, L40S, or A100.
-            Defaults to "None". A10 is retired: it is still accepted and runs on L4. Default:
+        gpu_type (CreateCustomToolRequestGputype | Unset): GPU allocated to each run: "None", T4, L4, L40S, A100, or
+            H100. Defaults to "None". A10 is retired: it is still accepted and runs on L4. Default:
             CreateCustomToolRequestGputype.NONE.
         memory (CreateCustomToolRequestMemory | Unset): Memory allocated to each run. Defaults to "8Gi". Default:
             CreateCustomToolRequestMemory.VALUE_0.

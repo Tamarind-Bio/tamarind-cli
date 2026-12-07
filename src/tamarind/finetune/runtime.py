@@ -44,6 +44,10 @@ _ENV_NAMES_IGNORE_CASE = os.name == "nt"
 LOCAL_RUN_DIR = "tamarind_run"
 METRICS_FILENAME = "metrics.jsonl"
 CHECKPOINTS_FILENAME = "checkpoints.jsonl"
+MODEL_FILENAME = "model.jsonl"
+#: The longest base-model name recorded. A longer one is cut, not refused: the name labels a
+#: column on the models page, and the platform caps what it stores.
+MAX_BASE_MODEL_LENGTH = 200
 
 
 def is_platform() -> bool:
@@ -508,6 +512,41 @@ def checkpoint(
         except Exception as exc:  # noqa: BLE001
             print(f"[tamarind] could not tidy old checkpoints: {exc}", file=sys.stderr)
     return target
+
+
+def base_model(name: str) -> None:
+    """Record which pretrained model this run finetuned from: ``tm.base_model("facebook/esm2_t33_650M_UR50D")``.
+
+    It names the starting weights on the trained model's page and in the models table's "Base model"
+    column, so someone comparing two models can see what each began from. Pass the value the run
+    actually used, which for a tool whose base model is a hyperparameter means the chosen one
+    (``tm.base_model(tm.hyperparameters()["esmModel"])``) and for a tool that always trains one
+    architecture means that architecture (``tm.base_model("chemprop-dmpnn")``).
+
+    Call it once, anywhere in the run; a later call replaces the earlier one. A name longer than 200
+    characters is cut. Never raises, and makes no network call. In a run of several processes (one per
+    GPU) only rank 0 records, as for ``tm.log``.
+    """
+    if not _is_main_process():
+        return
+    try:
+        if not isinstance(name, str):
+            # A hyperparameter that was never set arrives as None, and `str(None)` is the name
+            # "None": a model labelled with it would be worse than one labelled with nothing.
+            print(
+                f"[tamarind] not recording a base model that is not a name: {type(name).__name__}",
+                file=sys.stderr,
+            )
+            return
+        cleaned = "".join(ch for ch in name if ch.isprintable()).strip()[:MAX_BASE_MODEL_LENGTH]
+        if not cleaned:
+            print("[tamarind] not recording a base model with no name", file=sys.stderr)
+            return
+        path = run_dir() / MODEL_FILENAME  # may create the local run dir, which can fail
+    except Exception as exc:  # noqa: BLE001 - recording must never end a training run
+        print(f"[tamarind] could not record the base model: {exc}", file=sys.stderr)
+        return
+    _append_line(path, {"time": time.time(), "baseModel": cleaned})
 
 
 def evaluate(predictions: Any, truths: Any = None) -> dict[str, Any]:

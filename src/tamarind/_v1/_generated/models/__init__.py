@@ -156,6 +156,7 @@ from .compare_stat import CompareStat
 from .complete_file_upload_body import CompleteFileUploadBody
 from .complete_file_upload_body_parts_item import CompleteFileUploadBodyPartsItem
 from .confusion_chart_in import ConfusionChartIn
+from .continue_job_body import ContinueJobBody
 from .contract import Contract
 from .contract_terms_item import ContractTermsItem
 from .coverage_chart_in import CoverageChartIn
@@ -785,6 +786,7 @@ __all__ = (
     "CompleteFileUploadBody",
     "CompleteFileUploadBodyPartsItem",
     "ConfusionChartIn",
+    "ContinueJobBody",
     "Contract",
     "ContractTermsItem",
     "CoverageChartIn",

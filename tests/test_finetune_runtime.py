@@ -623,6 +623,44 @@ def test_the_main_process_logs_and_checkpoints(
     assert json.loads((run / "checkpoints.jsonl").read_text())["path"] == str(target)
 
 
+def _recorded_base_models(run: Path) -> list[str]:
+    lines = (run / "model.jsonl").read_text().splitlines()
+    return [json.loads(line)["baseModel"] for line in lines if line.strip()]
+
+
+def test_base_model_is_recorded_for_the_model_row(tmp_path: Path) -> None:
+    tm.base_model("facebook/esm2_t33_650M_UR50D")
+    run = tmp_path / "tamarind_run"
+    record = json.loads((run / "model.jsonl").read_text())
+    assert record["baseModel"] == "facebook/esm2_t33_650M_UR50D"
+    assert record["time"] > 0
+
+
+def test_base_model_is_cleaned_and_a_later_call_is_the_one_that_counts(tmp_path: Path) -> None:
+    tm.base_model("  facebook/esm2_t6_8M_UR50D\n")
+    tm.base_model("x" * (runtime.MAX_BASE_MODEL_LENGTH + 50))
+    recorded = _recorded_base_models(tmp_path / "tamarind_run")
+    # Surrounding space is dropped and a long name is cut, both calls are kept in order, and the
+    # platform takes the last: a run that resolves its base model late is not misreported.
+    assert recorded == ["facebook/esm2_t6_8M_UR50D", "x" * runtime.MAX_BASE_MODEL_LENGTH]
+
+
+@pytest.mark.parametrize("name", ["", "   ", "\u200b", None, 0])
+def test_a_base_model_with_no_name_is_not_recorded(tmp_path: Path, name: object) -> None:
+    # Including the values a script reaches here by accident: an unset setting, or a falsy one.
+    tm.base_model(name)  # type: ignore[arg-type]
+    assert not (tmp_path / "tamarind_run" / "model.jsonl").exists()
+
+
+@pytest.mark.parametrize(("rank", "local_rank"), _NOT_MAIN)
+def test_another_rank_does_not_record_a_base_model(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rank: str | None, local_rank: str | None
+) -> None:
+    _set_ranks(monkeypatch, rank, local_rank)
+    tm.base_model("facebook/esm2_t33_650M_UR50D")
+    assert not (tmp_path / "tamarind_run").exists()
+
+
 @pytest.mark.parametrize(("rank", "local_rank"), _NOT_MAIN)
 def test_another_rank_does_not_log(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, rank: str | None, local_rank: str | None

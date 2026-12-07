@@ -46,6 +46,7 @@ _FINETUNE_EXPORTS = frozenset(
         "hyperparameters",
         "log",
         "log_dataset",
+        "base_model",
         "checkpoint",
         "evaluate",
         "artifact_dir",
