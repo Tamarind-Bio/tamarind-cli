@@ -678,7 +678,7 @@
    },
    "cli": "tools recommend",
    "confirmFirst": false,
-   "description": "Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to the tools `listTools` shows you in the same `view`: others are left out and never named, and when that leaves none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag, and refused for an uncla…",
+   "description": "Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research. Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded structures allow target-specific matching. A recommendation does not launch a job. Preconditions describe what is needed before execution. Scores apply only to the measured model settings; accuracy scores alone do not establish runtime.",
    "headers": [],
    "links": false,
    "method": "POST",
@@ -688,7 +688,7 @@
    "pathParams": [],
    "query": [
     {
-     "description": "`agent` lists the catalog as the Tamarind MCP and agents see it: every tool you can run by name, including the ones the product's tool list leaves out, less those kept off the API or the assistant; like the API catalog, it lists the four R…",
+     "description": "Optional catalog filter for returned recommendations.",
      "enum": [
       "agent"
      ],

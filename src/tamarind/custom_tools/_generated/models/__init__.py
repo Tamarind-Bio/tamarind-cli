@@ -5,7 +5,9 @@ from .public_build_event import PublicBuildEvent
 from .public_build_log_page import PublicBuildLogPage
 from .public_build_result import PublicBuildResult
 from .public_build_result_action import PublicBuildResultAction
+from .public_config_validation import PublicConfigValidation
 from .public_create_custom_tool_request import PublicCreateCustomToolRequest
+from .public_create_custom_tool_request_gpucount import PublicCreateCustomToolRequestGpucount
 from .public_create_custom_tool_request_gputype import PublicCreateCustomToolRequestGputype
 from .public_create_custom_tool_request_memory import PublicCreateCustomToolRequestMemory
 from .public_create_version_request import PublicCreateVersionRequest
@@ -20,6 +22,9 @@ from .public_custom_tool_status import PublicCustomToolStatus
 from .public_problem import PublicProblem
 from .public_problem_errors_type_0_item import PublicProblemErrorsType0Item
 from .public_update_custom_tool_request import PublicUpdateCustomToolRequest
+from .public_update_custom_tool_request_gpu_count_type_0 import (
+    PublicUpdateCustomToolRequestGpuCountType0,
+)
 from .public_update_custom_tool_request_gpu_type_type_0 import (
     PublicUpdateCustomToolRequestGpuTypeType0,
 )
@@ -28,6 +33,7 @@ from .public_update_custom_tool_request_memory_type_0 import (
 )
 from .public_upload_session import PublicUploadSession
 from .public_upload_session_uploadheaders import PublicUploadSessionUploadheaders
+from .public_validate_config_request import PublicValidateConfigRequest
 from .public_version import PublicVersion
 from .public_version_page import PublicVersionPage
 from .public_version_status import PublicVersionStatus
@@ -38,7 +44,9 @@ __all__ = (
     "PublicBuildLogPage",
     "PublicBuildResult",
     "PublicBuildResultAction",
+    "PublicConfigValidation",
     "PublicCreateCustomToolRequest",
+    "PublicCreateCustomToolRequestGpucount",
     "PublicCreateCustomToolRequestGputype",
     "PublicCreateCustomToolRequestMemory",
     "PublicCreateVersionRequest",
@@ -53,10 +61,12 @@ __all__ = (
     "PublicProblem",
     "PublicProblemErrorsType0Item",
     "PublicUpdateCustomToolRequest",
+    "PublicUpdateCustomToolRequestGpuCountType0",
     "PublicUpdateCustomToolRequestGpuTypeType0",
     "PublicUpdateCustomToolRequestMemoryType0",
     "PublicUploadSession",
     "PublicUploadSessionUploadheaders",
+    "PublicValidateConfigRequest",
     "PublicVersion",
     "PublicVersionPage",
     "PublicVersionStatus",

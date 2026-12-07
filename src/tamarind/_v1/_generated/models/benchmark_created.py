@@ -13,6 +13,7 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.benchmark_finding import BenchmarkFinding
     from ..models.benchmark_launch import BenchmarkLaunch
+    from ..models.benchmark_routing import BenchmarkRouting
     from ..models.benchmark_status import BenchmarkStatus
 
 
@@ -31,8 +32,13 @@ class BenchmarkCreated:
         group_id (str | Unset): The Molecules group whose molecules are its rows.
         max_weighted_hours (float | None | Unset):
         owner (str | Unset): The owner's email.
+        router (bool | Unset): Allow this benchmark to contribute routing evidence. False excludes it without deleting
+            results or disabling ordinary benchmark runs.
+        routing (BenchmarkRouting | Unset):
         status (BenchmarkStatus | Unset):
         task (None | str | Unset):
+        task_label (None | str | Unset): Natural-language task this benchmark evaluates, for example predict aqueous
+            solubility of small molecules. Needed for custom benchmark routing; null removes the label.
         updated_at (datetime.datetime | None | Unset):
         visibility (str | Unset):
         launch (BenchmarkLaunch | None | Unset): What it launched; null with `autoRun: false`.
@@ -47,8 +53,11 @@ class BenchmarkCreated:
     group_id: str | Unset = UNSET
     max_weighted_hours: float | None | Unset = UNSET
     owner: str | Unset = UNSET
+    router: bool | Unset = UNSET
+    routing: BenchmarkRouting | Unset = UNSET
     status: BenchmarkStatus | Unset = UNSET
     task: None | str | Unset = UNSET
+    task_label: None | str | Unset = UNSET
     updated_at: datetime.datetime | None | Unset = UNSET
     visibility: str | Unset = UNSET
     launch: BenchmarkLaunch | None | Unset = UNSET
@@ -88,6 +97,12 @@ class BenchmarkCreated:
 
         owner = self.owner
 
+        router = self.router
+
+        routing: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.routing, Unset):
+            routing = self.routing.to_dict()
+
         status: dict[str, Any] | Unset = UNSET
         if not isinstance(self.status, Unset):
             status = self.status.to_dict()
@@ -97,6 +112,12 @@ class BenchmarkCreated:
             task = UNSET
         else:
             task = self.task
+
+        task_label: None | str | Unset
+        if isinstance(self.task_label, Unset):
+            task_label = UNSET
+        else:
+            task_label = self.task_label
 
         updated_at: None | str | Unset
         if isinstance(self.updated_at, Unset):
@@ -143,10 +164,16 @@ class BenchmarkCreated:
             field_dict["maxWeightedHours"] = max_weighted_hours
         if owner is not UNSET:
             field_dict["owner"] = owner
+        if router is not UNSET:
+            field_dict["router"] = router
+        if routing is not UNSET:
+            field_dict["routing"] = routing
         if status is not UNSET:
             field_dict["status"] = status
         if task is not UNSET:
             field_dict["task"] = task
+        if task_label is not UNSET:
+            field_dict["taskLabel"] = task_label
         if updated_at is not UNSET:
             field_dict["updatedAt"] = updated_at
         if visibility is not UNSET:
@@ -162,6 +189,7 @@ class BenchmarkCreated:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.benchmark_finding import BenchmarkFinding
         from ..models.benchmark_launch import BenchmarkLaunch
+        from ..models.benchmark_routing import BenchmarkRouting
         from ..models.benchmark_status import BenchmarkStatus
 
         d = dict(src_dict)
@@ -210,6 +238,15 @@ class BenchmarkCreated:
 
         owner = d.pop("owner", UNSET)
 
+        router = d.pop("router", UNSET)
+
+        _routing = d.pop("routing", UNSET)
+        routing: BenchmarkRouting | Unset
+        if isinstance(_routing, Unset):
+            routing = UNSET
+        else:
+            routing = BenchmarkRouting.from_dict(_routing)
+
         _status = d.pop("status", UNSET)
         status: BenchmarkStatus | Unset
         if isinstance(_status, Unset):
@@ -225,6 +262,15 @@ class BenchmarkCreated:
             return cast(None | str | Unset, data)
 
         task = _parse_task(d.pop("task", UNSET))
+
+        def _parse_task_label(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        task_label = _parse_task_label(d.pop("taskLabel", UNSET))
 
         def _parse_updated_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -280,8 +326,11 @@ class BenchmarkCreated:
             group_id=group_id,
             max_weighted_hours=max_weighted_hours,
             owner=owner,
+            router=router,
+            routing=routing,
             status=status,
             task=task,
+            task_label=task_label,
             updated_at=updated_at,
             visibility=visibility,
             launch=launch,

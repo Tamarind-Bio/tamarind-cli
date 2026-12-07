@@ -124,7 +124,10 @@ def sync_detailed(
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
-        body (CreateBenchmarkRequest):
+        body (CreateBenchmarkRequest): Routing setup is validated here, not in recommendation
+            responses. Set taskLabel, router, and routing.primaryMetric together when needed.
+            Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes do
+            not launch compute; existing incomplete benchmarks remain excluded until configured.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -166,7 +169,10 @@ def sync(
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
-        body (CreateBenchmarkRequest):
+        body (CreateBenchmarkRequest): Routing setup is validated here, not in recommendation
+            responses. Set taskLabel, router, and routing.primaryMetric together when needed.
+            Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes do
+            not launch compute; existing incomplete benchmarks remain excluded until configured.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -203,7 +209,10 @@ async def asyncio_detailed(
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
-        body (CreateBenchmarkRequest):
+        body (CreateBenchmarkRequest): Routing setup is validated here, not in recommendation
+            responses. Set taskLabel, router, and routing.primaryMetric together when needed.
+            Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes do
+            not launch compute; existing incomplete benchmarks remain excluded until configured.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -243,7 +252,10 @@ async def asyncio(
     Args:
         idempotency_key (str | Unset):
         tamarind_version (str | Unset):
-        body (CreateBenchmarkRequest):
+        body (CreateBenchmarkRequest): Routing setup is validated here, not in recommendation
+            responses. Set taskLabel, router, and routing.primaryMetric together when needed.
+            Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes do
+            not launch compute; existing incomplete benchmarks remain excluded until configured.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

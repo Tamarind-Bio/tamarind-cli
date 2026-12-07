@@ -57,7 +57,7 @@ if __name__ == "__main__":
 
 `memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi or 180Gi.
 `gpu_count` asks for several GPUs of the one `gpu` type for each training run: 1 (the default) or
-4, with `gpu="L40S"` or `gpu="A100"` only (see Training on several GPUs).
+4, with `gpu="L40S"`, `gpu="A100"` or `gpu="H100"` only (see Training on several GPUs).
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
 those, or `tm.Float` / `tm.Int` / `tm.Str` / `tm.Bool` / `tm.Choice` with literal arguments.
 The platform's build reads the folder without importing it (the block is needed before the
@@ -72,6 +72,7 @@ file and line.
 | `tm.log({...}, step=n)` | Appends a JSON line to the run's metrics file. Never raises; non-finite numbers become null. Without `step` (final test scores, logged once at the end) the line is the run's summary: the app lists it under final metrics, not as a point on a curve. On several GPUs, rank 0 only |
 | `tm.checkpoint(path=None, step=, metrics=)` | Returns a new directory to save this checkpoint into (`checkpoints/step-00000412`) and records its step and metrics. See Checkpoints. On several GPUs, rank 0 only |
 | `tm.log_dataset(rows, role="validation", name=, key=)` | Records which rows the run trained, validated or tested on: a fingerprint, a row count and a name, never the rows. See Datasets. On several GPUs, rank 0 only |
+| `tm.base_model("facebook/esm2_t33_650M_UR50D")` | Records which pretrained model the run finetuned from, for the trained model's "Base model" column. See Base model. On several GPUs, rank 0 only |
 | `tm.evaluate(predictions, truths)` | Calls your `@tm.evaluator` |
 | `tm.artifact_dir()` / `tm.run_dir()` | Where the model and the run's outputs go (`/app/out/...` on the platform, `./tamarind_run/...` locally) |
 | `tm.is_platform()` | True inside a Tamarind run |
@@ -101,6 +102,31 @@ model.save(tm.checkpoint(step=step, metrics=metrics))
 - A `path` you pass (`tm.checkpoint("epoch_3", ...)`) is used as given and never deleted; it is still a candidate for the model.
 
 Training past the best checkpoint is normal: you only know a checkpoint was the best once later ones fail to beat it. The latest checkpoint is kept for resuming or training longer.
+
+## Base model
+
+A model's page and the models table name the pretrained model it started from, so someone comparing
+two models can see what each began from. The platform cannot work that out from the run: the
+starting weights are baked into your image and the choice is usually a hyperparameter. So the run
+says it:
+
+```python
+cfg = tm.hyperparameters()
+tm.base_model(cfg["esmModel"])        # the one this run chose
+tm.base_model("chemprop-dmpnn")       # or the architecture, for a tool that always trains one
+```
+
+- Call it once, anywhere in the run. A later call replaces the earlier one, so a run that only
+  resolves its base model part-way through can record it then.
+- Pass the name the run actually used, as its source spells it: a Hugging Face repo
+  (`facebook/esm2_t33_650M_UR50D`), a released checkpoint (`SaProt_650M_AF2`), or the architecture
+  when the tool trains one from scratch.
+- Recorded as one line in `model.jsonl`. A name over 200 characters is cut.
+- Nothing is recorded for a value that is not a string: a hyperparameter that was never set arrives
+  as `None`, and a model labelled "None" would be worse than one labelled with nothing. The run says
+  so on stderr and carries on.
+- A run that never calls it registers a model with no base model, which is what every custom tool
+  did before this call existed. Nothing fails.
 
 ## Datasets
 
@@ -165,7 +191,7 @@ the page says so.
 def main(): ...
 ```
 
-- The count is 1 (the default) or 4, and the type is `L40S` or `A100`. The platform refuses
+- The count is 1 (the default) or 4, and the type is `L40S`, `A100` or `H100`. The platform refuses
   anything else. A tool has one GPU type, so a run never mixes types.
 - The run is billed per GPU: an hour on 4 GPUs is billed as 4 GPU hours.
 - `@tm.predictor` takes no count. A prediction always runs on one GPU.
@@ -184,7 +210,7 @@ fi
 Every one of those processes runs your whole script, so the SDK writes the run's records from
 one of them only:
 
-- `tm.log`, `tm.checkpoint`, `tm.log_dataset` and a `@tm.splitter`'s record write from rank 0. In
+- `tm.log`, `tm.checkpoint`, `tm.log_dataset`, `tm.base_model` and a `@tm.splitter`'s record write from rank 0. In
   any other process they write nothing, so a metric is recorded once and not once per GPU. The
   splitter still returns its split in every process.
 - Save the model from rank 0. In another process `tm.checkpoint()` returns a scratch directory

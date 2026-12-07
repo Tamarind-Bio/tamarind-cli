@@ -2134,14 +2134,21 @@ paths:
       - Tools
       summary: Recommend tools for a task described in words
       description: |
-        Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-        the tools `listTools` shows you in the same `view`: others are left out and never named, and when that leaves
-        none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-        says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call, bounded to finish inside the gateway's 30
-        seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-        seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-        403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-        deployment without the recommendation service answers 503, not retryable.
+        Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+        Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded structures
+        allow target-specific matching. A recommendation does not launch a job. Preconditions describe what is
+        needed before execution. Scores apply only to the measured model settings; accuracy scores alone do not
+        establish runtime.
+
+        Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+        Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is inferred.
+
+        An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+        A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+        than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+        and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+        account run at once on each server; more is 429. A deployment without the recommendation service
+        answers 503, not retryable.
       x-change: reshaped
       x-replaces:
       - POST /model-router
@@ -2150,13 +2157,50 @@ paths:
         cli: tools recommend
         mcp: recommendTool
       parameters:
-      - $ref: '#/components/parameters/ToolView'
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - agent
+        description: Optional catalog filter for returned recommendations. Omit for the standard API catalog;
+          agent includes tools exposed to Tamarind agents. This does not change benchmark matching or grant access
+          to restricted tools.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ToolRecommendationRequest'
+            examples:
+              taskOnly:
+                summary: Task only
+                description: Compare models without providing molecular inputs.
+                value:
+                  prompt: Compare models for protein-complex structure prediction
+              homodimer:
+                summary: Two identical protein copies
+                value:
+                  prompt: Recommend a model to predict a homodimer made of two copies of this protein. Do not run jobs.
+                  inputs:
+                  - sequence: MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
+              smallMolecule:
+                summary: Custom benchmark for solubility
+                value:
+                  prompt: Recommend a model to predict aqueous solubility using relevant benchmarks.
+                  inputs:
+                  - smiles: CC(=O)NC1=CC=C(O)C=C1
+              structureFile:
+                summary: Uploaded structure
+                description: Replace the example molecule and file IDs with IDs from your uploaded structure.
+                value:
+                  prompt: Recommend a model for this protein complex
+                  inputs:
+                  - fileRef: molecule:11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222
+                    chainIds:
+                    - A
+                    - B
       responses:
         '200':
           description: The recommendation.
@@ -3317,8 +3361,10 @@ paths:
         swept again for anything still running). Anything else that has finished (`Complete`,
         `Stopped` or `Failed`) is 409 `job_already_finished`. Also stops any child work it started.
 
-        If some of a batch's jobs couldn't be stopped, the answer is 503 `service_unavailable`
-        (retryable), and canceling again stops the rest. If a run stopped but stopping its jobs
+        If some of a batch's jobs couldn't be stopped, or a large batch has more jobs than one request
+        has time to stop, the answer is 503 `service_unavailable` (retryable) with a `Retry-After`. The
+        rest keep being stopped, and canceling again stops anything left and returns the batch once
+        it's `Stopped`. If a run stopped but stopping its jobs
         wasn't confirmed, or the pipeline engine didn't answer, the answer is 502
         `upstream_unavailable`; cancel again. A `reason` on a pipeline run or a tool run is 422 at
         `/reason`, because the run has nowhere to keep it.
@@ -15210,12 +15256,40 @@ components:
           maxLength: 4000
           title: Citation
           default: ''
+        taskLabel:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 200
+          description: Plain-language task measured by this benchmark. Required when explicitly enabling routing.
+            This is separate from the broad task category.
+        router:
+          type: boolean
+          default: true
+          description: Allow the router to consider this benchmark. Explicit routing setup requires a taskLabel
+            and a ranked primary outcome. Set false to opt out.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9_-]{1,60}$
+              description: Key of a ranked metric with known direction. Optional when the leaderboard or sole ranked
+                metric defines it.
+          description: Optional routing outcome. Inputs and matching methods are inferred internally.
       additionalProperties: false
       type: object
       required:
       - name
       - groupId
       title: CreateBenchmarkRequest
+      description: 'Routing setup is validated here, not in recommendation responses. Set taskLabel, router, and
+        routing.primaryMetric together when needed. Unrelated edits to older incomplete benchmarks remain allowed.
+        Routing metadata changes do not launch compute; existing incomplete benchmarks remain excluded until configured.'
     CoverageChartIn:
       properties:
         type:
@@ -16010,6 +16084,29 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        taskLabel:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: 'null'
+          description: Natural-language task this benchmark evaluates, for example predict aqueous solubility of
+            small molecules. Needed for custom benchmark routing; null removes the label.
+        router:
+          type: boolean
+          description: Allow this benchmark to contribute routing evidence. False excludes it without deleting
+            results or disabling ordinary benchmark runs.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              anyOf:
+              - type: string
+                pattern: ^[A-Za-z0-9_-]{1,60}$
+              - type: 'null'
+              description: Optional metric key from this benchmark. Set it when the ranking objective cannot be
+                inferred unambiguously. Input inference and matching methods are managed internally.
     PublishAgentRequest:
       properties:
         version:
@@ -17813,7 +17910,7 @@ components:
           type: string
         gpuType:
           default: None
-          description: 'GPU allocated to each run: "None", T4, L4, L40S, or A100. Defaults to "None". A10 is retired:
+          description: 'GPU allocated to each run: "None", T4, L4, L40S, A100, or H100. Defaults to "None". A10 is retired:
             it is still accepted and runs on L4.'
           enum:
           - None
@@ -17822,6 +17919,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         memory:
@@ -18058,6 +18156,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         hasSource:
@@ -18302,6 +18401,7 @@ components:
           - L40S
           - A10
           - A100
+          - H100
           title: Gputype
           type: string
         hasSource:
@@ -18516,13 +18616,39 @@ components:
           title: Subtasks
         remove:
           $ref: '#/components/schemas/RemoveKeys'
+        taskLabel:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 200
+          description: Plain-language task measured by this benchmark. Required when explicitly enabling routing.
+            This is separate from the broad task category.
+        router:
+          type: boolean
+          description: Allow the router to consider this benchmark. Explicit routing setup requires a taskLabel
+            and a ranked primary outcome. Set false to opt out.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9_-]{1,60}$
+              description: Key of a ranked metric with known direction. Optional when the leaderboard or sole ranked
+                metric defines it.
+          description: Optional routing outcome. Inputs and matching methods are inferred internally.
       additionalProperties: false
       type: object
       required:
       - benchmarkId
       title: UpdateBenchmarkRequest
       description: Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove`
-        only.
+        only. Routing setup is validated here, not in recommendation responses. Set taskLabel, router, and routing.primaryMetric
+        together when needed. Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes
+        do not launch compute; existing incomplete benchmarks remain excluded until configured.
     TabsConfigIn:
       properties:
         hidden:
@@ -20561,6 +20687,11 @@ components:
         downloadUrl:
           title: Downloadurl
           type: string
+        fileId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Attached file ID, usable with the molecule ID in a router fileRef.
         fileName:
           title: Filename
           type: string
@@ -23133,23 +23264,92 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - small_molecule
+          - type: 'null'
+          description: Optional small-molecule type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
+          type: 'null'
     RecommendationInput:
-      description: |-
-        One thing you already have. Give exactly one of `sequence`, `smiles`, or `ccd`; the other two
-        are absent or null.
-
-        A protein, DNA or RNA chain is `sequence`. A small molecule is `smiles` or `ccd`, never both.
+      description: Give exactly one of sequence, smiles, ccd, or fileRef per input. Omit inputs entirely for a
+        task-only recommendation. fileRef identifies an accessible uploaded Tamarind PDB/mmCIF file, not a URL
+        or raw upload. Structure matching compares available chain geometry; related structures are contextual
+        evidence, not measurements on the exact target. Matching methods are internal and may evolve.
       oneOf:
       - $ref: '#/components/schemas/RecommendationSequenceInput'
       - $ref: '#/components/schemas/RecommendationSmilesInput'
       - $ref: '#/components/schemas/RecommendationCcdInput'
+      - $ref: '#/components/schemas/RecommendationStructureInput'
+    RecommendationStructureInput:
+      type: object
+      additionalProperties: false
+      required:
+      - fileRef
+      properties:
+        id:
+          anyOf:
+          - maxLength: 200
+            minLength: 1
+            type: string
+            pattern: \S
+          - type: 'null'
+          description: Optional label, used to point at this input in error messages.
+          title: Id
+          pattern: \S
+        role:
+          anyOf:
+          - maxLength: 40
+            type: string
+          - type: 'null'
+          description: Optional biological role for one selected chain, such as heavy, light, or antigen.
+            Omit for a multi-chain complex, or select one chain with chainIds.
+          title: Role
+        moleculeType:
+          type: string
+          enum:
+          - protein
+          - peptide
+          - dna
+          - rna
+          - small_molecule
+          description: Optional known molecular type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional polymer-chain subset. Omit to use all chains. Unsupported ligand or modified residues are rejected rather than silently removed.
+        fileRef:
+          type: string
+          maxLength: 200
+          pattern: ^molecule:[0-9a-fA-F-]{36}:[0-9a-fA-F-]{36}$
+          description: 'Existing uploaded file: molecule:<molecule UUID>:<file UUID>. Use the molecule id and
+            files entries’ fileId from GET /molecules/{moleculeId}, or searchMolecules(full=true) in MCP.
+            Access is checked for the caller.'
+        sequence:
+          type: 'null'
+        smiles:
+          type: 'null'
+        ccd:
+          type: 'null'
     RecommendationSequenceInput:
       type: object
       additionalProperties: false
@@ -23168,16 +23368,15 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
         sequence:
-          description: One protein, DNA or RNA chain, as residue letters (`ACDEFGHIKLMNPQRSTVWYXBZUO`, in either case).
-            `*`, `-` and `.` are allowed and whitespace is ignored. Any other character, or only those marks, is 422.
+          description: One protein, DNA or RNA chain, as residue letters (`ACDEFGHIKLMNPQRSTVWYXBZUO`, in either
+            case). `*`, `-` and `.` are allowed and whitespace is ignored. Any other character, or only those marks,
+            is 422.
           maxLength: 10000
           minLength: 1
           type: string
@@ -23185,6 +23384,27 @@ components:
         smiles:
           type: 'null'
         ccd:
+          type: 'null'
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - protein
+            - peptide
+            - dna
+            - rna
+          - type: 'null'
+          description: Optional molecule type. Specify dna or rna for nucleotide sequences that could otherwise
+            be read as protein; explicit DNA uses ACGTN and RNA uses ACGUN. Sequence inputs cannot be small_molecule.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
           type: 'null'
     RecommendationSmilesInput:
       type: object
@@ -23204,13 +23424,11 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
         smiles:
           description: A ligand, as SMILES.
           pattern: \S
@@ -23220,6 +23438,23 @@ components:
         sequence:
           type: 'null'
         ccd:
+          type: 'null'
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - small_molecule
+          - type: 'null'
+          description: Optional small-molecule type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
           type: 'null'
     RecommendedTool:
       description: One tool, in recommended order. The ORDER is the recommendation.
@@ -24295,9 +24530,8 @@ components:
       description: Ask which tool to run for a stated task.
       properties:
         inputs:
-          description: Your input sequence components, to tailor the recommendation to your specific inputs. Optional,
-            but they are what let the recommendation rest on a measurement of your own target rather than an overall
-            ranking.
+          description: 'Optional sequence, SMILES, CCD, or uploaded structure inputs; without inputs, recommendations
+            use overall benchmark results for the task.'
           items:
             $ref: '#/components/schemas/RecommendationInput'
           maxItems: 32
@@ -24477,9 +24711,10 @@ components:
             - L40S
             - A10
             - A100
+            - H100
             type: string
           - type: 'null'
-          description: 'GPU allocated to each run: "None", T4, L4, L40S, or A100. Omit or pass null to leave it
+          description: 'GPU allocated to each run: "None", T4, L4, L40S, A100, or H100. Omit or pass null to leave it
             unchanged. A10 is retired: it is still accepted and runs on L4.'
           title: Gputype
         homeDiskGi:

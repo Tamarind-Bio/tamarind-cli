@@ -4,6 +4,7 @@ from enum import Enum
 class CustomToolDetailGputype(str, Enum):
     A10 = "A10"
     A100 = "A100"
+    H100 = "H100"
     L4 = "L4"
     L40S = "L40S"
     NONE = "None"

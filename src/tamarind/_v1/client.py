@@ -115,6 +115,7 @@ from tamarind._v1._generated.api.job_outputs import (
 )
 from tamarind._v1._generated.api.jobs import (
     cancel_job,
+    continue_job,
     delete_job,
     estimate_job,
     get_job,
@@ -435,6 +436,10 @@ class Jobs(_Resource):
     update = Operation(update_job, "job_id")
     delete = Operation(delete_job, "job_id")
     cancel = Operation(cancel_job, "job_id", repeat_safe=True)
+    def continue_(self, job_id: str, *args: Any, **kwargs: Any) -> Any:
+        """Start a new job that continues a finished one (the contract's ``jobs.continue``, a
+        Python keyword, so it is called through this name)."""
+        return getattr(self, "continue")(job_id, *args, **kwargs)
     rerun = Operation(rerun_job, "job_id")
     results = Operation(get_job_results, "job_id", repeat_safe=True)
     list_files = Operation(list_job_files, "job_id")
@@ -479,6 +484,13 @@ class Jobs(_Resource):
                     f"{job_id} was still {item.get('status')} when {timeout:g}s passed",
                     detail=item,
                 )
+
+
+# The contract names this `jobs.continue`, a Python keyword, so it is set here rather than in the
+# class body; call it as `client.jobs.continue_(...)`.
+_continue = Operation(continue_job, "job_id")
+_continue.__set_name__(Jobs, "continue")
+setattr(Jobs, "continue", _continue)
 
 
 class Files(_Resource):
