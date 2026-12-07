@@ -114,7 +114,10 @@ to any of `tm.Float`, `tm.Int`, `tm.Str`, `tm.Bool` and `tm.Choice`:
   `includes` takes a non-empty list of those, and `greaterThan` and `lessThan` take a number.
 - A setting takes 1 to 8 conditions, and all of them must hold.
 - When one fails, the setting is hidden and not submitted, so the run sees the default you
-  declared. Give a conditional setting a default.
+  declared. Give a conditional setting a default. This describes the submit form: the platform
+  does not reject a value sent for a hidden setting (a direct API submission can carry
+  one), and `tm.hyperparameters()` does not enforce conditions on values it receives. Do not
+  use `conditionals` to authorize sensitive operations.
 - The SDK checks only the shape (the list, the names, the `checkType`). The platform checks the
   values, that the named setting exists, and that no setting depends on itself or in a loop.
   Written by hand in `config.json`, the key is the same: `"conditionals": [{...}]`.
