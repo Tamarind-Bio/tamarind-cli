@@ -217,6 +217,7 @@ def test_every_v1_method_on_todays_resources_is_a_v1_operation():
         lambda c: c.projects.notes.get("p1"),
         lambda c: c.me.get(),
         lambda c: c.jobs.get(JOB),
+        lambda c: c.jobs.continue_(JOB, body={}),
         lambda c: c.tools.facets(),
         lambda c: c.files.get(path="a.pdb"),
         lambda c: c.pipelines.submit({}),
@@ -506,3 +507,14 @@ def test_upload_file_url_a_path_v1_refuses_is_its_error(on):
             rest.upload_file_url(client, filename="/lead.txt")
     assert isinstance(caught.value, ProblemError) and caught.value.code == "validation_failed"
     assert not classic.called
+
+
+@respx.mock
+def test_jobs_continue_reaches_continue_job(on):
+    # The contract's name, `jobs.continue`, is a Python keyword: the public client spells it `continue_`.
+    route = respx.post(f"{V1}/jobs/{JOB}/continue").mock(
+        return_value=httpx.Response(202, json={"jobId": "job_new"})
+    )
+    with Tamarind(api_key="k", api_base=CLASSIC) as client:
+        assert client.jobs.continue_(JOB, body={"settings": {}}) == {"jobId": "job_new"}
+    assert json.loads(route.calls[0].request.content) == {"settings": {}}

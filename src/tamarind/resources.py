@@ -31,6 +31,8 @@ class Jobs:
     search = v1_method("jobs")
     update = v1_method("jobs")
     rerun = v1_method("jobs")
+    # v1 names it `jobs.continue`, a Python keyword.
+    continue_ = v1_method("jobs", "continue")
     list_files = v1_method("jobs")
     get_file = v1_method("jobs")
     logs = v1_method("jobs")
