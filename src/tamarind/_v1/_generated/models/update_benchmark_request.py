@@ -31,7 +31,7 @@ class UpdateBenchmarkRequest:
         citation (None | str | Unset):
         description (None | str | Unset):
         evaluators (list[EvaluatorSpecIn] | None | Unset):
-        max_weighted_hours (float | None | Unset):
+        max_compute_hours (float | None | Unset):
         methods (None | str | Unset):
         metrics (list[MetricSpecIn] | None | Unset):
         models (list[ModelSpecIn] | None | Unset):
@@ -48,7 +48,7 @@ class UpdateBenchmarkRequest:
     citation: None | str | Unset = UNSET
     description: None | str | Unset = UNSET
     evaluators: list[EvaluatorSpecIn] | None | Unset = UNSET
-    max_weighted_hours: float | None | Unset = UNSET
+    max_compute_hours: float | None | Unset = UNSET
     methods: None | str | Unset = UNSET
     metrics: list[MetricSpecIn] | None | Unset = UNSET
     models: list[ModelSpecIn] | None | Unset = UNSET
@@ -99,11 +99,11 @@ class UpdateBenchmarkRequest:
         else:
             evaluators = self.evaluators
 
-        max_weighted_hours: float | None | Unset
-        if isinstance(self.max_weighted_hours, Unset):
-            max_weighted_hours = UNSET
+        max_compute_hours: float | None | Unset
+        if isinstance(self.max_compute_hours, Unset):
+            max_compute_hours = UNSET
         else:
-            max_weighted_hours = self.max_weighted_hours
+            max_compute_hours = self.max_compute_hours
 
         methods: None | str | Unset
         if isinstance(self.methods, Unset):
@@ -190,8 +190,8 @@ class UpdateBenchmarkRequest:
             field_dict["description"] = description
         if evaluators is not UNSET:
             field_dict["evaluators"] = evaluators
-        if max_weighted_hours is not UNSET:
-            field_dict["maxWeightedHours"] = max_weighted_hours
+        if max_compute_hours is not UNSET:
+            field_dict["maxComputeHours"] = max_compute_hours
         if methods is not UNSET:
             field_dict["methods"] = methods
         if metrics is not UNSET:
@@ -281,14 +281,14 @@ class UpdateBenchmarkRequest:
 
         evaluators = _parse_evaluators(d.pop("evaluators", UNSET))
 
-        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+        def _parse_max_compute_hours(data: object) -> float | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(float | None | Unset, data)
 
-        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+        max_compute_hours = _parse_max_compute_hours(d.pop("maxComputeHours", UNSET))
 
         def _parse_methods(data: object) -> None | str | Unset:
             if data is None:
@@ -422,7 +422,7 @@ class UpdateBenchmarkRequest:
             citation=citation,
             description=description,
             evaluators=evaluators,
-            max_weighted_hours=max_weighted_hours,
+            max_compute_hours=max_compute_hours,
             methods=methods,
             metrics=metrics,
             models=models,

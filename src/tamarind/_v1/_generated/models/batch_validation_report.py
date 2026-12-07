@@ -21,7 +21,7 @@ class BatchValidationReport:
     Attributes:
         count (int): The rows sent.
         errors (list[Diagnostic]): Problems with the batch as a whole, such as an unknown tool, a taken `name`, the
-            `weightedHoursBudget` option, or the rows' total over a budget, the monthly limit or the queue limit.
+            `computeHoursBudget` option, or the rows' total over a budget, the monthly limit or the queue limit.
         results (list[BatchValidationReportResultsItem]): The rows with an error or a warning, in row order, at most
             1,000. Their pointers lead into the row, such as `/settings/17/numRecycles` or `/names/17`.
         results_truncated (bool): True when more rows had an error or a warning than `results` lists.

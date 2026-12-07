@@ -408,11 +408,11 @@
    "pathParams": [],
    "query": [
     {
-     "default": "weightedHours",
-     "description": "`hours` (GPU hours), `weightedHours` (what budgets bill against) or `jobs`.",
+     "default": "computeHours",
+     "description": "`hours` (GPU hours), `computeHours` (what budgets bill against) or `jobs`.",
      "enum": [
       "hours",
-      "weightedHours",
+      "computeHours",
       "jobs",
       "dollars",
       "llmTokens",

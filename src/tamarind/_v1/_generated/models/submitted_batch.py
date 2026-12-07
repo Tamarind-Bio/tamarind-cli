@@ -29,6 +29,7 @@ class SubmittedBatch:
         Attributes:
             api_key_id (None | str): Null for now.
             completed_at (datetime.datetime | None):
+            compute_hours (float | None):
             counts (ItemCounts): How many parts are in each status.
             created_at (datetime.datetime):
             created_by (str):
@@ -62,7 +63,6 @@ class SubmittedBatch:
                 how many aren't listed. `errors` is absent otherwise.
             tool (str):
             tool_version (None | str):
-            weighted_hours (float | None):
             warnings (list[Diagnostic]): For `kind` `batch`, always empty, because its rows are checked after the 202;
                 `validateJob` returns each row's warnings. For a job its tool split, the validator's findings on that job. Not
                 returned by `getJob`.
@@ -70,6 +70,7 @@ class SubmittedBatch:
 
     api_key_id: None | str
     completed_at: datetime.datetime | None
+    compute_hours: float | None
     counts: ItemCounts
     created_at: datetime.datetime
     created_by: str
@@ -88,7 +89,6 @@ class SubmittedBatch:
     stop_reason: BatchStopReasonType0 | None
     tool: str
     tool_version: None | str
-    weighted_hours: float | None
     warnings: list[Diagnostic]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -103,6 +103,9 @@ class SubmittedBatch:
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
+
+        compute_hours: float | None
+        compute_hours = self.compute_hours
 
         counts = self.counts.to_dict()
 
@@ -153,9 +156,6 @@ class SubmittedBatch:
         tool_version: None | str
         tool_version = self.tool_version
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
-
         warnings = []
         for warnings_item_data in self.warnings:
             warnings_item = warnings_item_data.to_dict()
@@ -167,6 +167,7 @@ class SubmittedBatch:
             {
                 "apiKeyId": api_key_id,
                 "completedAt": completed_at,
+                "computeHours": compute_hours,
                 "counts": counts,
                 "createdAt": created_at,
                 "createdBy": created_by,
@@ -185,7 +186,6 @@ class SubmittedBatch:
                 "stopReason": stop_reason,
                 "tool": tool,
                 "toolVersion": tool_version,
-                "weightedHours": weighted_hours,
                 "warnings": warnings,
             }
         )
@@ -222,6 +222,13 @@ class SubmittedBatch:
             return cast(datetime.datetime | None, data)
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
 
         counts = ItemCounts.from_dict(d.pop("counts"))
 
@@ -312,13 +319,6 @@ class SubmittedBatch:
 
         tool_version = _parse_tool_version(d.pop("toolVersion"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
-
         warnings = []
         _warnings = d.pop("warnings")
         for warnings_item_data in _warnings:
@@ -329,6 +329,7 @@ class SubmittedBatch:
         submitted_batch = cls(
             api_key_id=api_key_id,
             completed_at=completed_at,
+            compute_hours=compute_hours,
             counts=counts,
             created_at=created_at,
             created_by=created_by,
@@ -347,7 +348,6 @@ class SubmittedBatch:
             stop_reason=stop_reason,
             tool=tool,
             tool_version=tool_version,
-            weighted_hours=weighted_hours,
             warnings=warnings,
         )
 

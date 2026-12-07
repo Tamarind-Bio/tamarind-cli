@@ -15,30 +15,30 @@ T = TypeVar("T", bound="BenchmarkStatusPendingEstimateType0")
 class BenchmarkStatusPendingEstimateType0:
     """
     Attributes:
-        weighted_hours (float | Unset):
+        compute_hours (float | Unset):
     """
 
-    weighted_hours: float | Unset = UNSET
+    compute_hours: float | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        weighted_hours = self.weighted_hours
+        compute_hours = self.compute_hours
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if weighted_hours is not UNSET:
-            field_dict["weightedHours"] = weighted_hours
+        if compute_hours is not UNSET:
+            field_dict["computeHours"] = compute_hours
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        weighted_hours = d.pop("weightedHours", UNSET)
+        compute_hours = d.pop("computeHours", UNSET)
 
         benchmark_status_pending_estimate_type_0 = cls(
-            weighted_hours=weighted_hours,
+            compute_hours=compute_hours,
         )
 
         benchmark_status_pending_estimate_type_0.additional_properties = d

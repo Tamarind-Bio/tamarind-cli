@@ -27,14 +27,14 @@ class BenchmarkStatus:
         num_inputs (BenchmarkStatusNumInputs | Unset): The dataset's input molecules, and how many no run has started
             yet.
         pending_estimate (BenchmarkStatusPendingEstimateType0 | None | Unset):
-        spent_weighted_hours (float | Unset):
+        spent_compute_hours (float | Unset):
         state (str | Unset):
     """
 
     cells: BenchmarkStatusCells | Unset = UNSET
     num_inputs: BenchmarkStatusNumInputs | Unset = UNSET
     pending_estimate: BenchmarkStatusPendingEstimateType0 | None | Unset = UNSET
-    spent_weighted_hours: float | Unset = UNSET
+    spent_compute_hours: float | Unset = UNSET
     state: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -59,7 +59,7 @@ class BenchmarkStatus:
         else:
             pending_estimate = self.pending_estimate
 
-        spent_weighted_hours = self.spent_weighted_hours
+        spent_compute_hours = self.spent_compute_hours
 
         state = self.state
 
@@ -72,8 +72,8 @@ class BenchmarkStatus:
             field_dict["numInputs"] = num_inputs
         if pending_estimate is not UNSET:
             field_dict["pendingEstimate"] = pending_estimate
-        if spent_weighted_hours is not UNSET:
-            field_dict["spentWeightedHours"] = spent_weighted_hours
+        if spent_compute_hours is not UNSET:
+            field_dict["spentComputeHours"] = spent_compute_hours
         if state is not UNSET:
             field_dict["state"] = state
 
@@ -121,7 +121,7 @@ class BenchmarkStatus:
 
         pending_estimate = _parse_pending_estimate(d.pop("pendingEstimate", UNSET))
 
-        spent_weighted_hours = d.pop("spentWeightedHours", UNSET)
+        spent_compute_hours = d.pop("spentComputeHours", UNSET)
 
         state = d.pop("state", UNSET)
 
@@ -129,7 +129,7 @@ class BenchmarkStatus:
             cells=cells,
             num_inputs=num_inputs,
             pending_estimate=pending_estimate,
-            spent_weighted_hours=spent_weighted_hours,
+            spent_compute_hours=spent_compute_hours,
             state=state,
         )
 

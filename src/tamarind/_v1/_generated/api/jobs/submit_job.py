@@ -190,7 +190,7 @@ def sync_detailed(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -233,7 +233,7 @@ def sync_detailed(
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -291,7 +291,7 @@ def sync(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -334,7 +334,7 @@ def sync(
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -389,7 +389,7 @@ async def asyncio_detailed(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -432,7 +432,7 @@ async def asyncio_detailed(
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -488,7 +488,7 @@ async def asyncio(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -531,7 +531,7 @@ async def asyncio(
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 

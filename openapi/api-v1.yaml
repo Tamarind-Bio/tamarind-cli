@@ -1756,18 +1756,18 @@ paths:
       parameters:
       - name: metric
         in: query
-        description: '`hours` (GPU hours), `weightedHours` (what budgets bill against) or `jobs`. `dollars`, `llmTokens`
+        description: '`hours` (GPU hours), `computeHours` (what budgets bill against) or `jobs`. `dollars`, `llmTokens`
           and `llmCost` are 422 `not_supported` for now.'
         schema:
           type: string
           enum:
           - hours
-          - weightedHours
+          - computeHours
           - jobs
           - dollars
           - llmTokens
           - llmCost
-          default: weightedHours
+          default: computeHours
       - name: groupBy
         in: query
         description: |
@@ -1776,7 +1776,7 @@ paths:
           with at most ONE stored breakdown: `tool`, `gpu`, `project`, `source`, `customTool` or
           `pipeline`, or `tool` and `gpu` together. Each breakdown stores only some metrics: `gpu` has
           `hours` and `jobs`; `tool` and `gpu` together, `hours`; `source`, `customTool` and `pipeline`,
-          `weightedHours` and `jobs`; `tool` and `project`, all three. Anything else is 422
+          `computeHours` and `jobs`; `tool` and `project`, all three. Anything else is 422
           `not_supported`, and so are `day`, `apiKey`, `model`, `agent` and `campaignMode`, which aren't
           stored. `user` and `team` need `scope=org`. A dimension named twice is 422.
         style: form
@@ -2565,7 +2565,7 @@ paths:
         (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
         `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
         shape, the tool and access to it, the project, the
-        batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+        batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
         room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
         at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
         row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -2607,7 +2607,7 @@ paths:
 
         Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
         values in each row's settings). There is
-        no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+        no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
         store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
         before anything is written.
 
@@ -2760,7 +2760,7 @@ paths:
         estimator `estimatePipeline` uses, after the same checks `validateJob` makes: `jobCount` counts
         every step's jobs, `perJobRuntimeSeconds` is null because the steps run different tools, and
         `notes` say how many tool steps it was priced as (and, when pricing failed, that it did, with
-        `weightedHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
+        `computeHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
         longer than 64 characters is 422 `invalid_length` at `/tool`.
         A tool hidden from you is 404 `tool_not_found` and one you can't run is 403
         `tool_not_available`, as on submit. An unknown `projectId` is 422 at `/projectId`, as on
@@ -6622,7 +6622,7 @@ paths:
       description: |-
         Estimate the compute a run would use without creating or executing it. Uses the same settings as `submitPipeline`, and nothing is created, saved, or charged.
 
-        `weightedHours` is the figure your budget is checked against when the run is submitted, and `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted, chiefly that every molecule passes every filter.
+        `computeHours` is the figure your budget is checked against when the run is submitted, and `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted, chiefly that every molecule passes every filter.
 
         It applies submit's project rule: a `projectId` you can't use, or none where your organization requires one, is 422 at `/projectId`.
       x-change: reshaped
@@ -14301,12 +14301,12 @@ components:
     ApiKeyBudget:
       type: object
       required:
-      - weightedHours
+      - computeHours
       - period
       additionalProperties: false
       description: A hard spending limit on a key. Not supported yet; the shape is kept for when key budgets are enforced.
       properties:
-        weightedHours:
+        computeHours:
           type: number
           exclusiveMinimum: 0
         period:
@@ -15056,12 +15056,12 @@ components:
           type: boolean
           title: Autorun
           default: true
-        maxWeightedHours:
+        maxComputeHours:
           anyOf:
           - type: number
             minimum: 0.0
           - type: 'null'
-          title: Maxweightedhours
+          title: Maxcomputehours
         models:
           items:
             $ref: '#/components/schemas/ModelSpecIn'
@@ -15793,11 +15793,11 @@ components:
       type: object
       description: What a launch would cost.
       required:
-      - weightedHours
+      - computeHours
       - jobs
       - notes
       properties:
-        weightedHours:
+        computeHours:
           type: number
         jobs:
           type: integer
@@ -15863,7 +15863,7 @@ components:
           type: string
         autoRun:
           type: boolean
-        maxWeightedHours:
+        maxComputeHours:
           anyOf:
           - type: number
           - type: 'null'
@@ -15884,13 +15884,13 @@ components:
             cells:
               type: object
               additionalProperties: true
-            spentWeightedHours:
+            spentComputeHours:
               type: number
             pendingEstimate:
               anyOf:
               - type: object
                 properties:
-                  weightedHours:
+                  computeHours:
                     type: number
               - type: 'null'
         createdAt:
@@ -16807,7 +16807,7 @@ components:
       - createdAt
       - startedAt
       - completedAt
-      - weightedHours
+      - computeHours
       - rerunOf
       - pollAfterSeconds
       - links
@@ -16889,7 +16889,7 @@ components:
           - string
           - 'null'
           format: date-time
-        weightedHours:
+        computeHours:
           type:
           - number
           - 'null'
@@ -17008,7 +17008,7 @@ components:
         errors:
           type: array
           description: Problems with the batch as a whole, such as an unknown tool, a taken `name`, the
-            `weightedHoursBudget` option, or the rows' total over a budget, the monthly limit or the queue limit.
+            `computeHoursBudget` option, or the rows' total over a budget, the monthly limit or the queue limit.
           items:
             $ref: '#/components/schemas/Diagnostic'
         results:
@@ -17476,7 +17476,7 @@ components:
         unit:
           type: string
           enum:
-          - weightedHours
+          - computeHours
         used:
           type: number
         limit:
@@ -17581,7 +17581,7 @@ components:
       type: object
       required:
       - terms
-      - dollarsPerWeightedHour
+      - dollarsPerComputeHour
       properties:
         terms:
           type: array
@@ -17633,7 +17633,7 @@ components:
                 - number
                 - 'null'
                 description: Null whenever `usedHours` is.
-        dollarsPerWeightedHour:
+        dollarsPerComputeHour:
           type:
           - number
           - 'null'
@@ -18333,12 +18333,12 @@ components:
           - type: boolean
           - type: 'null'
           title: Autorun
-        maxWeightedHours:
+        maxComputeHours:
           anyOf:
           - type: number
             minimum: 0.0
           - type: 'null'
-          title: Maxweightedhours
+          title: Maxcomputehours
         resultsConfig:
           anyOf:
           - $ref: '#/components/schemas/ResultsConfigIn'
@@ -19166,7 +19166,7 @@ components:
       required:
       - jobCount
       - perJobRuntimeSeconds
-      - weightedHours
+      - computeHours
       - notes
       description: |
         A job's or a batch's runtime and cost, before running: the same figures the submit budget gate checks. No ranges, elapsed time or
@@ -19183,7 +19183,7 @@ components:
           - 'null'
           description: The estimated runtime of one job, averaged across a batch. Null means unknown, when
             the estimator has no runtime for the tool; it is never 0 for that.
-        weightedHours:
+        computeHours:
           type:
           - number
           - 'null'
@@ -19373,7 +19373,7 @@ components:
         - settings
         - modelId
         - maxRuntimeSeconds
-        - weightedHoursBudget
+        - computeHoursBudget
         - rerunOf
         properties:
           settings:
@@ -19390,7 +19390,7 @@ components:
             type:
             - integer
             - 'null'
-          weightedHoursBudget:
+          computeHoursBudget:
             type:
             - number
             - 'null'
@@ -19581,7 +19581,7 @@ components:
       - startedAt
       - completedAt
       - runtimeSeconds
-      - weightedHours
+      - computeHours
       - pollAfterSeconds
       - links
       properties:
@@ -19668,7 +19668,7 @@ components:
           type:
           - number
           - 'null'
-        weightedHours:
+        computeHours:
           type:
           - number
           - 'null'
@@ -19803,7 +19803,7 @@ components:
           - maxQueuedJobs
           - maxRequestBytes
           - requestsPerMinute
-          - perJobWeightedHours
+          - perJobComputeHours
           properties:
             monthlyJobs:
               type:
@@ -19836,11 +19836,11 @@ components:
               - 'null'
               description: This key's general allowance, in requests a minute (1,200). Polling has its own,
                 3,600 a minute (see "Rate limits" above). Null on a deployment that doesn't enforce per-key limits.
-            perJobWeightedHours:
+            perJobComputeHours:
               type:
               - number
               - 'null'
-              description: The most a job's `weightedHoursBudget` may be, when your Premium organization pins a hard
+              description: The most a job's `computeHoursBudget` may be, when your Premium organization pins a hard
                 limit. Null when no such cap applies.
         budgets:
           type: array
@@ -22035,7 +22035,7 @@ components:
       type: object
       required:
       - jobCount
-      - weightedHours
+      - computeHours
       - estimateFailed
       - breakdown
       - assumptions
@@ -22045,7 +22045,7 @@ components:
         jobCount:
           type: integer
           description: How many jobs the run would create.
-        weightedHours:
+        computeHours:
           type: number
           description: The total compute hours, the figure your budget is checked against at submit.
         estimateFailed:
@@ -22065,7 +22065,7 @@ components:
             - molecules
             - outputMolecules
             - jobCount
-            - weightedHours
+            - computeHours
             - notes
             properties:
               node:
@@ -22092,7 +22092,7 @@ components:
                 description: Molecules leaving the node.
               jobCount:
                 type: integer
-              weightedHours:
+              computeHours:
                 type: number
               notes:
                 type: array
@@ -23464,7 +23464,7 @@ components:
           minimum: 1
           description: Stop each job after this long. No business maximum; a number a job can't store is 422
             `out_of_range`.
-        weightedHoursBudget:
+        computeHoursBudget:
           type: number
           exclusiveMinimum: 0
           description: A budget for the whole batch. Only Premium members of an organization can set one, and not
@@ -23573,7 +23573,7 @@ components:
           minimum: 1
           description: Stop each job after this long. No business maximum; a number a job can't store is 422
             `out_of_range`.
-        weightedHoursBudget:
+        computeHoursBudget:
           type: number
           exclusiveMinimum: 0
           description: A budget for the whole batch. Only Premium members of an organization can set one, and not
@@ -23665,7 +23665,7 @@ components:
           minimum: 1
           description: Stop the job after this long. No business maximum; a number a job can't store is 422
             `out_of_range`.
-        weightedHoursBudget:
+        computeHoursBudget:
           type: number
           exclusiveMinimum: 0
           description: Stop the job if it would use more than this. Only Premium members of an organization can set

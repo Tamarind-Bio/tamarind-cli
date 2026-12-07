@@ -178,7 +178,7 @@ def sync_detailed(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
+        metric (GetUsageMetric | Unset): Default: 'computeHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
@@ -258,7 +258,7 @@ def sync(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
+        metric (GetUsageMetric | Unset): Default: 'computeHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
@@ -333,7 +333,7 @@ async def asyncio_detailed(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
+        metric (GetUsageMetric | Unset): Default: 'computeHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):
@@ -411,7 +411,7 @@ async def asyncio(
     same account while one is still running is 429.
 
     Args:
-        metric (GetUsageMetric | Unset): Default: 'weightedHours'.
+        metric (GetUsageMetric | Unset): Default: 'computeHours'.
         group_by (list[GetUsageGroupByItem] | Unset):
         from_ (datetime.datetime | Unset):
         to (datetime.datetime | Unset):

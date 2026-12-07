@@ -29,7 +29,7 @@ class BenchmarkCreated:
         created_at (datetime.datetime | None | Unset):
         description (None | str | Unset):
         group_id (str | Unset): The Molecules group whose molecules are its rows.
-        max_weighted_hours (float | None | Unset):
+        max_compute_hours (float | None | Unset):
         owner (str | Unset): The owner's email.
         status (BenchmarkStatus | Unset):
         task (None | str | Unset):
@@ -45,7 +45,7 @@ class BenchmarkCreated:
     created_at: datetime.datetime | None | Unset = UNSET
     description: None | str | Unset = UNSET
     group_id: str | Unset = UNSET
-    max_weighted_hours: float | None | Unset = UNSET
+    max_compute_hours: float | None | Unset = UNSET
     owner: str | Unset = UNSET
     status: BenchmarkStatus | Unset = UNSET
     task: None | str | Unset = UNSET
@@ -80,11 +80,11 @@ class BenchmarkCreated:
 
         group_id = self.group_id
 
-        max_weighted_hours: float | None | Unset
-        if isinstance(self.max_weighted_hours, Unset):
-            max_weighted_hours = UNSET
+        max_compute_hours: float | None | Unset
+        if isinstance(self.max_compute_hours, Unset):
+            max_compute_hours = UNSET
         else:
-            max_weighted_hours = self.max_weighted_hours
+            max_compute_hours = self.max_compute_hours
 
         owner = self.owner
 
@@ -139,8 +139,8 @@ class BenchmarkCreated:
             field_dict["description"] = description
         if group_id is not UNSET:
             field_dict["groupId"] = group_id
-        if max_weighted_hours is not UNSET:
-            field_dict["maxWeightedHours"] = max_weighted_hours
+        if max_compute_hours is not UNSET:
+            field_dict["maxComputeHours"] = max_compute_hours
         if owner is not UNSET:
             field_dict["owner"] = owner
         if status is not UNSET:
@@ -199,14 +199,14 @@ class BenchmarkCreated:
 
         group_id = d.pop("groupId", UNSET)
 
-        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+        def _parse_max_compute_hours(data: object) -> float | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(float | None | Unset, data)
 
-        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+        max_compute_hours = _parse_max_compute_hours(d.pop("maxComputeHours", UNSET))
 
         owner = d.pop("owner", UNSET)
 
@@ -278,7 +278,7 @@ class BenchmarkCreated:
             created_at=created_at,
             description=description,
             group_id=group_id,
-            max_weighted_hours=max_weighted_hours,
+            max_compute_hours=max_compute_hours,
             owner=owner,
             status=status,
             task=task,

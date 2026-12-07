@@ -131,7 +131,7 @@ V1_JOB = {
     "kind": "job", "id": JOB, "name": "n1", "tool": "esmfold", "status": "Complete",
     "settings": {"sequence": "MK"}, "scores": {"plddt": 79.725, "ptm": 0.494},
     "batchId": None, "createdAt": "2026-11-19T05:27:02Z", "startedAt": "2026-11-19T05:35:36Z",
-    "completedAt": "2026-11-19T05:36:01Z", "weightedHours": 0.0069, "lowPriority": False,
+    "completedAt": "2026-11-19T05:36:01Z", "computeHours": 0.0069, "lowPriority": False,
 }
 CLASSIC_ROW = {
     "JobName": "n1", "JobStatus": "Complete", "Created": "2026-11-19 05:27:02", "Type": "esmfold",
@@ -174,7 +174,7 @@ def test_a_batch_row_is_classics(env):
     env.v1.answers["jobs.list"] = _found("batch", BATCH)
     env.v1.answers["jobs.get"] = {
         "kind": "batch", "id": BATCH, "name": "b1", "tool": "esmfold", "status": "Complete",
-        "createdAt": "2026-11-19T05:36:12Z", "weightedHours": 0.0094, "counts": {"total": 2},
+        "createdAt": "2026-11-19T05:36:12Z", "computeHours": 0.0094, "counts": {"total": 2},
     }
     out = json.loads(env.run("v1", "--json", "status", "b1").stdout)
     assert out == {

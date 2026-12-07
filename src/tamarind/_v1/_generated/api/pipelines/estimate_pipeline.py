@@ -106,7 +106,7 @@ def sync_detailed(
      Estimate the compute a run would use without creating or executing it. Uses the same settings as
     `submitPipeline`, and nothing is created, saved, or charged.
 
-    `weightedHours` is the figure your budget is checked against when the run is submitted, and
+    `computeHours` is the figure your budget is checked against when the run is submitted, and
     `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be
     priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted,
     chiefly that every molecule passes every filter.
@@ -172,7 +172,7 @@ def sync(
      Estimate the compute a run would use without creating or executing it. Uses the same settings as
     `submitPipeline`, and nothing is created, saved, or charged.
 
-    `weightedHours` is the figure your budget is checked against when the run is submitted, and
+    `computeHours` is the figure your budget is checked against when the run is submitted, and
     `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be
     priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted,
     chiefly that every molecule passes every filter.
@@ -233,7 +233,7 @@ async def asyncio_detailed(
      Estimate the compute a run would use without creating or executing it. Uses the same settings as
     `submitPipeline`, and nothing is created, saved, or charged.
 
-    `weightedHours` is the figure your budget is checked against when the run is submitted, and
+    `computeHours` is the figure your budget is checked against when the run is submitted, and
     `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be
     priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted,
     chiefly that every molecule passes every filter.
@@ -297,7 +297,7 @@ async def asyncio(
      Estimate the compute a run would use without creating or executing it. Uses the same settings as
     `submitPipeline`, and nothing is created, saved, or charged.
 
-    `weightedHours` is the figure your budget is checked against when the run is submitted, and
+    `computeHours` is the figure your budget is checked against when the run is submitted, and
     `breakdown` has one entry per pipeline node. `estimateFailed: true` means the run could not be
     priced, so the figures are not a quote. `assumptions` lists what the estimate takes for granted,
     chiefly that every molecule passes every filter.

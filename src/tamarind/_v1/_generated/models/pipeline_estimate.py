@@ -22,17 +22,17 @@ class PipelineEstimate:
             assumptions (list[str]): What the estimate takes for granted: chiefly that every molecule passes every filter.
                 Empty when there is nothing to state.
             breakdown (list[PipelineEstimateBreakdownItem]): One entry per node.
+            compute_hours (float): The total compute hours, the figure your budget is checked against at submit.
             estimate_failed (bool): True when the run could not be priced. The figures are then not a quote, and a zero is
                 not a free run.
             job_count (int): How many jobs the run would create.
-            weighted_hours (float): The total compute hours, the figure your budget is checked against at submit.
     """
 
     assumptions: list[str]
     breakdown: list[PipelineEstimateBreakdownItem]
+    compute_hours: float
     estimate_failed: bool
     job_count: int
-    weighted_hours: float
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -43,11 +43,11 @@ class PipelineEstimate:
             breakdown_item = breakdown_item_data.to_dict()
             breakdown.append(breakdown_item)
 
+        compute_hours = self.compute_hours
+
         estimate_failed = self.estimate_failed
 
         job_count = self.job_count
-
-        weighted_hours = self.weighted_hours
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -55,9 +55,9 @@ class PipelineEstimate:
             {
                 "assumptions": assumptions,
                 "breakdown": breakdown,
+                "computeHours": compute_hours,
                 "estimateFailed": estimate_failed,
                 "jobCount": job_count,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -77,18 +77,18 @@ class PipelineEstimate:
 
             breakdown.append(breakdown_item)
 
+        compute_hours = d.pop("computeHours")
+
         estimate_failed = d.pop("estimateFailed")
 
         job_count = d.pop("jobCount")
 
-        weighted_hours = d.pop("weightedHours")
-
         pipeline_estimate = cls(
             assumptions=assumptions,
             breakdown=breakdown,
+            compute_hours=compute_hours,
             estimate_failed=estimate_failed,
             job_count=job_count,
-            weighted_hours=weighted_hours,
         )
 
         pipeline_estimate.additional_properties = d

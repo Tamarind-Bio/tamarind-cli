@@ -38,6 +38,9 @@ class SubmitInlineBatchRequest:
             default without it, and it is not checked against the file.
         binder_seq_row_count (float | Unset): Binder sequence rows of an uploaded input, when `settings` hold only its
             path. The estimate uses a default without it, and it is not checked against the file.
+        compute_hours_budget (float | Unset): A budget for the whole batch. Only Premium members of an organization can
+            set one, and not above the organization's hard limit when it has one (`not_supported` or `out_of_range` at this
+            field). No business maximum; a number a job can't store is 422 `out_of_range`.
         csv_row_count (float | Unset): CSV rows of an uploaded input, when `settings` hold only its path. The estimate
             uses a default without it, and it is not checked against the file.
         gpu (str | Unset): Request a specific GPU type for every job. Premium only. Not supported yet, so any value is
@@ -63,9 +66,6 @@ class SubmitInlineBatchRequest:
             reused since, submit is 409 `tool_lifetime_changed`, and validate reports a failed `access` check with an error
             at `/toolLifetimeEtag` with the same code.
         tool_version (str | Unset):
-        weighted_hours_budget (float | Unset): A budget for the whole batch. Only Premium members of an organization can
-            set one, and not above the organization's hard limit when it has one (`not_supported` or `out_of_range` at this
-            field). No business maximum; a number a job can't store is 422 `out_of_range`.
     """
 
     kind: SubmitInlineBatchRequestKind
@@ -73,6 +73,7 @@ class SubmitInlineBatchRequest:
     tool: str
     atom_count: float | Unset = UNSET
     binder_seq_row_count: float | Unset = UNSET
+    compute_hours_budget: float | Unset = UNSET
     csv_row_count: float | Unset = UNSET
     gpu: str | Unset = UNSET
     inputs: (
@@ -95,7 +96,6 @@ class SubmitInlineBatchRequest:
     smiles_row_count: float | Unset = UNSET
     tool_lifetime_etag: str | Unset = UNSET
     tool_version: str | Unset = UNSET
-    weighted_hours_budget: float | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.pipeline_tool_input_type_0 import PipelineToolInputType0
@@ -114,6 +114,8 @@ class SubmitInlineBatchRequest:
         atom_count = self.atom_count
 
         binder_seq_row_count = self.binder_seq_row_count
+
+        compute_hours_budget = self.compute_hours_budget
 
         csv_row_count = self.csv_row_count
 
@@ -161,8 +163,6 @@ class SubmitInlineBatchRequest:
 
         tool_version = self.tool_version
 
-        weighted_hours_budget = self.weighted_hours_budget
-
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -176,6 +176,8 @@ class SubmitInlineBatchRequest:
             field_dict["atomCount"] = atom_count
         if binder_seq_row_count is not UNSET:
             field_dict["binderSeqRowCount"] = binder_seq_row_count
+        if compute_hours_budget is not UNSET:
+            field_dict["computeHoursBudget"] = compute_hours_budget
         if csv_row_count is not UNSET:
             field_dict["csvRowCount"] = csv_row_count
         if gpu is not UNSET:
@@ -200,8 +202,6 @@ class SubmitInlineBatchRequest:
             field_dict["toolLifetimeEtag"] = tool_lifetime_etag
         if tool_version is not UNSET:
             field_dict["toolVersion"] = tool_version
-        if weighted_hours_budget is not UNSET:
-            field_dict["weightedHoursBudget"] = weighted_hours_budget
 
         return field_dict
 
@@ -233,6 +233,8 @@ class SubmitInlineBatchRequest:
         atom_count = d.pop("atomCount", UNSET)
 
         binder_seq_row_count = d.pop("binderSeqRowCount", UNSET)
+
+        compute_hours_budget = d.pop("computeHoursBudget", UNSET)
 
         csv_row_count = d.pop("csvRowCount", UNSET)
 
@@ -332,14 +334,13 @@ class SubmitInlineBatchRequest:
 
         tool_version = d.pop("toolVersion", UNSET)
 
-        weighted_hours_budget = d.pop("weightedHoursBudget", UNSET)
-
         submit_inline_batch_request = cls(
             kind=kind,
             settings=settings,
             tool=tool,
             atom_count=atom_count,
             binder_seq_row_count=binder_seq_row_count,
+            compute_hours_budget=compute_hours_budget,
             csv_row_count=csv_row_count,
             gpu=gpu,
             inputs=inputs,
@@ -352,7 +353,6 @@ class SubmitInlineBatchRequest:
             smiles_row_count=smiles_row_count,
             tool_lifetime_etag=tool_lifetime_etag,
             tool_version=tool_version,
-            weighted_hours_budget=weighted_hours_budget,
         )
 
         return submit_inline_batch_request

@@ -16,24 +16,24 @@ class BenchmarkEstimate:
     """What a launch would cost.
 
     Attributes:
+        compute_hours (float):
         jobs (int):
         notes (list[str]):
-        weighted_hours (float):
         cells (int | Unset): On `estimateBenchmark`: the results the run would compute.
     """
 
+    compute_hours: float
     jobs: int
     notes: list[str]
-    weighted_hours: float
     cells: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        compute_hours = self.compute_hours
+
         jobs = self.jobs
 
         notes = self.notes
-
-        weighted_hours = self.weighted_hours
 
         cells = self.cells
 
@@ -41,9 +41,9 @@ class BenchmarkEstimate:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "computeHours": compute_hours,
                 "jobs": jobs,
                 "notes": notes,
-                "weightedHours": weighted_hours,
             }
         )
         if cells is not UNSET:
@@ -54,18 +54,18 @@ class BenchmarkEstimate:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        compute_hours = d.pop("computeHours")
+
         jobs = d.pop("jobs")
 
         notes = cast(list[str], d.pop("notes"))
 
-        weighted_hours = d.pop("weightedHours")
-
         cells = d.pop("cells", UNSET)
 
         benchmark_estimate = cls(
+            compute_hours=compute_hours,
             jobs=jobs,
             notes=notes,
-            weighted_hours=weighted_hours,
             cells=cells,
         )
 

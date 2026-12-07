@@ -28,6 +28,7 @@ class Batch:
         Attributes:
             api_key_id (None | str): Null for now.
             completed_at (datetime.datetime | None):
+            compute_hours (float | None):
             counts (ItemCounts): How many parts are in each status.
             created_at (datetime.datetime):
             created_by (str):
@@ -61,11 +62,11 @@ class Batch:
                 how many aren't listed. `errors` is absent otherwise.
             tool (str):
             tool_version (None | str):
-            weighted_hours (float | None):
     """
 
     api_key_id: None | str
     completed_at: datetime.datetime | None
+    compute_hours: float | None
     counts: ItemCounts
     created_at: datetime.datetime
     created_by: str
@@ -84,7 +85,6 @@ class Batch:
     stop_reason: BatchStopReasonType0 | None
     tool: str
     tool_version: None | str
-    weighted_hours: float | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -98,6 +98,9 @@ class Batch:
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
+
+        compute_hours: float | None
+        compute_hours = self.compute_hours
 
         counts = self.counts.to_dict()
 
@@ -148,15 +151,13 @@ class Batch:
         tool_version: None | str
         tool_version = self.tool_version
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "apiKeyId": api_key_id,
                 "completedAt": completed_at,
+                "computeHours": compute_hours,
                 "counts": counts,
                 "createdAt": created_at,
                 "createdBy": created_by,
@@ -175,7 +176,6 @@ class Batch:
                 "stopReason": stop_reason,
                 "tool": tool,
                 "toolVersion": tool_version,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -210,6 +210,13 @@ class Batch:
             return cast(datetime.datetime | None, data)
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
 
         counts = ItemCounts.from_dict(d.pop("counts"))
 
@@ -300,16 +307,10 @@ class Batch:
 
         tool_version = _parse_tool_version(d.pop("toolVersion"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
-
         batch = cls(
             api_key_id=api_key_id,
             completed_at=completed_at,
+            compute_hours=compute_hours,
             counts=counts,
             created_at=created_at,
             created_by=created_by,
@@ -328,7 +329,6 @@ class Batch:
             stop_reason=stop_reason,
             tool=tool,
             tool_version=tool_version,
-            weighted_hours=weighted_hours,
         )
 
         batch.additional_properties = d

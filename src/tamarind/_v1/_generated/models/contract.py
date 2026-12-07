@@ -17,17 +17,17 @@ T = TypeVar("T", bound="Contract")
 class Contract:
     """
     Attributes:
-        dollars_per_weighted_hour (float | None): Always null for now. The app shows the rate only behind a flag.
+        dollars_per_compute_hour (float | None): Always null for now. The app shows the rate only behind a flag.
         terms (list[ContractTermsItem]): Every stored term, newest start first; a term with no readable start is last.
     """
 
-    dollars_per_weighted_hour: float | None
+    dollars_per_compute_hour: float | None
     terms: list[ContractTermsItem]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        dollars_per_weighted_hour: float | None
-        dollars_per_weighted_hour = self.dollars_per_weighted_hour
+        dollars_per_compute_hour: float | None
+        dollars_per_compute_hour = self.dollars_per_compute_hour
 
         terms = []
         for terms_item_data in self.terms:
@@ -38,7 +38,7 @@ class Contract:
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
-                "dollarsPerWeightedHour": dollars_per_weighted_hour,
+                "dollarsPerComputeHour": dollars_per_compute_hour,
                 "terms": terms,
             }
         )
@@ -51,14 +51,12 @@ class Contract:
 
         d = dict(src_dict)
 
-        def _parse_dollars_per_weighted_hour(data: object) -> float | None:
+        def _parse_dollars_per_compute_hour(data: object) -> float | None:
             if data is None:
                 return data
             return cast(float | None, data)
 
-        dollars_per_weighted_hour = _parse_dollars_per_weighted_hour(
-            d.pop("dollarsPerWeightedHour")
-        )
+        dollars_per_compute_hour = _parse_dollars_per_compute_hour(d.pop("dollarsPerComputeHour"))
 
         terms = []
         _terms = d.pop("terms")
@@ -68,7 +66,7 @@ class Contract:
             terms.append(terms_item)
 
         contract = cls(
-            dollars_per_weighted_hour=dollars_per_weighted_hour,
+            dollars_per_compute_hour=dollars_per_compute_hour,
             terms=terms,
         )
 
