@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from ..models.remove_keys import RemoveKeys
     from ..models.results_config_in import ResultsConfigIn
     from ..models.subtask_in import SubtaskIn
+    from ..models.update_benchmark_request_routing import UpdateBenchmarkRequestRouting
 
 
 T = TypeVar("T", bound="UpdateBenchmarkRequest")
@@ -22,24 +23,33 @@ T = TypeVar("T", bound="UpdateBenchmarkRequest")
 
 @_attrs_define
 class UpdateBenchmarkRequest:
-    """Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove` only.
+    """Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove` only. Routing
+    setup is validated here, not in recommendation responses. Set taskLabel, router, and routing.primaryMetric together
+    when needed. Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes do not launch
+    compute; existing incomplete benchmarks remain excluded until configured.
 
-    Attributes:
-        benchmark_id (str):
-        author (None | str | Unset):
-        auto_run (bool | None | Unset):
-        citation (None | str | Unset):
-        description (None | str | Unset):
-        evaluators (list[EvaluatorSpecIn] | None | Unset):
-        max_weighted_hours (float | None | Unset):
-        methods (None | str | Unset):
-        metrics (list[MetricSpecIn] | None | Unset):
-        models (list[ModelSpecIn] | None | Unset):
-        name (None | str | Unset):
-        remove (RemoveKeys | Unset):
-        results_config (None | ResultsConfigIn | Unset):
-        subtasks (list[SubtaskIn] | None | Unset):
-        task (None | Unset | UpdateBenchmarkRequestTaskType0):
+        Attributes:
+            benchmark_id (str):
+            author (None | str | Unset):
+            auto_run (bool | None | Unset):
+            citation (None | str | Unset):
+            description (None | str | Unset):
+            evaluators (list[EvaluatorSpecIn] | None | Unset):
+            max_weighted_hours (float | None | Unset):
+            methods (None | str | Unset):
+            metrics (list[MetricSpecIn] | None | Unset):
+            models (list[ModelSpecIn] | None | Unset):
+            name (None | str | Unset):
+            remove (RemoveKeys | Unset):
+            results_config (None | ResultsConfigIn | Unset):
+            router (bool | Unset): Allow the router to consider this benchmark. Explicit routing setup requires a taskLabel
+                and a ranked primary outcome. Set false to opt out.
+            routing (UpdateBenchmarkRequestRouting | Unset): Optional routing outcome. Inputs and matching methods are
+                inferred internally.
+            subtasks (list[SubtaskIn] | None | Unset):
+            task (None | Unset | UpdateBenchmarkRequestTaskType0):
+            task_label (None | str | Unset): Plain-language task measured by this benchmark. Required when explicitly
+                enabling routing. This is separate from the broad task category.
     """
 
     benchmark_id: str
@@ -55,8 +65,11 @@ class UpdateBenchmarkRequest:
     name: None | str | Unset = UNSET
     remove: RemoveKeys | Unset = UNSET
     results_config: None | ResultsConfigIn | Unset = UNSET
+    router: bool | Unset = UNSET
+    routing: UpdateBenchmarkRequestRouting | Unset = UNSET
     subtasks: list[SubtaskIn] | None | Unset = UNSET
     task: None | Unset | UpdateBenchmarkRequestTaskType0 = UNSET
+    task_label: None | str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.results_config_in import ResultsConfigIn
@@ -153,6 +166,12 @@ class UpdateBenchmarkRequest:
         else:
             results_config = self.results_config
 
+        router = self.router
+
+        routing: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.routing, Unset):
+            routing = self.routing.to_dict()
+
         subtasks: list[dict[str, Any]] | None | Unset
         if isinstance(self.subtasks, Unset):
             subtasks = UNSET
@@ -172,6 +191,12 @@ class UpdateBenchmarkRequest:
             task = self.task.value
         else:
             task = self.task
+
+        task_label: None | str | Unset
+        if isinstance(self.task_label, Unset):
+            task_label = UNSET
+        else:
+            task_label = self.task_label
 
         field_dict: dict[str, Any] = {}
 
@@ -204,10 +229,16 @@ class UpdateBenchmarkRequest:
             field_dict["remove"] = remove
         if results_config is not UNSET:
             field_dict["resultsConfig"] = results_config
+        if router is not UNSET:
+            field_dict["router"] = router
+        if routing is not UNSET:
+            field_dict["routing"] = routing
         if subtasks is not UNSET:
             field_dict["subtasks"] = subtasks
         if task is not UNSET:
             field_dict["task"] = task
+        if task_label is not UNSET:
+            field_dict["taskLabel"] = task_label
 
         return field_dict
 
@@ -219,6 +250,7 @@ class UpdateBenchmarkRequest:
         from ..models.remove_keys import RemoveKeys
         from ..models.results_config_in import ResultsConfigIn
         from ..models.subtask_in import SubtaskIn
+        from ..models.update_benchmark_request_routing import UpdateBenchmarkRequestRouting
 
         d = dict(src_dict)
         benchmark_id = d.pop("benchmarkId")
@@ -376,6 +408,15 @@ class UpdateBenchmarkRequest:
 
         results_config = _parse_results_config(d.pop("resultsConfig", UNSET))
 
+        router = d.pop("router", UNSET)
+
+        _routing = d.pop("routing", UNSET)
+        routing: UpdateBenchmarkRequestRouting | Unset
+        if isinstance(_routing, Unset):
+            routing = UNSET
+        else:
+            routing = UpdateBenchmarkRequestRouting.from_dict(_routing)
+
         def _parse_subtasks(data: object) -> list[SubtaskIn] | None | Unset:
             if data is None:
                 return data
@@ -415,6 +456,15 @@ class UpdateBenchmarkRequest:
 
         task = _parse_task(d.pop("task", UNSET))
 
+        def _parse_task_label(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        task_label = _parse_task_label(d.pop("taskLabel", UNSET))
+
         update_benchmark_request = cls(
             benchmark_id=benchmark_id,
             author=author,
@@ -429,8 +479,11 @@ class UpdateBenchmarkRequest:
             name=name,
             remove=remove,
             results_config=results_config,
+            router=router,
+            routing=routing,
             subtasks=subtasks,
             task=task,
+            task_label=task_label,
         )
 
         return update_benchmark_request

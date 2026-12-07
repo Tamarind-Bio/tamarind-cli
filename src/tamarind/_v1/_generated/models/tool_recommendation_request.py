@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from ..models.recommendation_ccd_input import RecommendationCcdInput
     from ..models.recommendation_sequence_input import RecommendationSequenceInput
     from ..models.recommendation_smiles_input import RecommendationSmilesInput
+    from ..models.recommendation_structure_input import RecommendationStructureInput
 
 
 T = TypeVar("T", bound="ToolRecommendationRequest")
@@ -23,18 +24,24 @@ class ToolRecommendationRequest:
     Attributes:
         prompt (str): What you want to do, in your own words — e.g. 'predict the structure of this antibody-antigen
             complex'.
-        inputs (list[RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput] | Unset): Your
-            input sequence components, to tailor the recommendation to your specific inputs. Optional, but they are what let
-            the recommendation rest on a measurement of your own target rather than an overall ranking.
+        inputs (list[RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput |
+            RecommendationStructureInput] | Unset): Optional sequence, SMILES, CCD, or uploaded structure inputs; without
+            inputs, recommendations use overall benchmark results for the task.
     """
 
     prompt: str
     inputs: (
-        list[RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput]
+        list[
+            RecommendationCcdInput
+            | RecommendationSequenceInput
+            | RecommendationSmilesInput
+            | RecommendationStructureInput
+        ]
         | Unset
     ) = UNSET
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.recommendation_ccd_input import RecommendationCcdInput
         from ..models.recommendation_sequence_input import RecommendationSequenceInput
         from ..models.recommendation_smiles_input import RecommendationSmilesInput
 
@@ -48,6 +55,8 @@ class ToolRecommendationRequest:
                 if isinstance(inputs_item_data, RecommendationSequenceInput):
                     inputs_item = inputs_item_data.to_dict()
                 elif isinstance(inputs_item_data, RecommendationSmilesInput):
+                    inputs_item = inputs_item_data.to_dict()
+                elif isinstance(inputs_item_data, RecommendationCcdInput):
                     inputs_item = inputs_item_data.to_dict()
                 else:
                     inputs_item = inputs_item_data.to_dict()
@@ -71,13 +80,19 @@ class ToolRecommendationRequest:
         from ..models.recommendation_ccd_input import RecommendationCcdInput
         from ..models.recommendation_sequence_input import RecommendationSequenceInput
         from ..models.recommendation_smiles_input import RecommendationSmilesInput
+        from ..models.recommendation_structure_input import RecommendationStructureInput
 
         d = dict(src_dict)
         prompt = d.pop("prompt")
 
         _inputs = d.pop("inputs", UNSET)
         inputs: (
-            list[RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput]
+            list[
+                RecommendationCcdInput
+                | RecommendationSequenceInput
+                | RecommendationSmilesInput
+                | RecommendationStructureInput
+            ]
             | Unset
         ) = UNSET
         if _inputs is not UNSET:
@@ -87,7 +102,10 @@ class ToolRecommendationRequest:
                 def _parse_inputs_item(
                     data: object,
                 ) -> (
-                    RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput
+                    RecommendationCcdInput
+                    | RecommendationSequenceInput
+                    | RecommendationSmilesInput
+                    | RecommendationStructureInput
                 ):
                     try:
                         if not isinstance(data, dict):
@@ -109,13 +127,23 @@ class ToolRecommendationRequest:
                         return componentsschemas_recommendation_input_type_1
                     except (TypeError, ValueError, AttributeError, KeyError):
                         pass
+                    try:
+                        if not isinstance(data, dict):
+                            raise TypeError()
+                        componentsschemas_recommendation_input_type_2 = (
+                            RecommendationCcdInput.from_dict(data)
+                        )
+
+                        return componentsschemas_recommendation_input_type_2
+                    except (TypeError, ValueError, AttributeError, KeyError):
+                        pass
                     if not isinstance(data, dict):
                         raise TypeError()
-                    componentsschemas_recommendation_input_type_2 = (
-                        RecommendationCcdInput.from_dict(data)
+                    componentsschemas_recommendation_input_type_3 = (
+                        RecommendationStructureInput.from_dict(data)
                     )
 
-                    return componentsschemas_recommendation_input_type_2
+                    return componentsschemas_recommendation_input_type_3
 
                 inputs_item = _parse_inputs_item(inputs_item_data)
 

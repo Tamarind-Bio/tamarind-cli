@@ -108,16 +108,25 @@ def sync_detailed(
 ) -> Response[Problem | ToolRecommendation]:
     """Recommend tools for a task described in words
 
-     Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-    the tools `listTools` shows you in the same `view`: others are left out and never named, and when
-    that leaves
-    none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-    says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call,
-    bounded to finish inside the gateway's 30
-    seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-    seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-    403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-    deployment without the recommendation service answers 503, not retryable.
+     Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+    Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded
+    structures
+    allow target-specific matching. A recommendation does not launch a job. Preconditions describe what
+    is
+    needed before execution. Scores apply only to the measured model settings; accuracy scores alone do
+    not
+    establish runtime.
+
+    Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+    Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is
+    inferred.
+
+    An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+    A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+    than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+    and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+    account run at once on each server; more is 429. A deployment without the recommendation service
+    answers 503, not retryable.
 
     Args:
         view (RecommendToolsView | Unset):
@@ -154,16 +163,25 @@ def sync(
 ) -> Problem | ToolRecommendation | None:
     """Recommend tools for a task described in words
 
-     Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-    the tools `listTools` shows you in the same `view`: others are left out and never named, and when
-    that leaves
-    none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-    says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call,
-    bounded to finish inside the gateway's 30
-    seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-    seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-    403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-    deployment without the recommendation service answers 503, not retryable.
+     Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+    Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded
+    structures
+    allow target-specific matching. A recommendation does not launch a job. Preconditions describe what
+    is
+    needed before execution. Scores apply only to the measured model settings; accuracy scores alone do
+    not
+    establish runtime.
+
+    Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+    Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is
+    inferred.
+
+    An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+    A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+    than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+    and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+    account run at once on each server; more is 429. A deployment without the recommendation service
+    answers 503, not retryable.
 
     Args:
         view (RecommendToolsView | Unset):
@@ -195,16 +213,25 @@ async def asyncio_detailed(
 ) -> Response[Problem | ToolRecommendation]:
     """Recommend tools for a task described in words
 
-     Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-    the tools `listTools` shows you in the same `view`: others are left out and never named, and when
-    that leaves
-    none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-    says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call,
-    bounded to finish inside the gateway's 30
-    seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-    seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-    403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-    deployment without the recommendation service answers 503, not retryable.
+     Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+    Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded
+    structures
+    allow target-specific matching. A recommendation does not launch a job. Preconditions describe what
+    is
+    needed before execution. Scores apply only to the measured model settings; accuracy scores alone do
+    not
+    establish runtime.
+
+    Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+    Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is
+    inferred.
+
+    An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+    A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+    than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+    and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+    account run at once on each server; more is 429. A deployment without the recommendation service
+    answers 503, not retryable.
 
     Args:
         view (RecommendToolsView | Unset):
@@ -239,16 +266,25 @@ async def asyncio(
 ) -> Problem | ToolRecommendation | None:
     """Recommend tools for a task described in words
 
-     Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-    the tools `listTools` shows you in the same `view`: others are left out and never named, and when
-    that leaves
-    none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-    says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call,
-    bounded to finish inside the gateway's 30
-    seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-    seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-    403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-    deployment without the recommendation service answers 503, not retryable.
+     Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+    Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded
+    structures
+    allow target-specific matching. A recommendation does not launch a job. Preconditions describe what
+    is
+    needed before execution. Scores apply only to the measured model settings; accuracy scores alone do
+    not
+    establish runtime.
+
+    Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+    Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is
+    inferred.
+
+    An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+    A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+    than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+    and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+    account run at once on each server; more is 429. A deployment without the recommendation service
+    answers 503, not retryable.
 
     Args:
         view (RecommendToolsView | Unset):

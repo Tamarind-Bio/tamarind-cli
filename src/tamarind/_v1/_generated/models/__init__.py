@@ -26,9 +26,21 @@ from .analysis_config_in import AnalysisConfigIn
 from .analysis_config_in_designpick import AnalysisConfigInDesignpick
 from .antibody_sequence import AntibodySequence
 from .api_key import ApiKey
+from .api_key_access import ApiKeyAccess
 from .api_key_budget import ApiKeyBudget
 from .api_key_budget_period import ApiKeyBudgetPeriod
 from .api_key_page import ApiKeyPage
+from .api_key_permissions import ApiKeyPermissions
+from .api_key_permissions_agent_item import ApiKeyPermissionsAgentItem
+from .api_key_permissions_assays_item import ApiKeyPermissionsAssaysItem
+from .api_key_permissions_benchmarks_item import ApiKeyPermissionsBenchmarksItem
+from .api_key_permissions_custom_tools_item import ApiKeyPermissionsCustomToolsItem
+from .api_key_permissions_files_item import ApiKeyPermissionsFilesItem
+from .api_key_permissions_finetuned_models_item import ApiKeyPermissionsFinetunedModelsItem
+from .api_key_permissions_jobs_item import ApiKeyPermissionsJobsItem
+from .api_key_permissions_molecules_item import ApiKeyPermissionsMoleculesItem
+from .api_key_permissions_pipelines_item import ApiKeyPermissionsPipelinesItem
+from .api_key_permissions_projects_item import ApiKeyPermissionsProjectsItem
 from .api_key_status import ApiKeyStatus
 from .api_key_type import ApiKeyType
 from .api_key_with_secret import ApiKeyWithSecret
@@ -102,6 +114,7 @@ from .benchmark_results_items_item import BenchmarkResultsItemsItem
 from .benchmark_results_result_schema import BenchmarkResultsResultSchema
 from .benchmark_results_statistics import BenchmarkResultsStatistics
 from .benchmark_results_subtasks_item import BenchmarkResultsSubtasksItem
+from .benchmark_routing import BenchmarkRouting
 from .benchmark_run_launch import BenchmarkRunLaunch
 from .benchmark_run_stopped import BenchmarkRunStopped
 from .benchmark_status import BenchmarkStatus
@@ -164,6 +177,7 @@ from .create_agent_body import CreateAgentBody
 from .create_agent_body_definition import CreateAgentBodyDefinition
 from .create_api_key_request import CreateApiKeyRequest
 from .create_benchmark_request import CreateBenchmarkRequest
+from .create_benchmark_request_routing import CreateBenchmarkRequestRouting
 from .create_benchmark_request_task import CreateBenchmarkRequestTask
 from .create_custom_tool_request import CreateCustomToolRequest
 from .create_custom_tool_request_gputype import CreateCustomToolRequestGputype
@@ -447,8 +461,17 @@ from .read_entry_response import ReadEntryResponse
 from .read_notes_response import ReadNotesResponse
 from .recommend_tools_view import RecommendToolsView
 from .recommendation_ccd_input import RecommendationCcdInput
+from .recommendation_ccd_input_molecule_type_type_0 import RecommendationCcdInputMoleculeTypeType0
 from .recommendation_sequence_input import RecommendationSequenceInput
+from .recommendation_sequence_input_molecule_type_type_0 import (
+    RecommendationSequenceInputMoleculeTypeType0,
+)
 from .recommendation_smiles_input import RecommendationSmilesInput
+from .recommendation_smiles_input_molecule_type_type_0 import (
+    RecommendationSmilesInputMoleculeTypeType0,
+)
+from .recommendation_structure_input import RecommendationStructureInput
+from .recommendation_structure_input_molecule_type import RecommendationStructureInputMoleculeType
 from .recommended_tool import RecommendedTool
 from .refresh_usage_body import RefreshUsageBody
 from .refresh_usage_response_202 import RefreshUsageResponse202
@@ -573,6 +596,7 @@ from .update_agent_body import UpdateAgentBody
 from .update_agent_body_definition import UpdateAgentBodyDefinition
 from .update_api_key_request import UpdateApiKeyRequest
 from .update_benchmark_request import UpdateBenchmarkRequest
+from .update_benchmark_request_routing import UpdateBenchmarkRequestRouting
 from .update_benchmark_request_task_type_0 import UpdateBenchmarkRequestTaskType0
 from .update_custom_tool_request import UpdateCustomToolRequest
 from .update_custom_tool_request_gpu_type_type_0 import UpdateCustomToolRequestGpuTypeType0
@@ -670,9 +694,21 @@ __all__ = (
     "AnalysisConfigInDesignpick",
     "AntibodySequence",
     "ApiKey",
+    "ApiKeyAccess",
     "ApiKeyBudget",
     "ApiKeyBudgetPeriod",
     "ApiKeyPage",
+    "ApiKeyPermissions",
+    "ApiKeyPermissionsAgentItem",
+    "ApiKeyPermissionsAssaysItem",
+    "ApiKeyPermissionsBenchmarksItem",
+    "ApiKeyPermissionsCustomToolsItem",
+    "ApiKeyPermissionsFilesItem",
+    "ApiKeyPermissionsFinetunedModelsItem",
+    "ApiKeyPermissionsJobsItem",
+    "ApiKeyPermissionsMoleculesItem",
+    "ApiKeyPermissionsPipelinesItem",
+    "ApiKeyPermissionsProjectsItem",
     "ApiKeyStatus",
     "ApiKeyType",
     "ApiKeyWithSecret",
@@ -736,6 +772,7 @@ __all__ = (
     "BenchmarkResultsResultSchema",
     "BenchmarkResultsStatistics",
     "BenchmarkResultsSubtasksItem",
+    "BenchmarkRouting",
     "BenchmarkRunLaunch",
     "BenchmarkRunStopped",
     "BenchmarkStatus",
@@ -794,6 +831,7 @@ __all__ = (
     "CreateAgentBodyDefinition",
     "CreateApiKeyRequest",
     "CreateBenchmarkRequest",
+    "CreateBenchmarkRequestRouting",
     "CreateBenchmarkRequestTask",
     "CreateCustomToolRequest",
     "CreateCustomToolRequestGputype",
@@ -1064,8 +1102,13 @@ __all__ = (
     "ReadEntryResponse",
     "ReadNotesResponse",
     "RecommendationCcdInput",
+    "RecommendationCcdInputMoleculeTypeType0",
     "RecommendationSequenceInput",
+    "RecommendationSequenceInputMoleculeTypeType0",
     "RecommendationSmilesInput",
+    "RecommendationSmilesInputMoleculeTypeType0",
+    "RecommendationStructureInput",
+    "RecommendationStructureInputMoleculeType",
     "RecommendedTool",
     "RecommendToolsView",
     "RefreshUsageBody",
@@ -1173,6 +1216,7 @@ __all__ = (
     "UpdateAgentBodyDefinition",
     "UpdateApiKeyRequest",
     "UpdateBenchmarkRequest",
+    "UpdateBenchmarkRequestRouting",
     "UpdateBenchmarkRequestTaskType0",
     "UpdateCustomToolRequest",
     "UpdateCustomToolRequestGpuTypeType0",
