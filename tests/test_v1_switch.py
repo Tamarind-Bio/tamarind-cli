@@ -226,9 +226,16 @@ def test_no_answer_says_v1_could_not_be_reached_not_that_it_is_off(monkeypatch):
         with pytest.raises(switch.V1UnreachableError, match="didn't answer whether it's enabled") as raised:
             client.require_v1("Listing pipeline runs")
         assert not isinstance(raised.value, switch.V1NotEnabledError)
-        assert "https://api.tamarind.bio" in str(raised.value) and "Nothing was sent" in str(raised.value)
+        assert "api.tamarind.bio didn't answer" in str(raised.value) and "Nothing was sent" in str(raised.value)
         with pytest.raises(switch.V1NotEnabledError, match="isn't enabled for this account"):
             client.require_v1("Listing pipeline runs")  # asked again: a real "no"
+
+
+def test_no_answer_names_only_the_v1_host_never_credentials_in_its_base():
+    said = str(switch.V1UnreachableError("Listing pipeline runs", "https://user:s3cret@api.example.test:8443/v1"))
+    assert "api.example.test didn't answer" in said
+    assert "s3cret" not in said and "user" not in said
+    assert "the v1 API didn't answer" in str(switch.V1UnreachableError("Listing pipeline runs", None))
 
 
 def test_without_a_key_classic_says_so_before_asking(monkeypatch):

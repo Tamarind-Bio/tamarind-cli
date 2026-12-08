@@ -68,8 +68,13 @@ class V1UnreachableError(TamarindError):
     timeout, a 5xx or a 429), so whether v1 is on for the caller is unknown. Nothing was sent."""
 
     def __init__(self, what: str, v1_base: str | None):
+        # Only the host: a base given with credentials in it (``user:pass@``) mustn't reach a log.
+        try:
+            host = httpx.URL(v1_base).host if v1_base else ""
+        except (httpx.InvalidURL, TypeError, ValueError):
+            host = ""
         super().__init__(
-            f"{what} uses the v1 API, and {v1_base or 'the v1 API'} didn't answer whether it's "
+            f"{what} uses the v1 API, and {host or 'the v1 API'} didn't answer whether it's "
             "enabled for this account. Nothing was sent; try again."
         )
 
