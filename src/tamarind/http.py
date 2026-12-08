@@ -155,13 +155,17 @@ class HTTPClient:
         )
 
     def require_v1(self, what: str) -> None:
-        """Raise unless v1 is on for this key: no key is classic's AuthError, and a
-        key v1 isn't on for is :class:`~tamarind._v1.switch.V1NotEnabledError`."""
-        from ._v1.switch import V1NotEnabledError
+        """Raise unless v1 is on for this key: no key is classic's AuthError, a key v1
+        isn't on for is :class:`~tamarind._v1.switch.V1NotEnabledError`, and no answer from
+        v1 on whether it is is :class:`~tamarind._v1.switch.V1UnreachableError`."""
+        from ._v1.switch import V1NotEnabledError, V1UnreachableError
 
         if not self.has_credentials:
             raise AuthError(_NO_KEY)
-        if not self.uses_v1():
+        answer = self._switch.answered()
+        if answer is None:
+            raise V1UnreachableError(what, self._switch.v1_base)
+        if not answer:
             raise V1NotEnabledError(what)
 
     def v1(self, what: str = "This operation") -> Any:

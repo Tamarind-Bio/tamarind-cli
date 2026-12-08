@@ -53,6 +53,10 @@
   v1's `computeHours`; classic mode is unchanged.
 
 ### Fixed
+- One failed v1 check (`GET /me` timing out, a 5xx or a 429) no longer reads as "v1 is off" for
+  five minutes. It is no longer cached, so the next command asks again, and an operation only v1
+  has asks again and, if there is still no answer, says the v1 API didn't answer
+  (`V1UnreachableError`, exit 1) instead of that v1 isn't enabled for the account.
 - v1 calls (SDK and CLI) send only the query parameters you set. They used to send the
   documented defaults too, so `client.molecules.list()` and `tamarind molecules list` were
   refused ("`sequenceMatch` only applies with `mode=sequence`"), a sequence search was refused

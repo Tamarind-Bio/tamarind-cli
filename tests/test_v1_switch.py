@@ -63,9 +63,12 @@ def test_the_override_points_any_base_elsewhere(monkeypatch):
         (httpx.Response(401, json={"code": "invalid_api_key"}), False),
         (httpx.Response(404, json={"code": "not_found"}), False),  # outside api-v1
         (httpx.Response(302, headers={"location": "https://elsewhere.test/me"}), False),
-        (httpx.Response(503), False),
-        (httpx.ConnectError("no DNS"), False),
-        (httpx.ReadTimeout("slow"), False),
+        # No answer: the server failed or shed load, or nothing came back.
+        (httpx.Response(503), None),
+        (httpx.Response(500, json={"code": "internal_error"}), None),
+        (httpx.Response(429, json={"code": "rate_limited"}), None),
+        (httpx.ConnectError("no DNS"), None),
+        (httpx.ReadTimeout("slow"), None),
     ],
 )
 @respx.mock
@@ -87,6 +90,36 @@ def test_asked_once_per_key_and_base_then_cached(monkeypatch):
     assert not switch.Switch("off", V1).on()
     assert switch.Switch("on", "https://api-staging.tamarind.bio").on()
     assert asked == [(V1, "on"), (V1, "off"), ("https://api-staging.tamarind.bio", "on")]
+
+
+def test_no_answer_routes_classic_for_the_client_and_is_never_cached(tmp_path, monkeypatch):
+    answers = iter([None, True])
+    asked: list[str] = []
+    monkeypatch.setattr(switch, "probe", lambda base, key, **k: (asked.append(key), next(answers))[1])
+    one = switch.Switch("k", V1, switch.FileFlagCache(tmp_path))
+    assert not one.on() and not one.on() and asked == ["k"]  # classic, kept for this client
+    assert switch.FileFlagCache(tmp_path).get(switch.cache_key(V1, "k"), max_age=switch.KEEP_SECONDS) is None
+    assert one.cached() is False and one.last_known() is False  # this client's own answer
+    assert switch.Switch("k", V1, switch.FileFlagCache(tmp_path)).on()  # the next client asks again
+    assert asked == ["k", "k"]
+
+
+def test_a_v1_only_operation_asks_again_after_no_answer(monkeypatch):
+    answers = iter([None, None, True])
+    asked: list[str] = []
+    monkeypatch.setattr(switch, "probe", lambda base, key, **k: (asked.append(key), next(answers))[1])
+    one = switch.Switch("k", V1)
+    assert one.answered() is None and asked == ["k", "k"]  # still no answer
+    assert one.answered() is True and asked == ["k", "k", "k"]
+    assert one.answered() is True and asked == ["k", "k", "k"]  # kept once answered
+    assert not one.on()  # what routes keeps the client's first answer: no API changes halfway
+
+
+def test_a_v1_only_operation_trusts_a_real_no(monkeypatch):
+    asked: list[str] = []
+    monkeypatch.setattr(switch, "probe", lambda base, key, **k: (asked.append(key), False)[1])
+    one = switch.Switch("k", V1)
+    assert one.answered() is False and one.answered() is False and asked == ["k"]
 
 
 def test_no_key_no_base_or_the_escape_hatch_never_ask(monkeypatch):
@@ -184,6 +217,18 @@ def test_a_request_v1_has_no_form_for_never_asks(monkeypatch):
         assert client.get_json("catalog/unknown") == {"path": "catalog/unknown"}
         assert client.get_json("catalog/tools/org/name/schema") == {"path": "catalog/tools/org/name/schema"}
         assert client.get_json("getPresignedUploadUrl") == {"path": "getPresignedUploadUrl"}
+
+
+def test_no_answer_says_v1_could_not_be_reached_not_that_it_is_off(monkeypatch):
+    answers = iter([None, None, False])
+    monkeypatch.setattr(switch, "probe", lambda *a, **k: next(answers))
+    with HTTPClient("https://app.tamarind.bio/api", "k") as client:
+        with pytest.raises(switch.V1UnreachableError, match="didn't answer whether it's enabled") as raised:
+            client.require_v1("Listing pipeline runs")
+        assert not isinstance(raised.value, switch.V1NotEnabledError)
+        assert "https://api.tamarind.bio" in str(raised.value) and "Nothing was sent" in str(raised.value)
+        with pytest.raises(switch.V1NotEnabledError, match="isn't enabled for this account"):
+            client.require_v1("Listing pipeline runs")  # asked again: a real "no"
 
 
 def test_without_a_key_classic_says_so_before_asking(monkeypatch):
