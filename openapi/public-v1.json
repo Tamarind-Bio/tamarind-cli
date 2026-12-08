@@ -226,8 +226,8 @@
         "properties": {
           "cpu": {
             "default": 1,
-            "description": "Number of CPU cores allocated to each run. Defaults to 1.",
-            "maximum": 8.0,
+            "description": "Number of CPU cores allocated to each run. Defaults to 1. At most 8, except 56 when gpuType is \"None\" or L4. Runs above 8 cores or 180Gi are billed by the machine they need.",
+            "maximum": 56.0,
             "minimum": 1.0,
             "title": "Cpu",
             "type": "integer"
@@ -273,7 +273,7 @@
           },
           "memory": {
             "default": "8Gi",
-            "description": "Memory allocated to each run. Defaults to \"8Gi\".",
+            "description": "Memory allocated to each run. Defaults to \"8Gi\". At most \"180Gi\", except \"448Gi\" when gpuType is \"None\" and \"192Gi\" when gpuType is L4.",
             "enum": [
               "8Gi",
               "12Gi",
@@ -283,7 +283,12 @@
               "64Gi",
               "90Gi",
               "96Gi",
-              "180Gi"
+              "128Gi",
+              "180Gi",
+              "192Gi",
+              "256Gi",
+              "384Gi",
+              "448Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -445,7 +450,12 @@
               "64Gi",
               "90Gi",
               "96Gi",
-              "180Gi"
+              "128Gi",
+              "180Gi",
+              "192Gi",
+              "256Gi",
+              "384Gi",
+              "448Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -643,7 +653,12 @@
               "64Gi",
               "90Gi",
               "96Gi",
-              "180Gi"
+              "128Gi",
+              "180Gi",
+              "192Gi",
+              "256Gi",
+              "384Gi",
+              "448Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -875,7 +890,7 @@
           "cpu": {
             "anyOf": [
               {
-                "maximum": 8.0,
+                "maximum": 56.0,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -883,7 +898,7 @@
                 "type": "null"
               }
             ],
-            "description": "Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged.",
+            "description": "Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged. At most 8, except 56 when gpuType is \"None\" or L4. Runs above 8 cores or 180Gi are billed by the machine they need.",
             "title": "Cpu"
           },
           "description": {
@@ -1023,7 +1038,12 @@
                   "64Gi",
                   "90Gi",
                   "96Gi",
-                  "180Gi"
+                  "128Gi",
+                  "180Gi",
+                  "192Gi",
+                  "256Gi",
+                  "384Gi",
+                  "448Gi"
                 ],
                 "type": "string"
               },
@@ -1031,7 +1051,7 @@
                 "type": "null"
               }
             ],
-            "description": "Memory allocated to each run. Omit or pass null to leave it unchanged.",
+            "description": "Memory allocated to each run. Omit or pass null to leave it unchanged. At most \"180Gi\", except \"448Gi\" when gpuType is \"None\" and \"192Gi\" when gpuType is L4.",
             "title": "Memory"
           },
           "paperUrl": {

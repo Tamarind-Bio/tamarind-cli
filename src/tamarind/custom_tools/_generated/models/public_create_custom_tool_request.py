@@ -20,7 +20,8 @@ class PublicCreateCustomToolRequest:
     """
     Attributes:
         name (str): A unique lowercase name containing letters, numbers, and hyphens.
-        cpu (int | Unset): Number of CPU cores allocated to each run. Defaults to 1. Default: 1.
+        cpu (int | Unset): Number of CPU cores allocated to each run. Defaults to 1. At most 8, except 56 when gpuType
+            is "None" or L4. Runs above 8 cores or 180Gi are billed by the machine they need. Default: 1.
         description (str | Unset): Short explanation of the tool. Defaults to an empty string. Default: ''.
         display_name (str | Unset): Human-readable name shown in the UI. Defaults to an empty string. Default: ''.
         gpu_count (PublicCreateCustomToolRequestGpucount | Unset): Number of GPUs of `gpuType` allocated to each run.
@@ -29,7 +30,8 @@ class PublicCreateCustomToolRequest:
         gpu_type (PublicCreateCustomToolRequestGputype | Unset): GPU allocated to each run: "None", T4, L4, L40S, A100,
             or H100. Defaults to "None". A10 is retired: it is still accepted and runs on L4. Default:
             PublicCreateCustomToolRequestGputype.NONE.
-        memory (PublicCreateCustomToolRequestMemory | Unset): Memory allocated to each run. Defaults to "8Gi". Default:
+        memory (PublicCreateCustomToolRequestMemory | Unset): Memory allocated to each run. Defaults to "8Gi". At most
+            "180Gi", except "448Gi" when gpuType is "None" and "192Gi" when gpuType is L4. Default:
             PublicCreateCustomToolRequestMemory.VALUE_0.
     """
 
