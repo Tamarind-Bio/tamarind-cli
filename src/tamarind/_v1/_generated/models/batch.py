@@ -34,8 +34,8 @@ class Batch:
             created_by (str):
             display_name (None | str):
             id (str):
-            jobs_created (bool): False while the batch's jobs are still being created from a `kind` `batch` submit. Any
-                other batch reads false until it has a job. True once the batch has finished.
+            jobs_created (bool): False while the batch's jobs are still being created from a batch submit. Any other batch
+                reads false until it has a job. True once the batch has finished.
             kind (Literal['batch']):
             links (BatchLinks):
             name (str): Unique per owner, and never changes.
@@ -55,11 +55,11 @@ class Batch:
             stop_reason (BatchStopReasonType0 | None): Set when `status` is `Stopped` or `Failed`. How each job ended is in
                 `counts`; the batch's own `stopReason` is about the batch. It is `Failed` only when the batch itself broke, with
                 `platform_error` when its jobs couldn't be created or their results couldn't be combined, and `invalid_input`
-                when a `kind` `batch` submit couldn't go ahead as sent (rows that can't run, or a project no longer available).
-                A `kind` `batch` submit that a budget, the monthly quota or the queue limit refused before any job was created
-                is `Stopped` with `kind` `limit`. On those two, `errors` holds the problems, a row's pointing into the request
-                the batch was submitted with; at most 100, and when there were more, the last one has code `truncated` and says
-                how many aren't listed. `errors` is absent otherwise.
+                when a batch submit couldn't go ahead as sent (rows that can't run, or a project no longer available). A batch
+                submit that a budget, the monthly quota or the queue limit refused before any job was created is `Stopped` with
+                `kind` `limit`. On those two, `errors` holds the problems, a row's pointing into the request the batch was
+                submitted with; at most 100, and when there were more, the last one has code `truncated` and says how many
+                aren't listed. `errors` is absent otherwise.
             tool (str):
             tool_version (None | str):
     """

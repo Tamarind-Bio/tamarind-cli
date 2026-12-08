@@ -162,8 +162,8 @@ info:
     Check for the 200, not only for success, because that body has no secret to read.
 
     **Rate limits.** Each API key has two allowances. Polling (`GET /jobs/{jobId}`,
-    `POST /jobs/search`, `GET /jobs/{jobId}/files`, `GET /jobs/{jobId}/files/content` and
-    `GET /pipelines/runs/{runId}`) allows 3,600 requests a minute with bursts of up to 1,000. Every
+    `GET /batch/{batchId}`, `POST /jobs/search`, `GET /jobs/{jobId}/files`,
+    `GET /jobs/{jobId}/files/content` and `GET /pipelines/runs/{runId}`) allows 3,600 requests a minute with bursts of up to 1,000. Every
     other operation shares 1,200 a minute with bursts of up to 500. Polling never draws on the other
     allowance, so a script waiting on results doesn't starve its own submits. Each allowance is a
     token bucket: a request takes one token, and tokens come back at that steady rate, up to the
@@ -2005,9 +2005,10 @@ paths:
       parameters:
       - name: search
         in: query
-        description: Free text, matched in any case within the name, display name and description.
+        description: Keywords in any order across names, descriptions, categories, and tags.
         schema:
           type: string
+          maxLength: 256
       - name: modality
         in: query
         description: A value from `getToolFacets`, matched in any case.
@@ -2134,14 +2135,21 @@ paths:
       - Tools
       summary: Recommend tools for a task described in words
       description: |
-        Ranks tools for a structure-prediction or co-folding task from benchmark evidence, narrowed to
-        the tools `listTools` shows you in the same `view`: others are left out and never named, and when that leaves
-        none the answer abstains with `abstainReason` `not_available_to_your_account`. An abstention
-        says why in `abstainReason`, and `retryable` says whether asking again may help. A synchronous call, bounded to finish inside the gateway's 30
-        seconds: a request that takes more than 25 seconds is 503 and retryable (most take 12 to 18
-        seconds). Behind the `model-router` flag, and refused for an unclaimed agent account: both are
-        403 `forbidden`. At most two requests per account run at once on each server; more is 429. A
-        deployment without the recommendation service answers 503, not retryable.
+        Recommend models using relevant custom benchmarks, public benchmark evidence, and cited research.
+        Inputs are optional: a task-only request uses overall results; sequences, ligands, or uploaded structures
+        allow target-specific matching. A recommendation does not launch a job. Preconditions describe what is
+        needed before execution. Scores apply only to the measured model settings; accuracy scores alone do not
+        establish runtime.
+
+        Enable a custom benchmark with taskLabel and router: true; set routing.primaryMetric when needed.
+        Only accessible, relevant benchmarks with usable results contribute evidence. Input matching is inferred.
+
+        An abstention says why in `abstainReason`, and `retryable` says whether asking again may help.
+        A synchronous call, bounded to finish inside the gateway's 30 seconds: a request that takes more
+        than 25 seconds is 503 and retryable (most take 12 to 18 seconds). Behind the `model-router` flag,
+        and refused for an unclaimed agent account: both are 403 `forbidden`. At most two requests per
+        account run at once on each server; more is 429. A deployment without the recommendation service
+        answers 503, not retryable.
       x-change: reshaped
       x-replaces:
       - POST /model-router
@@ -2150,13 +2158,50 @@ paths:
         cli: tools recommend
         mcp: recommendTool
       parameters:
-      - $ref: '#/components/parameters/ToolView'
+      - name: view
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - agent
+        description: Optional catalog filter for returned recommendations. Omit for the standard API catalog;
+          agent includes tools exposed to Tamarind agents. This does not change benchmark matching or grant access
+          to restricted tools.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ToolRecommendationRequest'
+            examples:
+              taskOnly:
+                summary: Task only
+                description: Compare models without providing molecular inputs.
+                value:
+                  prompt: Compare models for protein-complex structure prediction
+              homodimer:
+                summary: Two identical protein copies
+                value:
+                  prompt: Recommend a model to predict a homodimer made of two copies of this protein. Do not run jobs.
+                  inputs:
+                  - sequence: MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
+              smallMolecule:
+                summary: Custom benchmark for solubility
+                value:
+                  prompt: Recommend a model to predict aqueous solubility using relevant benchmarks.
+                  inputs:
+                  - smiles: CC(=O)NC1=CC=C(O)C=C1
+              structureFile:
+                summary: Uploaded structure
+                description: Replace the example molecule and file IDs with IDs from your uploaded structure.
+                value:
+                  prompt: Recommend a model for this protein complex
+                  inputs:
+                  - fileRef: molecule:11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222
+                    chainIds:
+                    - A
+                    - B
       responses:
         '200':
           description: The recommendation.
@@ -2549,12 +2594,12 @@ paths:
       - Jobs
       summary: Submit a job or a batch
       description: |
-        `kind` says what to create, the same word responses use: `job` (the default) with `settings`
-        as an object, or `batch` with `settings` as an array (one object per job) or `source` to read
-        the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A
-        batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is
-        422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input,
-        not a loop of this call.
+        The body says what to create: one job with `settings` as an object, or a batch with
+        `settings` as an array (one object per job) or `source` to read the rows from an uploaded
+        FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same
+        word responses use: sent, it must match the body (`kind: job` with an array of `settings` is
+        422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks
+        and answers. Use a batch for more than one input, not a loop of this call.
 
         A job runs the same checks as `validateJob`, then is created. On failure, the 422 lists every
         problem at once. A job answers 201, with `Location: /jobs/job_<id>`. A job whose tool splits
@@ -2580,7 +2625,7 @@ paths:
         applied to every row, are at most 64 MiB of JSON (422 `out_of_range`), and a `NaN` or
         `Infinity` in them is 422 `invalid_format` at its pointer. If the batch can't be queued for
         creation, the answer is 503 `service_unavailable` with nothing created; retry it. Where batch
-        creation isn't set up (some dedicated deployments), `kind: batch` is 422 `not_supported` at
+        creation isn't set up (some dedicated deployments), a batch is 422 `not_supported` at
         `/kind`. A batch's `warnings` are always empty; `validateJob` returns each row's.
 
         `Idempotency-Key` works the same for both kinds. A retry of a completed request answers as the
@@ -2603,7 +2648,7 @@ paths:
         and answers 201; if it isn't recorded by then, 202 with the run `In Queue` and `Retry-After`.
         Poll it with `getJob` as usual. A retry with the same `Idempotency-Key` answers the run as
         `getJob` reads it; while the run isn't recorded yet, it is 409 `idempotency_in_progress`. Such a
-        tool can't be a batch: `kind: batch` is 422 `not_supported` at `/tool`.
+        tool can't be a batch: a batch of it is 422 `not_supported` at `/tool`.
 
         Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
         values in each row's settings). There is
@@ -2637,13 +2682,7 @@ paths:
               oneOf:
               - $ref: '#/components/schemas/SubmitJobRequest'
               - $ref: '#/components/schemas/SubmitBatchRequest'
-              discriminator:
-                propertyName: kind
-                mapping:
-                  job: '#/components/schemas/SubmitJobRequest'
-                  batch: '#/components/schemas/SubmitBatchRequest'
             example:
-              kind: job
               tool: alphafold
               name: ubiquitin-fold
               settings:
@@ -2783,11 +2822,6 @@ paths:
               oneOf:
               - $ref: '#/components/schemas/SubmitJobRequest'
               - $ref: '#/components/schemas/SubmitBatchRequest'
-              discriminator:
-                propertyName: kind
-                mapping:
-                  job: '#/components/schemas/SubmitJobRequest'
-                  batch: '#/components/schemas/SubmitBatchRequest'
       responses:
         '200':
           description: The estimate.
@@ -2993,7 +3027,7 @@ paths:
         folder. Validate checks that you may read each file, not that it exists, so a missing file
         in your own workspace is still `valid`.
 
-        `kind: batch` checks an inline batch of up to 1,000 rows completely: the request as a whole,
+        A batch (`settings` as an array) is checked completely, up to 1,000 rows: the request as a whole,
         every row as the submit's background creation would, then the rows' total against your
         budgets, monthly limit and queue limit. It returns a `BatchValidationReport`, with no `checks`:
         problems with the batch as a whole (a refusal of the request, such as an unknown tool, included)
@@ -3017,11 +3051,6 @@ paths:
               oneOf:
               - $ref: '#/components/schemas/SubmitJobRequest'
               - $ref: '#/components/schemas/SubmitInlineBatchRequest'
-              discriminator:
-                propertyName: kind
-                mapping:
-                  job: '#/components/schemas/SubmitJobRequest'
-                  batch: '#/components/schemas/SubmitInlineBatchRequest'
       responses:
         '200':
           description: The verdict.
@@ -3549,12 +3578,12 @@ paths:
 
         | Tool | Setting | Unit |
         | --- | --- | --- |
-        | `md-openmm` | `productionTime` | ns |
+        | `openmm`, `md-openmm` | `productionTime` | ns |
         | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
         | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` | `maxRunTime` | hours |
         | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least 2) |
 
-        `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+        `openmm`, `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
         source's saved final state, so only a job that finished after the tool started saving it can be
         continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
         job of theirs can be.
@@ -3969,6 +3998,157 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Error'
+  /batch:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    post:
+      operationId: submitBatch
+      x-build: 'open (website#8542)'
+      tags:
+      - Jobs
+      summary: Submit a batch
+      description: |
+        `submitJob` for a batch, at a path of its own: the same body, checks, `Idempotency-Key` and
+        answer, 202 with `jobsCreated: false` and `Location: /jobs/batch_<id>`. Send `settings` as an
+        array (one object per job), or a `source` file; `kind` is optional, and `batch` when sent. A
+        body that isn't a batch is 422: `settings` as an object at `/settings`, or another `kind` at
+        `/kind`. The same `Idempotency-Key` with the same body replays at either path.
+
+        Read the batch with `getBatch` or `getJob`. Stopping, rerunning, continuing and deleting it,
+        its files and its logs are under `/jobs/{jobId}`, and `listJobs?kind=batch` lists batches.
+      x-change: new
+      x-replaces: []
+      x-clients:
+        sdk: null
+        cli: null
+        mcp: null
+      x-sdk-excluded: The SDK's `jobs.submit_batch` sends a batch to `submitJob`, which takes the same body.
+      x-cli-excluded: The CLI's `jobs submit` sends its `--input` to `submitJob`, which takes the same body.
+      x-mcp-excluded: The MCP's tools send a batch to `submitJob`, which takes the same body.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitBatchRequest'
+            example:
+              tool: alphafold
+              name: ubiquitin-batch
+              settings:
+              - sequence: MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
+              - sequence: MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQ
+              names:
+              - ubiquitin
+              - kinase-fragment
+      responses:
+        '202':
+          description: The batch, readable immediately. Its jobs are created in the background.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmittedBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/BudgetExceeded'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/ReplayedFailure'
+        default:
+          $ref: '#/components/responses/Error'
+  /batch/{batchId}:
+    parameters:
+    - $ref: '#/components/parameters/TamarindVersion'
+    - name: batchId
+      in: path
+      required: true
+      description: A `batch_` id.
+      schema:
+        type: string
+        examples:
+        - batch_8f3a1c2e9b7d4f60a1b2c3d4e5f60718
+    get:
+      operationId: getBatch
+      x-build: 'open (website#8542)'
+      tags:
+      - Jobs
+      summary: Get a batch
+      description: |
+        `getJob` for a batch, at the path `submitBatch` submits to: the same read and answer, `counts`
+        included. Any other id, a `job_` or `run_` one included, is 404, as is a batch you can't read.
+      x-change: new
+      x-replaces: []
+      x-clients:
+        sdk: null
+        cli: null
+        mcp: null
+      x-sdk-excluded: The SDK's `jobs.get` reads a batch at `getJob`, which answers the same.
+      x-cli-excluded: The CLI's `jobs get` reads a batch at `getJob`, which answers the same.
+      x-mcp-excluded: The MCP's tools read a batch at `getJob`, which answers the same.
+      responses:
+        '200':
+          description: The batch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          headers:
+            Tamarind-Version:
+              $ref: '#/components/headers/TamarindVersion'
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -14298,6 +14478,30 @@ components:
           - string
           - 'null'
           description: Always null for now. Keys aren't rotated through this API.
+        access:
+          x-requires-flag: fine-grained-api-keys
+          $ref: '#/components/schemas/ApiKeyAccess'
+          default: full
+          description: The saved access choice, defaulting to `full` when none is stored, present only when
+            fine-grained keys are on for the account and not yet applied when the key is used.
+        permissions:
+          x-requires-flag: fine-grained-api-keys
+          description: The saved per-area permissions or null when none are stored, present only when fine-grained
+            keys are on for the account and not yet applied when the key is used.
+          oneOf:
+          - $ref: '#/components/schemas/ApiKeyPermissions'
+          - type: 'null'
+        orgAdmin:
+          x-requires-flag: fine-grained-api-keys
+          type: boolean
+          description: Whether the key has the saved Organization admin choice, present only when fine-grained
+            keys are on for the account and not yet applied when the key is used.
+    ApiKeyAccess:
+      type: string
+      enum:
+      - full
+      - read
+      - custom
     ApiKeyBudget:
       type: object
       required:
@@ -14328,6 +14532,91 @@ components:
           type:
           - string
           - 'null'
+    ApiKeyPermissions:
+      type: object
+      additionalProperties: false
+      description: Saved per-area permissions, not yet applied when the key is used; Write or Run adds Read; duplicates are ignored.
+      properties:
+        jobs:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        files:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        pipelines:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        molecules:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        finetuned_models:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        custom_tools:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        assays:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        projects:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        agent:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
+        benchmarks:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - write
+            - run
     ApiKeyStatus:
       type: string
       enum:
@@ -15103,12 +15392,41 @@ components:
           maxLength: 4000
           title: Citation
           default: ''
+        taskLabel:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 200
+          description: Plain-language task measured by this benchmark. Required when explicitly enabling routing.
+            This is separate from the broad task category.
+        router:
+          type: boolean
+          default: true
+          description: Allow the router to consider this benchmark. Explicit routing setup requires a taskLabel
+            and a ranked primary outcome. Set false to opt out.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9_-]{1,60}$
+              description: Key of a ranked metric with known direction. Optional when the leaderboard or sole ranked
+                metric defines it.
+          description: Optional routing outcome. Inputs and matching methods are inferred internally.
       additionalProperties: false
       type: object
       required:
       - name
       - groupId
       title: CreateBenchmarkRequest
+      description: 'Routing setup is validated here, not in recommendation responses. Set taskLabel, router, and
+        routing.primaryMetric together when needed. Unrelated edits to older incomplete benchmarks remain allowed.
+        Routing metadata changes do not launch compute. Setup warnings and routingResolution explain incomplete input bindings;
+        eligibility does not guarantee attributable scores for a particular model version.'
     CoverageChartIn:
       properties:
         type:
@@ -15818,6 +16136,12 @@ components:
             description: 'Whether you can change it: true for its owner.'
           canPublish:
             type: boolean
+          routingConfigurationHash:
+            type: [string, 'null']
+            description: Settings and dataset hash for the displayed results. Refresh results if null or approval returns 409, then review and send it as expectedRoutingConfigurationHash.
+          canApproveOrganizationRouting:
+            type: boolean
+            description: Whether this authenticated session can approve organization routing. API keys cannot approve.
     BenchmarkCreated:
       allOf:
       - $ref: '#/components/schemas/Benchmark'
@@ -15841,6 +16165,15 @@ components:
       - id
       - name
       properties:
+        organizationRouting:
+          type: object
+          description: Organization approval status. If absent, routing is personal only. Shared read access is still required.
+          properties:
+            status:
+              type: string
+              enum: [disabled, requested, enabled]
+            changedAt:
+              type: [string, 'null']
         id:
           type: string
         name:
@@ -15903,6 +16236,29 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        taskLabel:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: 'null'
+          description: Natural-language task this benchmark evaluates, for example predict aqueous solubility of
+            small molecules. Needed for custom benchmark routing; null removes the label.
+        router:
+          type: boolean
+          description: Allow this benchmark to contribute routing evidence. False excludes it without deleting
+            results or disabling ordinary benchmark runs.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              anyOf:
+              - type: string
+                pattern: ^[A-Za-z0-9_-]{1,60}$
+              - type: 'null'
+              description: Optional metric key from this benchmark. Set it when the ranking objective cannot be
+                inferred unambiguously. Input inference and matching methods are managed internally.
     PublishAgentRequest:
       properties:
         version:
@@ -16836,8 +17192,8 @@ components:
           description: Set when `status` is `Stopped` or `Failed`. How each job ended is in `counts`; the batch's
             own `stopReason` is about the batch. It is `Failed` only when the batch itself broke, with `platform_error`
             when its jobs couldn't be created or their results couldn't be combined, and `invalid_input` when a
-            `kind` `batch` submit couldn't go ahead as sent (rows that can't run, or a project no longer
-            available). A `kind` `batch` submit that a budget, the monthly quota or the queue limit refused before
+            batch submit couldn't go ahead as sent (rows that can't run, or a project no longer
+            available). A batch submit that a budget, the monthly quota or the queue limit refused before
             any job was created is `Stopped` with `kind` `limit`. On those two, `errors` holds the problems, a
             row's pointing into the request the batch was submitted with; at most 100, and when there were more,
             the last one has code `truncated` and says how many aren't listed. `errors` is absent otherwise.
@@ -16854,7 +17210,7 @@ components:
           - type: 'null'
         jobsCreated:
           type: boolean
-          description: False while the batch's jobs are still being created from a `kind` `batch` submit. Any other
+          description: False while the batch's jobs are still being created from a batch submit. Any other
             batch reads false until it has a job. True once the batch has finished.
         counts:
           description: How many of the batch's jobs are in each status, by the same statuses a job item shows, nested
@@ -17665,6 +18021,23 @@ components:
           type: string
           description: The service account to make the key for. Without it (absent or null) the request is 403
             `session_required`, checked before the rest of the body, because a key never makes a key for its own owner.
+        access:
+          x-requires-flag: fine-grained-api-keys
+          $ref: '#/components/schemas/ApiKeyAccess'
+          description: The saved access choice, not yet applied when the key is used; accepted only when fine-grained
+            keys are on for the account, otherwise refused as an unknown field, as today.
+        permissions:
+          x-requires-flag: fine-grained-api-keys
+          $ref: '#/components/schemas/ApiKeyPermissions'
+          description: Per-area permissions, required for `access` of `custom` and refused otherwise, saved but not yet
+            applied; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown field,
+            as today. Custom access needs at least one permission; areas with no level are left out.
+        orgAdmin:
+          x-requires-flag: fine-grained-api-keys
+          type: boolean
+          description: Whether to save the Organization admin choice, which needs a verified organization admin and is
+            not yet applied; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown
+            field, as today.
     CreateCustomToolRequest:
       additionalProperties: false
       properties:
@@ -18300,6 +18673,14 @@ components:
       description: A custom tool's statuses.
     UpdateBenchmarkRequest:
       properties:
+        organizationRouting:
+          type: string
+          enum: [request, enable, disable]
+          description: Separate action. Creator requests approval; an organization admin enables use for teammates using the reviewed expectedRoutingConfigurationHash. A changed or missing hash returns 409. Approval enables a live benchmark source; scores may update and evidence revalidates current scores and job provenance on each request. It does not freeze reviewed result values. Existing sharing permissions apply. API keys cannot approve.
+        expectedRoutingConfigurationHash:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+          description: Required with organizationRouting=enable; copy routingConfigurationHash from the benchmark detail just reviewed.
         benchmarkId:
           type: string
           maxLength: 200
@@ -18395,13 +18776,39 @@ components:
           title: Subtasks
         remove:
           $ref: '#/components/schemas/RemoveKeys'
+        taskLabel:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: Plain-language task measured by this benchmark. Empty string or null clears it and
+            disables routing unless router is explicitly supplied. Enabling routing requires a non-empty label.
+        router:
+          type: boolean
+          description: Allow the router to consider this benchmark. Explicit routing setup requires a taskLabel
+            and a ranked primary outcome. Set false to opt out.
+        routing:
+          type: object
+          additionalProperties: false
+          properties:
+            primaryMetric:
+              type:
+              - string
+              - 'null'
+              pattern: ^[A-Za-z0-9_-]{1,60}$
+              description: Key of a ranked metric with known direction. Optional when the leaderboard or sole ranked
+                metric defines it.
+          description: Optional routing outcome. Inputs and matching methods are inferred internally.
       additionalProperties: false
       type: object
       required:
       - benchmarkId
       title: UpdateBenchmarkRequest
       description: Fields left out are unchanged. `models`/`evaluators`/`metrics` upsert by key; removal is `remove`
-        only.
+        only. Routing setup is validated here, not in recommendation responses. Set taskLabel, router, and routing.primaryMetric
+        together when needed. Unrelated edits to older incomplete benchmarks remain allowed. Routing metadata changes
+        do not launch compute. Setup warnings and routingResolution explain incomplete input bindings;
+        eligibility does not guarantee attributable scores for a particular model version.
     TabsConfigIn:
       properties:
         hidden:
@@ -20440,6 +20847,11 @@ components:
         downloadUrl:
           title: Downloadurl
           type: string
+        fileId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Attached file ID, usable with the molecule ID in a router fileRef.
         fileName:
           title: Filename
           type: string
@@ -23012,23 +23424,92 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - small_molecule
+          - type: 'null'
+          description: Optional small-molecule type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
+          type: 'null'
     RecommendationInput:
-      description: |-
-        One thing you already have. Give exactly one of `sequence`, `smiles`, or `ccd`; the other two
-        are absent or null.
-
-        A protein, DNA or RNA chain is `sequence`. A small molecule is `smiles` or `ccd`, never both.
+      description: Give exactly one of sequence, smiles, ccd, or fileRef per input. Omit inputs entirely for a
+        task-only recommendation. fileRef identifies an accessible uploaded Tamarind PDB/mmCIF file, not a URL
+        or raw upload. Structure matching compares available chain geometry; related structures are contextual
+        evidence, not measurements on the exact target. Matching methods are internal and may evolve.
       oneOf:
       - $ref: '#/components/schemas/RecommendationSequenceInput'
       - $ref: '#/components/schemas/RecommendationSmilesInput'
       - $ref: '#/components/schemas/RecommendationCcdInput'
+      - $ref: '#/components/schemas/RecommendationStructureInput'
+    RecommendationStructureInput:
+      type: object
+      additionalProperties: false
+      required:
+      - fileRef
+      properties:
+        id:
+          anyOf:
+          - maxLength: 200
+            minLength: 1
+            type: string
+            pattern: \S
+          - type: 'null'
+          description: Optional label, used to point at this input in error messages.
+          title: Id
+          pattern: \S
+        role:
+          anyOf:
+          - maxLength: 40
+            type: string
+          - type: 'null'
+          description: Optional biological role for one selected chain, such as heavy, light, or antigen.
+            Omit for a multi-chain complex, or select one chain with chainIds.
+          title: Role
+        moleculeType:
+          type: string
+          enum:
+          - protein
+          - peptide
+          - dna
+          - rna
+          - small_molecule
+          description: Optional known molecular type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional polymer-chain subset. Omit to use all chains. Unsupported ligand or modified residues are rejected rather than silently removed.
+        fileRef:
+          type: string
+          maxLength: 200
+          pattern: ^molecule:[0-9a-fA-F-]{36}:[0-9a-fA-F-]{36}$
+          description: 'Existing uploaded file: molecule:<molecule UUID>:<file UUID>. Use the molecule id and
+            files entries’ fileId from GET /molecules/{moleculeId}, or searchMolecules(full=true) in MCP.
+            Access is checked for the caller.'
+        sequence:
+          type: 'null'
+        smiles:
+          type: 'null'
+        ccd:
+          type: 'null'
     RecommendationSequenceInput:
       type: object
       additionalProperties: false
@@ -23047,16 +23528,15 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
         sequence:
-          description: One protein, DNA or RNA chain, as residue letters (`ACDEFGHIKLMNPQRSTVWYXBZUO`, in either case).
-            `*`, `-` and `.` are allowed and whitespace is ignored. Any other character, or only those marks, is 422.
+          description: One protein, DNA or RNA chain, as residue letters (`ACDEFGHIKLMNPQRSTVWYXBZUO`, in either
+            case). `*`, `-` and `.` are allowed and whitespace is ignored. Any other character, or only those marks,
+            is 422.
           maxLength: 10000
           minLength: 1
           type: string
@@ -23064,6 +23544,27 @@ components:
         smiles:
           type: 'null'
         ccd:
+          type: 'null'
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - protein
+            - peptide
+            - dna
+            - rna
+          - type: 'null'
+          description: Optional molecule type. Specify dna or rna for nucleotide sequences that could otherwise
+            be read as protein; explicit DNA uses ACGTN and RNA uses ACGUN. Sequence inputs cannot be small_molecule.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
           type: 'null'
     RecommendationSmilesInput:
       type: object
@@ -23083,13 +23584,11 @@ components:
           pattern: \S
         role:
           anyOf:
-          - maxLength: 40
-            type: string
+          - type: string
+            maxLength: 40
           - type: 'null'
-          description: 'Its part in the complex, in a word — e.g. `heavy`, `light`, `antigen`, `nanobody`, `target`,
-            `enzyme` or `ligand`. Free text rather than a fixed list. Optional, and worth setting: it is what makes
-            a request antibody-antigen rather than a guess, and it sharpens the benchmark match.'
-          title: Role
+          description: Optional hint such as heavy, light, antigen, nanobody or ligand. The router infers roles
+            where possible and asks for clarification when the task is ambiguous.
         smiles:
           description: A ligand, as SMILES.
           pattern: \S
@@ -23099,6 +23598,23 @@ components:
         sequence:
           type: 'null'
         ccd:
+          type: 'null'
+        moleculeType:
+          anyOf:
+          - type: string
+            enum:
+            - small_molecule
+          - type: 'null'
+          description: Optional small-molecule type.
+        chainIds:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 32
+          description: Optional subset of chains in a structure file. Omit to use all supported chains.
+        fileRef:
           type: 'null'
     RecommendedTool:
       description: One tool, in recommended order. The ORDER is the recommendation.
@@ -23356,14 +23872,14 @@ components:
       - campaign-agent
       - web
     SubmitBatchRequest:
-      description: A batch (`kind` `batch`). `submitJob` and `estimateJob` take either form; `validateJob` takes an
+      description: A batch. `submitBatch`, `submitJob` and `estimateJob` take either form; `validateJob` takes an
         inline batch only (a `source` there is 422 `not_supported` at `/source`). Send exactly one of `settings` (an
         array, one object per job) or `source`.
       oneOf:
       - $ref: '#/components/schemas/SubmitInlineBatchRequest'
       - $ref: '#/components/schemas/SubmitFileBatchRequest'
     SubmittedBatch:
-      description: What `submitJob` returns for a batch, `kind` `batch` or a job its tool split into several, the
+      description: What `submitJob` and `submitBatch` return for a batch, a batch submit or a job its tool split into several, the
         batch plus the validator's non-blocking findings.
       allOf:
       - $ref: '#/components/schemas/Batch'
@@ -23373,7 +23889,7 @@ components:
         properties:
           warnings:
             type: array
-            description: For `kind` `batch`, always empty, because its rows are checked after the 202; `validateJob`
+            description: For a batch submit, always empty, because its rows are checked after the 202; `validateJob`
               returns each row's warnings. For a job its tool split, the validator's findings on that job. Not
               returned by `getJob`.
             items:
@@ -23411,7 +23927,6 @@ components:
       type: object
       additionalProperties: false
       required:
-      - kind
       - tool
       - source
       properties:
@@ -23419,7 +23934,7 @@ components:
           type: string
           enum:
           - batch
-          description: Always `batch` for a batch. Required, so a batch is never inferred from the shape of `settings`.
+          description: Optional. `batch` when sent; a `source` is a batch without it.
         tool:
           type: string
           maxLength: 200
@@ -23506,7 +24021,6 @@ components:
       type: object
       additionalProperties: false
       required:
-      - kind
       - tool
       - settings
       properties:
@@ -23514,7 +24028,7 @@ components:
           type: string
           enum:
           - batch
-          description: Always `batch` for a batch. Required, so a batch is never inferred from the shape of `settings`.
+          description: Optional. `batch` when sent; an array of `settings` is a batch without it.
         tool:
           type: string
           maxLength: 200
@@ -23624,7 +24138,8 @@ components:
           enum:
           - job
           default: job
-          description: '`job` (the default) for one job. Send `batch` to run the tool across many inputs.'
+          description: Optional. `job` when sent. To run the tool across many inputs, send `settings` as an array, or a
+            `source`.
         tool:
           type: string
           description: A `name` from `listTools`.
@@ -24173,10 +24688,15 @@ components:
       additionalProperties: false
       description: Ask which tool to run for a stated task.
       properties:
+        benchmarkLimit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 50
+          description: Maximum relevant public or custom benchmark tasks to search. Lower this to bound search breadth.
         inputs:
-          description: Your input sequence components, to tailor the recommendation to your specific inputs. Optional,
-            but they are what let the recommendation rest on a measurement of your own target rather than an overall
-            ranking.
+          description: 'Optional sequence, SMILES, CCD, or uploaded structure inputs; without inputs, recommendations
+            use overall benchmark results for the task.'
           items:
             $ref: '#/components/schemas/RecommendationInput'
           maxItems: 32
@@ -24271,6 +24791,27 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ApiKeyBudget'
           - type: 'null'
+        access:
+          x-requires-flag: fine-grained-api-keys
+          $ref: '#/components/schemas/ApiKeyAccess'
+          description: The saved access choice, which this PATCH may only narrow and which is not yet applied when the
+            key is used; accepted only when fine-grained keys are on for the account, otherwise refused as an unknown
+            field, as today. Full access means every area and level, Read only means Read in every area, and Custom
+            means its chosen pairs of area and level; the new pairs must be a subset of the old. Broadening is 422
+            `validation_failed` with the message "A key's permissions can only be narrowed. Make a new key for more access."
+        permissions:
+          x-requires-flag: fine-grained-api-keys
+          $ref: '#/components/schemas/ApiKeyPermissions'
+          description: Per-area permissions, required for `access` of `custom` and refused otherwise, saved but not yet
+            applied and only narrowed by this PATCH; accepted only when fine-grained keys are on for the account,
+            otherwise refused as an unknown field, as today. Custom access needs at least one permission; areas with
+            no level are left out.
+        orgAdmin:
+          x-requires-flag: fine-grained-api-keys
+          type: boolean
+          description: Whether to save the Organization admin choice, which needs a verified organization admin, is not
+            yet applied and may only change from true to false in this PATCH; accepted only when fine-grained keys are
+            on for the account, otherwise refused as an unknown field, as today.
     UpdateCustomToolRequest:
       additionalProperties: false
       properties:

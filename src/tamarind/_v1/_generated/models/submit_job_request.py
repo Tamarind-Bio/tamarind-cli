@@ -40,8 +40,8 @@ class SubmitJobRequest:
         gpu (str | Unset): Request a specific GPU type. Premium only. Not supported yet, so any value is 422 at `/gpu`.
         inputs (list[PipelineToolInputType0 | PipelineToolInputType1 | PipelineToolInputType2 | PipelineToolInputType3]
             | Unset): Named molecule inputs, for tools that take them. Not priced by `estimateJob` (422 there).
-        kind (SubmitJobRequestKind | Unset): `job` (the default) for one job. Send `batch` to run the tool across many
-            inputs. Default: SubmitJobRequestKind.JOB.
+        kind (SubmitJobRequestKind | Unset): Optional. `job` when sent. To run the tool across many inputs, send
+            `settings` as an array, or a `source`. Default: SubmitJobRequestKind.JOB.
         max_runtime_seconds (int | Unset): Stop the job after this long. No business maximum; a number a job can't store
             is 422 `out_of_range`.
         model_id (str | Unset): Run this finetuned model. `tool` must be its `inferenceTool`.

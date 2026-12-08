@@ -28,8 +28,6 @@ T = TypeVar("T", bound="SubmitInlineBatchRequest")
 class SubmitInlineBatchRequest:
     """
     Attributes:
-        kind (SubmitInlineBatchRequestKind): Always `batch` for a batch. Required, so a batch is never inferred from the
-            shape of `settings`.
         settings (list[SubmitInlineBatchRequestSettingsItem]): One settings object per job, at most 30,000 (422
             `out_of_range` at `/settings` beyond that; `validateJob` checks at most 1,000 and reports more as a failed
             verdict). With `sharedSettings` merged in, the rows are at most 64 MiB of JSON (422 `out_of_range`).
@@ -49,6 +47,8 @@ class SubmitInlineBatchRequest:
             PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not supported yet
             on a batch, so any value is 422 `not_supported` at `/inputs` (a failed verdict on `validateJob`); put the values
             in each row's settings.
+        kind (SubmitInlineBatchRequestKind | Unset): Optional. `batch` when sent; an array of `settings` is a batch
+            without it.
         max_runtime_seconds (int | Unset): Stop each job after this long. No business maximum; a number a job can't
             store is 422 `out_of_range`.
         model_id (str | Unset):
@@ -68,7 +68,6 @@ class SubmitInlineBatchRequest:
         tool_version (str | Unset):
     """
 
-    kind: SubmitInlineBatchRequestKind
     settings: list[SubmitInlineBatchRequestSettingsItem]
     tool: str
     atom_count: float | Unset = UNSET
@@ -87,6 +86,7 @@ class SubmitInlineBatchRequest:
         ]
         | Unset
     ) = UNSET
+    kind: SubmitInlineBatchRequestKind | Unset = UNSET
     max_runtime_seconds: int | Unset = UNSET
     model_id: str | Unset = UNSET
     name: str | Unset = UNSET
@@ -101,8 +101,6 @@ class SubmitInlineBatchRequest:
         from ..models.pipeline_tool_input_type_0 import PipelineToolInputType0
         from ..models.pipeline_tool_input_type_1 import PipelineToolInputType1
         from ..models.pipeline_tool_input_type_2 import PipelineToolInputType2
-
-        kind = self.kind.value
 
         settings = []
         for settings_item_data in self.settings:
@@ -141,6 +139,10 @@ class SubmitInlineBatchRequest:
 
                 inputs.append(inputs_item)
 
+        kind: str | Unset = UNSET
+        if not isinstance(self.kind, Unset):
+            kind = self.kind.value
+
         max_runtime_seconds = self.max_runtime_seconds
 
         model_id = self.model_id
@@ -167,7 +169,6 @@ class SubmitInlineBatchRequest:
 
         field_dict.update(
             {
-                "kind": kind,
                 "settings": settings,
                 "tool": tool,
             }
@@ -184,6 +185,8 @@ class SubmitInlineBatchRequest:
             field_dict["gpu"] = gpu
         if inputs is not UNSET:
             field_dict["inputs"] = inputs
+        if kind is not UNSET:
+            field_dict["kind"] = kind
         if max_runtime_seconds is not UNSET:
             field_dict["maxRuntimeSeconds"] = max_runtime_seconds
         if model_id is not UNSET:
@@ -219,8 +222,6 @@ class SubmitInlineBatchRequest:
         )
 
         d = dict(src_dict)
-        kind = SubmitInlineBatchRequestKind(d.pop("kind"))
-
         settings = []
         _settings = d.pop("settings")
         for settings_item_data in _settings:
@@ -311,6 +312,13 @@ class SubmitInlineBatchRequest:
 
                 inputs.append(inputs_item)
 
+        _kind = d.pop("kind", UNSET)
+        kind: SubmitInlineBatchRequestKind | Unset
+        if isinstance(_kind, Unset):
+            kind = UNSET
+        else:
+            kind = SubmitInlineBatchRequestKind(_kind)
+
         max_runtime_seconds = d.pop("maxRuntimeSeconds", UNSET)
 
         model_id = d.pop("modelId", UNSET)
@@ -335,7 +343,6 @@ class SubmitInlineBatchRequest:
         tool_version = d.pop("toolVersion", UNSET)
 
         submit_inline_batch_request = cls(
-            kind=kind,
             settings=settings,
             tool=tool,
             atom_count=atom_count,
@@ -344,6 +351,7 @@ class SubmitInlineBatchRequest:
             csv_row_count=csv_row_count,
             gpu=gpu,
             inputs=inputs,
+            kind=kind,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             name=name,

@@ -129,14 +129,15 @@ def sync_detailed(
 
     | Tool | Setting | Unit |
     | --- | --- | --- |
-    | `md-openmm` | `productionTime` | ns |
+    | `openmm`, `md-openmm` | `productionTime` | ns |
     | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
     | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` |
     `maxRunTime` | hours |
     | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least
     2) |
 
-    `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+    `openmm`, `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore
+    the
     source's saved final state, so only a job that finished after the tool started saving it can be
     continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
     job of theirs can be.
@@ -202,14 +203,15 @@ def sync(
 
     | Tool | Setting | Unit |
     | --- | --- | --- |
-    | `md-openmm` | `productionTime` | ns |
+    | `openmm`, `md-openmm` | `productionTime` | ns |
     | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
     | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` |
     `maxRunTime` | hours |
     | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least
     2) |
 
-    `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+    `openmm`, `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore
+    the
     source's saved final state, so only a job that finished after the tool started saving it can be
     continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
     job of theirs can be.
@@ -270,14 +272,15 @@ async def asyncio_detailed(
 
     | Tool | Setting | Unit |
     | --- | --- | --- |
-    | `md-openmm` | `productionTime` | ns |
+    | `openmm`, `md-openmm` | `productionTime` | ns |
     | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
     | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` |
     `maxRunTime` | hours |
     | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least
     2) |
 
-    `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+    `openmm`, `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore
+    the
     source's saved final state, so only a job that finished after the tool started saving it can be
     continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
     job of theirs can be.
@@ -341,14 +344,15 @@ async def asyncio(
 
     | Tool | Setting | Unit |
     | --- | --- | --- |
-    | `md-openmm` | `productionTime` | ns |
+    | `openmm`, `md-openmm` | `productionTime` | ns |
     | `gromacs`, `membrane-gromacs` | `simulationTime` | ns |
     | `bindcraft2`, `bindcraft`, `freebindcraft`, `bindome-bindcraft`, `germinal`, `opengerminal` |
     `maxRunTime` | hours |
     | `rbfe`, `membrane-rbfe`, `abfe`, `openfe` | `protocolRepeats` | repeats (a whole number, at least
     2) |
 
-    `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore the
+    `openmm`, `md-openmm`, `gromacs`, `membrane-gromacs`, `bindcraft2` and the free-energy tools restore
+    the
     source's saved final state, so only a job that finished after the tool started saving it can be
     continued. The other design tools rerun the source's settings with new seeds, so any `Complete`
     job of theirs can be.

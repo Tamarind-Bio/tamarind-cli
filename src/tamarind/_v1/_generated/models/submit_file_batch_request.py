@@ -26,8 +26,6 @@ T = TypeVar("T", bound="SubmitFileBatchRequest")
 class SubmitFileBatchRequest:
     """
     Attributes:
-        kind (SubmitFileBatchRequestKind): Always `batch` for a batch. Required, so a batch is never inferred from the
-            shape of `settings`.
         source (BatchSource): Read the batch's rows from one of your files, at submit. Replaces the MCP-only `fromFile`
             handling. A problem with the file itself is 422 at the member at fault, such as `/source/file` or
             `/source/sequenceColumn`; the rows' settings are checked after the 202, like an inline batch's.
@@ -46,6 +44,7 @@ class SubmitFileBatchRequest:
         inputs (list[list[PipelineToolInputType0 | PipelineToolInputType1 | PipelineToolInputType2 |
             PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not supported yet
             on a batch, so any value is 422 `not_supported` at `/inputs`; put the values in the rows' settings.
+        kind (SubmitFileBatchRequestKind | Unset): Optional. `batch` when sent; a `source` is a batch without it.
         max_runtime_seconds (int | Unset): Stop each job after this long. No business maximum; a number a job can't
             store is 422 `out_of_range`.
         model_id (str | Unset):
@@ -63,7 +62,6 @@ class SubmitFileBatchRequest:
         tool_version (str | Unset):
     """
 
-    kind: SubmitFileBatchRequestKind
     source: BatchSource
     tool: str
     atom_count: float | Unset = UNSET
@@ -82,6 +80,7 @@ class SubmitFileBatchRequest:
         ]
         | Unset
     ) = UNSET
+    kind: SubmitFileBatchRequestKind | Unset = UNSET
     max_runtime_seconds: int | Unset = UNSET
     model_id: str | Unset = UNSET
     name: str | Unset = UNSET
@@ -95,8 +94,6 @@ class SubmitFileBatchRequest:
         from ..models.pipeline_tool_input_type_0 import PipelineToolInputType0
         from ..models.pipeline_tool_input_type_1 import PipelineToolInputType1
         from ..models.pipeline_tool_input_type_2 import PipelineToolInputType2
-
-        kind = self.kind.value
 
         source = self.source.to_dict()
 
@@ -132,6 +129,10 @@ class SubmitFileBatchRequest:
 
                 inputs.append(inputs_item)
 
+        kind: str | Unset = UNSET
+        if not isinstance(self.kind, Unset):
+            kind = self.kind.value
+
         max_runtime_seconds = self.max_runtime_seconds
 
         model_id = self.model_id
@@ -154,7 +155,6 @@ class SubmitFileBatchRequest:
 
         field_dict.update(
             {
-                "kind": kind,
                 "source": source,
                 "tool": tool,
             }
@@ -171,6 +171,8 @@ class SubmitFileBatchRequest:
             field_dict["gpu"] = gpu
         if inputs is not UNSET:
             field_dict["inputs"] = inputs
+        if kind is not UNSET:
+            field_dict["kind"] = kind
         if max_runtime_seconds is not UNSET:
             field_dict["maxRuntimeSeconds"] = max_runtime_seconds
         if model_id is not UNSET:
@@ -202,8 +204,6 @@ class SubmitFileBatchRequest:
         )
 
         d = dict(src_dict)
-        kind = SubmitFileBatchRequestKind(d.pop("kind"))
-
         source = BatchSource.from_dict(d.pop("source"))
 
         tool = d.pop("tool")
@@ -289,6 +289,13 @@ class SubmitFileBatchRequest:
 
                 inputs.append(inputs_item)
 
+        _kind = d.pop("kind", UNSET)
+        kind: SubmitFileBatchRequestKind | Unset
+        if isinstance(_kind, Unset):
+            kind = UNSET
+        else:
+            kind = SubmitFileBatchRequestKind(_kind)
+
         max_runtime_seconds = d.pop("maxRuntimeSeconds", UNSET)
 
         model_id = d.pop("modelId", UNSET)
@@ -311,7 +318,6 @@ class SubmitFileBatchRequest:
         tool_version = d.pop("toolVersion", UNSET)
 
         submit_file_batch_request = cls(
-            kind=kind,
             source=source,
             tool=tool,
             atom_count=atom_count,
@@ -320,6 +326,7 @@ class SubmitFileBatchRequest:
             csv_row_count=csv_row_count,
             gpu=gpu,
             inputs=inputs,
+            kind=kind,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             name=name,
