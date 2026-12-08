@@ -83,6 +83,45 @@ The platform sets `TAMARIND_RUN_DIR`, `TAMARIND_HYPERPARAMETERS` (a JSON file),
 which `tm.artifact_dir()` returns, so a hand-written block works without decorators). Off the platform the SDK only writes local files, so the same script
 runs on a laptop unchanged.
 
+## Conditional hyperparameters
+
+A hyperparameter can be shown only while another setting has a given value. Pass `conditionals`
+to any of `tm.Float`, `tm.Int`, `tm.Str`, `tm.Bool` and `tm.Choice`:
+
+```python
+@tm.training_run(
+    hyperparameters={
+        "dataType": tm.Choice("regression", ["regression", "classification"]),
+        "useClassWeights": tm.Bool(
+            False,
+            conditionals=[
+                {
+                    "otherSettingName": "dataType",
+                    "checkType": "equals",
+                    "otherSettingValue": "classification",
+                }
+            ],
+        ),
+    },
+)
+```
+
+- Each condition is a dict with `otherSettingName` (another setting of this tool), `checkType`
+  and `otherSettingValue`. Write them as plain dict literals: the platform reads the decorator
+  from source, so there is no helper to call.
+- `checkType` is `"equals"` (the default when you leave it out), `"not-equals"`, `"includes"`,
+  `"greaterThan"` or `"lessThan"`. `equals` and `not-equals` take a string, number or bool,
+  `includes` takes a non-empty list of those, and `greaterThan` and `lessThan` take a number.
+- A setting takes 1 to 8 conditions, and all of them must hold.
+- When one fails, the setting is hidden and not submitted, so the run sees the default you
+  declared. Give a conditional setting a default. This describes the submit form: the platform
+  does not reject a value sent for a hidden setting (a direct API submission can carry
+  one), and `tm.hyperparameters()` does not enforce conditions on values it receives. Do not
+  use `conditionals` to authorize sensitive operations.
+- The SDK checks only the shape (the list, the names, the `checkType`). The platform checks the
+  values, that the named setting exists, and that no setting depends on itself or in a loop.
+  Written by hand in `config.json`, the key is the same: `"conditionals": [{...}]`.
+
 ## Checkpoints
 
 Save the model through `tm.checkpoint` each time you validate, passing the metrics you scored it on:

@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- `conditionals=[{"otherSettingName": ..., "checkType": ..., "otherSettingValue": ...}]` on
+  `tm.Float`, `tm.Int`, `tm.Str`, `tm.Bool` and `tm.Choice`: a hyperparameter shown only while
+  other settings have given values (`checkType` is `equals`, `not-equals`, `includes`,
+  `greaterThan` or `lessThan`). When it is hidden the run sees the declared default.
 - Custom tools can run on `H100` (`gpu_type="H100"`, config.json `gpuType: H100`,
   `@tm.training_run(gpu="H100")`), including 4 per training run with `gpu_count=4`. The generated
   Custom Tools and v1 clients are resynced from the website: they accept and return H100, and also
