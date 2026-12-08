@@ -150,7 +150,7 @@ def sync_detailed(
     folder. Validate checks that you may read each file, not that it exists, so a missing file
     in your own workspace is still `valid`.
 
-    `kind: batch` checks an inline batch of up to 1,000 rows completely: the request as a whole,
+    A batch (`settings` as an array) is checked completely, up to 1,000 rows: the request as a whole,
     every row as the submit's background creation would, then the rows' total against your
     budgets, monthly limit and queue limit. It returns a `BatchValidationReport`, with no `checks`:
     problems with the batch as a whole (a refusal of the request, such as an unknown tool, included)
@@ -221,7 +221,7 @@ def sync(
     folder. Validate checks that you may read each file, not that it exists, so a missing file
     in your own workspace is still `valid`.
 
-    `kind: batch` checks an inline batch of up to 1,000 rows completely: the request as a whole,
+    A batch (`settings` as an array) is checked completely, up to 1,000 rows: the request as a whole,
     every row as the submit's background creation would, then the rows' total against your
     budgets, monthly limit and queue limit. It returns a `BatchValidationReport`, with no `checks`:
     problems with the batch as a whole (a refusal of the request, such as an unknown tool, included)
@@ -287,7 +287,7 @@ async def asyncio_detailed(
     folder. Validate checks that you may read each file, not that it exists, so a missing file
     in your own workspace is still `valid`.
 
-    `kind: batch` checks an inline batch of up to 1,000 rows completely: the request as a whole,
+    A batch (`settings` as an array) is checked completely, up to 1,000 rows: the request as a whole,
     every row as the submit's background creation would, then the rows' total against your
     budgets, monthly limit and queue limit. It returns a `BatchValidationReport`, with no `checks`:
     problems with the batch as a whole (a refusal of the request, such as an unknown tool, included)
@@ -356,7 +356,7 @@ async def asyncio(
     folder. Validate checks that you may read each file, not that it exists, so a missing file
     in your own workspace is still `valid`.
 
-    `kind: batch` checks an inline batch of up to 1,000 rows completely: the request as a whole,
+    A batch (`settings` as an array) is checked completely, up to 1,000 rows: the request as a whole,
     every row as the submit's background creation would, then the rows' total against your
     budgets, monthly limit and queue limit. It returns a `BatchValidationReport`, with no `checks`:
     problems with the batch as a whole (a refusal of the request, such as an unknown tool, included)

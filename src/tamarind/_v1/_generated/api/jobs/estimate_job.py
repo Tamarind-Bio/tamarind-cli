@@ -121,7 +121,7 @@ def sync_detailed(
     estimator `estimatePipeline` uses, after the same checks `validateJob` makes: `jobCount` counts
     every step's jobs, `perJobRuntimeSeconds` is null because the steps run different tools, and
     `notes` say how many tool steps it was priced as (and, when pricing failed, that it did, with
-    `weightedHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
+    `computeHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
     longer than 64 characters is 422 `invalid_length` at `/tool`.
     A tool hidden from you is 404 `tool_not_found` and one you can't run is 403
     `tool_not_available`, as on submit. An unknown `projectId` is 422 at `/projectId`, as on
@@ -175,7 +175,7 @@ def sync(
     estimator `estimatePipeline` uses, after the same checks `validateJob` makes: `jobCount` counts
     every step's jobs, `perJobRuntimeSeconds` is null because the steps run different tools, and
     `notes` say how many tool steps it was priced as (and, when pricing failed, that it did, with
-    `weightedHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
+    `computeHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
     longer than 64 characters is 422 `invalid_length` at `/tool`.
     A tool hidden from you is 404 `tool_not_found` and one you can't run is 403
     `tool_not_available`, as on submit. An unknown `projectId` is 422 at `/projectId`, as on
@@ -224,7 +224,7 @@ async def asyncio_detailed(
     estimator `estimatePipeline` uses, after the same checks `validateJob` makes: `jobCount` counts
     every step's jobs, `perJobRuntimeSeconds` is null because the steps run different tools, and
     `notes` say how many tool steps it was priced as (and, when pricing failed, that it did, with
-    `weightedHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
+    `computeHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
     longer than 64 characters is 422 `invalid_length` at `/tool`.
     A tool hidden from you is 404 `tool_not_found` and one you can't run is 403
     `tool_not_available`, as on submit. An unknown `projectId` is 422 at `/projectId`, as on
@@ -276,7 +276,7 @@ async def asyncio(
     estimator `estimatePipeline` uses, after the same checks `validateJob` makes: `jobCount` counts
     every step's jobs, `perJobRuntimeSeconds` is null because the steps run different tools, and
     `notes` say how many tool steps it was priced as (and, when pricing failed, that it did, with
-    `weightedHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
+    `computeHours` null). A batch of such a tool is 422 `not_supported` at `/tool`. A `tool` name
     longer than 64 characters is 422 `invalid_length` at `/tool`.
     A tool hidden from you is 404 `tool_not_found` and one you can't run is 403
     `tool_not_available`, as on submit. An unknown `projectId` is 422 at `/projectId`, as on

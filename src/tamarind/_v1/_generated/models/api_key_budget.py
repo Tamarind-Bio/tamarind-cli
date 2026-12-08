@@ -15,24 +15,24 @@ class ApiKeyBudget:
     """A hard spending limit on a key. Not supported yet; the shape is kept for when key budgets are enforced.
 
     Attributes:
+        compute_hours (float):
         period (ApiKeyBudgetPeriod):
-        weighted_hours (float):
     """
 
+    compute_hours: float
     period: ApiKeyBudgetPeriod
-    weighted_hours: float
 
     def to_dict(self) -> dict[str, Any]:
-        period = self.period.value
+        compute_hours = self.compute_hours
 
-        weighted_hours = self.weighted_hours
+        period = self.period.value
 
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
+                "computeHours": compute_hours,
                 "period": period,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -41,13 +41,13 @@ class ApiKeyBudget:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        compute_hours = d.pop("computeHours")
+
         period = ApiKeyBudgetPeriod(d.pop("period"))
 
-        weighted_hours = d.pop("weightedHours")
-
         api_key_budget = cls(
+            compute_hours=compute_hours,
             period=period,
-            weighted_hours=weighted_hours,
         )
 
         return api_key_budget

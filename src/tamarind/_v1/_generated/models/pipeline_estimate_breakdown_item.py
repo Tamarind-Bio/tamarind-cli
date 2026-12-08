@@ -13,6 +13,7 @@ T = TypeVar("T", bound="PipelineEstimateBreakdownItem")
 class PipelineEstimateBreakdownItem:
     """
     Attributes:
+        compute_hours (float):
         job_count (int):
         kind (str): The node's kind, e.g. a tool, input or filter node.
         label (None | str): The node's display label, when it has one.
@@ -22,9 +23,9 @@ class PipelineEstimateBreakdownItem:
             counted as one.
         output_molecules (int): Molecules leaving the node.
         tool (None | str): The tool the node runs. Null for input and filter nodes.
-        weighted_hours (float):
     """
 
+    compute_hours: float
     job_count: int
     kind: str
     label: None | str
@@ -33,10 +34,11 @@ class PipelineEstimateBreakdownItem:
     notes: list[str]
     output_molecules: int
     tool: None | str
-    weighted_hours: float
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        compute_hours = self.compute_hours
+
         job_count = self.job_count
 
         kind = self.kind
@@ -55,12 +57,11 @@ class PipelineEstimateBreakdownItem:
         tool: None | str
         tool = self.tool
 
-        weighted_hours = self.weighted_hours
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "computeHours": compute_hours,
                 "jobCount": job_count,
                 "kind": kind,
                 "label": label,
@@ -69,7 +70,6 @@ class PipelineEstimateBreakdownItem:
                 "notes": notes,
                 "outputMolecules": output_molecules,
                 "tool": tool,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -78,6 +78,8 @@ class PipelineEstimateBreakdownItem:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        compute_hours = d.pop("computeHours")
+
         job_count = d.pop("jobCount")
 
         kind = d.pop("kind")
@@ -104,9 +106,8 @@ class PipelineEstimateBreakdownItem:
 
         tool = _parse_tool(d.pop("tool"))
 
-        weighted_hours = d.pop("weightedHours")
-
         pipeline_estimate_breakdown_item = cls(
+            compute_hours=compute_hours,
             job_count=job_count,
             kind=kind,
             label=label,
@@ -115,7 +116,6 @@ class PipelineEstimateBreakdownItem:
             notes=notes,
             output_molecules=output_molecules,
             tool=tool,
-            weighted_hours=weighted_hours,
         )
 
         pipeline_estimate_breakdown_item.additional_properties = d

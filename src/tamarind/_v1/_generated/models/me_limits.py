@@ -22,7 +22,7 @@ class MeLimits:
         max_request_bytes (int): The largest request body the gateway accepts, 10 MiB (10,485,760 bytes).
         monthly_jobs (MeLimitsMonthlyJobsType0 | None): Null unless your tier is Free, the only tier with a monthly job
             cap.
-        per_job_weighted_hours (float | None): The most a job's `weightedHoursBudget` may be, when your Premium
+        per_job_compute_hours (float | None): The most a job's `computeHoursBudget` may be, when your Premium
             organization pins a hard limit. Null when no such cap applies.
         requests_per_minute (int | None): This key's general allowance, in requests a minute (1,200). Polling has its
             own, 3,600 a minute (see "Rate limits" above). Null on a deployment that doesn't enforce per-key limits.
@@ -32,7 +32,7 @@ class MeLimits:
     max_queued_jobs: int
     max_request_bytes: int
     monthly_jobs: MeLimitsMonthlyJobsType0 | None
-    per_job_weighted_hours: float | None
+    per_job_compute_hours: float | None
     requests_per_minute: int | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -51,8 +51,8 @@ class MeLimits:
         else:
             monthly_jobs = self.monthly_jobs
 
-        per_job_weighted_hours: float | None
-        per_job_weighted_hours = self.per_job_weighted_hours
+        per_job_compute_hours: float | None
+        per_job_compute_hours = self.per_job_compute_hours
 
         requests_per_minute: int | None
         requests_per_minute = self.requests_per_minute
@@ -65,7 +65,7 @@ class MeLimits:
                 "maxQueuedJobs": max_queued_jobs,
                 "maxRequestBytes": max_request_bytes,
                 "monthlyJobs": monthly_jobs,
-                "perJobWeightedHours": per_job_weighted_hours,
+                "perJobComputeHours": per_job_compute_hours,
                 "requestsPerMinute": requests_per_minute,
             }
         )
@@ -98,12 +98,12 @@ class MeLimits:
 
         monthly_jobs = _parse_monthly_jobs(d.pop("monthlyJobs"))
 
-        def _parse_per_job_weighted_hours(data: object) -> float | None:
+        def _parse_per_job_compute_hours(data: object) -> float | None:
             if data is None:
                 return data
             return cast(float | None, data)
 
-        per_job_weighted_hours = _parse_per_job_weighted_hours(d.pop("perJobWeightedHours"))
+        per_job_compute_hours = _parse_per_job_compute_hours(d.pop("perJobComputeHours"))
 
         def _parse_requests_per_minute(data: object) -> int | None:
             if data is None:
@@ -117,7 +117,7 @@ class MeLimits:
             max_queued_jobs=max_queued_jobs,
             max_request_bytes=max_request_bytes,
             monthly_jobs=monthly_jobs,
-            per_job_weighted_hours=per_job_weighted_hours,
+            per_job_compute_hours=per_job_compute_hours,
             requests_per_minute=requests_per_minute,
         )
 

@@ -408,11 +408,11 @@
    "pathParams": [],
    "query": [
     {
-     "default": "weightedHours",
-     "description": "`hours` (GPU hours), `weightedHours` (what budgets bill against) or `jobs`.",
+     "default": "computeHours",
+     "description": "`hours` (GPU hours), `computeHours` (what budgets bill against) or `jobs`.",
      "enum": [
       "hours",
-      "weightedHours",
+      "computeHours",
       "jobs",
       "dollars",
       "llmTokens",
@@ -558,7 +558,7 @@
    "pathParams": [],
    "query": [
     {
-     "description": "Free text, matched in any case within the name, display name and description.",
+     "description": "Keywords in any order across names, descriptions, categories, and tags.",
      "name": "search",
      "option": "search",
      "required": false,
@@ -981,7 +981,7 @@
    },
    "cli": "jobs submit",
    "confirmFirst": false,
-   "description": "`kind` says what to create, the same word responses use: `job` (the default) with `settings` as an object, or `batch` with `settings` as an array (one object per job) or `source` to read the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is 422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input, not a loop of this call.",
+   "description": "The body says what to create: one job with `settings` as an object, or a batch with `settings` as an array (one object per job) or `source` to read the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same word responses use: sent, it must match the body (`kind: job` with an array of `settings` is 422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks and answers. Use a batch for more than one input, not a loop of this call.",
    "headers": [
     "Idempotency-Key"
    ],

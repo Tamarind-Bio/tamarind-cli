@@ -26,8 +26,6 @@ T = TypeVar("T", bound="SubmitFileBatchRequest")
 class SubmitFileBatchRequest:
     """
     Attributes:
-        kind (SubmitFileBatchRequestKind): Always `batch` for a batch. Required, so a batch is never inferred from the
-            shape of `settings`.
         source (BatchSource): Read the batch's rows from one of your files, at submit. Replaces the MCP-only `fromFile`
             handling. A problem with the file itself is 422 at the member at fault, such as `/source/file` or
             `/source/sequenceColumn`; the rows' settings are checked after the 202, like an inline batch's.
@@ -36,6 +34,9 @@ class SubmitFileBatchRequest:
             default without it, and it is not checked against the file.
         binder_seq_row_count (float | Unset): Binder sequence rows of an uploaded input, when `settings` hold only its
             path. The estimate uses a default without it, and it is not checked against the file.
+        compute_hours_budget (float | Unset): A budget for the whole batch. Only Premium members of an organization can
+            set one, and not above the organization's hard limit when it has one (`not_supported` or `out_of_range` at this
+            field). No business maximum; a number a job can't store is 422 `out_of_range`.
         csv_row_count (float | Unset): CSV rows of an uploaded input, when `settings` hold only its path. The estimate
             uses a default without it, and it is not checked against the file.
         gpu (str | Unset): Request a specific GPU type for every job. Premium only. Not supported yet, so any value is
@@ -43,6 +44,7 @@ class SubmitFileBatchRequest:
         inputs (list[list[PipelineToolInputType0 | PipelineToolInputType1 | PipelineToolInputType2 |
             PipelineToolInputType3]] | Unset): One molecule-input list per row, for tools that take them. Not supported yet
             on a batch, so any value is 422 `not_supported` at `/inputs`; put the values in the rows' settings.
+        kind (SubmitFileBatchRequestKind | Unset): Optional. `batch` when sent; a `source` is a batch without it.
         max_runtime_seconds (int | Unset): Stop each job after this long. No business maximum; a number a job can't
             store is 422 `out_of_range`.
         model_id (str | Unset):
@@ -58,16 +60,13 @@ class SubmitFileBatchRequest:
             reused since, submit is 409 `tool_lifetime_changed`, and validate reports a failed `access` check with an error
             at `/toolLifetimeEtag` with the same code.
         tool_version (str | Unset):
-        weighted_hours_budget (float | Unset): A budget for the whole batch. Only Premium members of an organization can
-            set one, and not above the organization's hard limit when it has one (`not_supported` or `out_of_range` at this
-            field). No business maximum; a number a job can't store is 422 `out_of_range`.
     """
 
-    kind: SubmitFileBatchRequestKind
     source: BatchSource
     tool: str
     atom_count: float | Unset = UNSET
     binder_seq_row_count: float | Unset = UNSET
+    compute_hours_budget: float | Unset = UNSET
     csv_row_count: float | Unset = UNSET
     gpu: str | Unset = UNSET
     inputs: (
@@ -81,6 +80,7 @@ class SubmitFileBatchRequest:
         ]
         | Unset
     ) = UNSET
+    kind: SubmitFileBatchRequestKind | Unset = UNSET
     max_runtime_seconds: int | Unset = UNSET
     model_id: str | Unset = UNSET
     name: str | Unset = UNSET
@@ -89,14 +89,11 @@ class SubmitFileBatchRequest:
     smiles_row_count: float | Unset = UNSET
     tool_lifetime_etag: str | Unset = UNSET
     tool_version: str | Unset = UNSET
-    weighted_hours_budget: float | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.pipeline_tool_input_type_0 import PipelineToolInputType0
         from ..models.pipeline_tool_input_type_1 import PipelineToolInputType1
         from ..models.pipeline_tool_input_type_2 import PipelineToolInputType2
-
-        kind = self.kind.value
 
         source = self.source.to_dict()
 
@@ -105,6 +102,8 @@ class SubmitFileBatchRequest:
         atom_count = self.atom_count
 
         binder_seq_row_count = self.binder_seq_row_count
+
+        compute_hours_budget = self.compute_hours_budget
 
         csv_row_count = self.csv_row_count
 
@@ -130,6 +129,10 @@ class SubmitFileBatchRequest:
 
                 inputs.append(inputs_item)
 
+        kind: str | Unset = UNSET
+        if not isinstance(self.kind, Unset):
+            kind = self.kind.value
+
         max_runtime_seconds = self.max_runtime_seconds
 
         model_id = self.model_id
@@ -148,13 +151,10 @@ class SubmitFileBatchRequest:
 
         tool_version = self.tool_version
 
-        weighted_hours_budget = self.weighted_hours_budget
-
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
             {
-                "kind": kind,
                 "source": source,
                 "tool": tool,
             }
@@ -163,12 +163,16 @@ class SubmitFileBatchRequest:
             field_dict["atomCount"] = atom_count
         if binder_seq_row_count is not UNSET:
             field_dict["binderSeqRowCount"] = binder_seq_row_count
+        if compute_hours_budget is not UNSET:
+            field_dict["computeHoursBudget"] = compute_hours_budget
         if csv_row_count is not UNSET:
             field_dict["csvRowCount"] = csv_row_count
         if gpu is not UNSET:
             field_dict["gpu"] = gpu
         if inputs is not UNSET:
             field_dict["inputs"] = inputs
+        if kind is not UNSET:
+            field_dict["kind"] = kind
         if max_runtime_seconds is not UNSET:
             field_dict["maxRuntimeSeconds"] = max_runtime_seconds
         if model_id is not UNSET:
@@ -185,8 +189,6 @@ class SubmitFileBatchRequest:
             field_dict["toolLifetimeEtag"] = tool_lifetime_etag
         if tool_version is not UNSET:
             field_dict["toolVersion"] = tool_version
-        if weighted_hours_budget is not UNSET:
-            field_dict["weightedHoursBudget"] = weighted_hours_budget
 
         return field_dict
 
@@ -202,8 +204,6 @@ class SubmitFileBatchRequest:
         )
 
         d = dict(src_dict)
-        kind = SubmitFileBatchRequestKind(d.pop("kind"))
-
         source = BatchSource.from_dict(d.pop("source"))
 
         tool = d.pop("tool")
@@ -211,6 +211,8 @@ class SubmitFileBatchRequest:
         atom_count = d.pop("atomCount", UNSET)
 
         binder_seq_row_count = d.pop("binderSeqRowCount", UNSET)
+
+        compute_hours_budget = d.pop("computeHoursBudget", UNSET)
 
         csv_row_count = d.pop("csvRowCount", UNSET)
 
@@ -287,6 +289,13 @@ class SubmitFileBatchRequest:
 
                 inputs.append(inputs_item)
 
+        _kind = d.pop("kind", UNSET)
+        kind: SubmitFileBatchRequestKind | Unset
+        if isinstance(_kind, Unset):
+            kind = UNSET
+        else:
+            kind = SubmitFileBatchRequestKind(_kind)
+
         max_runtime_seconds = d.pop("maxRuntimeSeconds", UNSET)
 
         model_id = d.pop("modelId", UNSET)
@@ -308,17 +317,16 @@ class SubmitFileBatchRequest:
 
         tool_version = d.pop("toolVersion", UNSET)
 
-        weighted_hours_budget = d.pop("weightedHoursBudget", UNSET)
-
         submit_file_batch_request = cls(
-            kind=kind,
             source=source,
             tool=tool,
             atom_count=atom_count,
             binder_seq_row_count=binder_seq_row_count,
+            compute_hours_budget=compute_hours_budget,
             csv_row_count=csv_row_count,
             gpu=gpu,
             inputs=inputs,
+            kind=kind,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             name=name,
@@ -327,7 +335,6 @@ class SubmitFileBatchRequest:
             smiles_row_count=smiles_row_count,
             tool_lifetime_etag=tool_lifetime_etag,
             tool_version=tool_version,
-            weighted_hours_budget=weighted_hours_budget,
         )
 
         return submit_file_batch_request

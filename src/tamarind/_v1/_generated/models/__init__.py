@@ -108,6 +108,8 @@ from .benchmark_leaderboard_metrics_item_values_additional_property import (
     BenchmarkLeaderboardMetricsItemValuesAdditionalProperty,
 )
 from .benchmark_leaderboard_models_item import BenchmarkLeaderboardModelsItem
+from .benchmark_organization_routing import BenchmarkOrganizationRouting
+from .benchmark_organization_routing_status import BenchmarkOrganizationRoutingStatus
 from .benchmark_page import BenchmarkPage
 from .benchmark_results import BenchmarkResults
 from .benchmark_results_items_item import BenchmarkResultsItemsItem
@@ -596,6 +598,7 @@ from .update_agent_body import UpdateAgentBody
 from .update_agent_body_definition import UpdateAgentBodyDefinition
 from .update_api_key_request import UpdateApiKeyRequest
 from .update_benchmark_request import UpdateBenchmarkRequest
+from .update_benchmark_request_organization_routing import UpdateBenchmarkRequestOrganizationRouting
 from .update_benchmark_request_routing import UpdateBenchmarkRequestRouting
 from .update_benchmark_request_task_type_0 import UpdateBenchmarkRequestTaskType0
 from .update_custom_tool_request import UpdateCustomToolRequest
@@ -766,6 +769,8 @@ __all__ = (
     "BenchmarkLeaderboardMetricsItemValues",
     "BenchmarkLeaderboardMetricsItemValuesAdditionalProperty",
     "BenchmarkLeaderboardModelsItem",
+    "BenchmarkOrganizationRouting",
+    "BenchmarkOrganizationRoutingStatus",
     "BenchmarkPage",
     "BenchmarkResults",
     "BenchmarkResultsItemsItem",
@@ -1216,6 +1221,7 @@ __all__ = (
     "UpdateAgentBodyDefinition",
     "UpdateApiKeyRequest",
     "UpdateBenchmarkRequest",
+    "UpdateBenchmarkRequestOrganizationRouting",
     "UpdateBenchmarkRequestRouting",
     "UpdateBenchmarkRequestTaskType0",
     "UpdateCustomToolRequest",

@@ -28,6 +28,7 @@ class JobSummary:
         api_key_id (None | str): The key that submitted this job. Null for now.
         batch_id (None | str): The `batch_` id of the batch this job is in; null when it isn't in one.
         completed_at (datetime.datetime | None):
+        compute_hours (float | None):
         created_at (datetime.datetime):
         created_by (str):
         display_name (None | str): Editable label.
@@ -57,12 +58,12 @@ class JobSummary:
             job shows its run's status and reason.
         tool (str):
         tool_version (None | str):
-        weighted_hours (float | None):
     """
 
     api_key_id: None | str
     batch_id: None | str
     completed_at: datetime.datetime | None
+    compute_hours: float | None
     created_at: datetime.datetime
     created_by: str
     display_name: None | str
@@ -82,7 +83,6 @@ class JobSummary:
     stop_reason: JobStopReason | None
     tool: str
     tool_version: None | str
-    weighted_hours: float | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -100,6 +100,9 @@ class JobSummary:
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
+
+        compute_hours: float | None
+        compute_hours = self.compute_hours
 
         created_at = self.created_at.isoformat()
 
@@ -158,9 +161,6 @@ class JobSummary:
         tool_version: None | str
         tool_version = self.tool_version
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -168,6 +168,7 @@ class JobSummary:
                 "apiKeyId": api_key_id,
                 "batchId": batch_id,
                 "completedAt": completed_at,
+                "computeHours": compute_hours,
                 "createdAt": created_at,
                 "createdBy": created_by,
                 "displayName": display_name,
@@ -187,7 +188,6 @@ class JobSummary:
                 "stopReason": stop_reason,
                 "tool": tool,
                 "toolVersion": tool_version,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -229,6 +229,13 @@ class JobSummary:
             return cast(datetime.datetime | None, data)
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
 
         created_at = isoparse(d.pop("createdAt"))
 
@@ -344,17 +351,11 @@ class JobSummary:
 
         tool_version = _parse_tool_version(d.pop("toolVersion"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
-
         job_summary = cls(
             api_key_id=api_key_id,
             batch_id=batch_id,
             completed_at=completed_at,
+            compute_hours=compute_hours,
             created_at=created_at,
             created_by=created_by,
             display_name=display_name,
@@ -374,7 +375,6 @@ class JobSummary:
             stop_reason=stop_reason,
             tool=tool,
             tool_version=tool_version,
-            weighted_hours=weighted_hours,
         )
 
         job_summary.additional_properties = d

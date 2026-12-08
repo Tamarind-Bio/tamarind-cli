@@ -11,6 +11,7 @@ from dateutil.parser import isoparse
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.benchmark_organization_routing import BenchmarkOrganizationRouting
     from ..models.benchmark_routing import BenchmarkRouting
     from ..models.benchmark_status import BenchmarkStatus
 
@@ -30,7 +31,9 @@ class Benchmark:
             created_at (datetime.datetime | None | Unset):
             description (None | str | Unset):
             group_id (str | Unset): The Molecules group whose molecules are its rows.
-            max_weighted_hours (float | None | Unset):
+            max_compute_hours (float | None | Unset):
+            organization_routing (BenchmarkOrganizationRouting | Unset): Organization approval status. If absent, routing is
+                personal only. Shared read access is still required.
             owner (str | Unset): The owner's email.
             router (bool | Unset): Allow this benchmark to contribute routing evidence. False excludes it without deleting
                 results or disabling ordinary benchmark runs.
@@ -49,7 +52,8 @@ class Benchmark:
     created_at: datetime.datetime | None | Unset = UNSET
     description: None | str | Unset = UNSET
     group_id: str | Unset = UNSET
-    max_weighted_hours: float | None | Unset = UNSET
+    max_compute_hours: float | None | Unset = UNSET
+    organization_routing: BenchmarkOrganizationRouting | Unset = UNSET
     owner: str | Unset = UNSET
     router: bool | Unset = UNSET
     routing: BenchmarkRouting | Unset = UNSET
@@ -83,11 +87,15 @@ class Benchmark:
 
         group_id = self.group_id
 
-        max_weighted_hours: float | None | Unset
-        if isinstance(self.max_weighted_hours, Unset):
-            max_weighted_hours = UNSET
+        max_compute_hours: float | None | Unset
+        if isinstance(self.max_compute_hours, Unset):
+            max_compute_hours = UNSET
         else:
-            max_weighted_hours = self.max_weighted_hours
+            max_compute_hours = self.max_compute_hours
+
+        organization_routing: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.organization_routing, Unset):
+            organization_routing = self.organization_routing.to_dict()
 
         owner = self.owner
 
@@ -139,8 +147,10 @@ class Benchmark:
             field_dict["description"] = description
         if group_id is not UNSET:
             field_dict["groupId"] = group_id
-        if max_weighted_hours is not UNSET:
-            field_dict["maxWeightedHours"] = max_weighted_hours
+        if max_compute_hours is not UNSET:
+            field_dict["maxComputeHours"] = max_compute_hours
+        if organization_routing is not UNSET:
+            field_dict["organizationRouting"] = organization_routing
         if owner is not UNSET:
             field_dict["owner"] = owner
         if router is not UNSET:
@@ -162,6 +172,7 @@ class Benchmark:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.benchmark_organization_routing import BenchmarkOrganizationRouting
         from ..models.benchmark_routing import BenchmarkRouting
         from ..models.benchmark_status import BenchmarkStatus
 
@@ -200,14 +211,21 @@ class Benchmark:
 
         group_id = d.pop("groupId", UNSET)
 
-        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+        def _parse_max_compute_hours(data: object) -> float | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(float | None | Unset, data)
 
-        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+        max_compute_hours = _parse_max_compute_hours(d.pop("maxComputeHours", UNSET))
+
+        _organization_routing = d.pop("organizationRouting", UNSET)
+        organization_routing: BenchmarkOrganizationRouting | Unset
+        if isinstance(_organization_routing, Unset):
+            organization_routing = UNSET
+        else:
+            organization_routing = BenchmarkOrganizationRouting.from_dict(_organization_routing)
 
         owner = d.pop("owner", UNSET)
 
@@ -271,7 +289,8 @@ class Benchmark:
             created_at=created_at,
             description=description,
             group_id=group_id,
-            max_weighted_hours=max_weighted_hours,
+            max_compute_hours=max_compute_hours,
+            organization_routing=organization_routing,
             owner=owner,
             router=router,
             routing=routing,

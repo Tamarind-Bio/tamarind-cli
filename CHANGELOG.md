@@ -41,6 +41,17 @@
   The token comes from the API's `https://api.tamarind.bio/oauth/token` (api-staging's for
   staging); a browser sign-in stays on the website's address.
 
+### Changed
+- v1 calls weighted hours "compute hours" now (tamarind-website#8549). The fields are renamed in
+  the v1 API, the SDK and `tamarind` v1 commands: `weightedHours` is `computeHours` (jobs, batches,
+  estimates, pipeline estimates, benchmark estimates), `weightedHoursBudget` is
+  `computeHoursBudget` (job and batch submits), `perJobWeightedHours` is `perJobComputeHours`
+  (`/me`), `dollarsPerWeightedHour` is `dollarsPerComputeHour` (organization contract),
+  `maxWeightedHours` / `spentWeightedHours` are `maxComputeHours` / `spentComputeHours`
+  (benchmarks), and the usage metric and budget unit `weightedHours` are `computeHours`. Commands
+  that print classic's job row (`status`, `jobs`) keep its `WeightedHours` column, now read from
+  v1's `computeHours`; classic mode is unchanged.
+
 ### Fixed
 - v1 calls (SDK and CLI) send only the query parameters you set. They used to send the
   documented defaults too, so `client.molecules.list()` and `tamarind molecules list` were

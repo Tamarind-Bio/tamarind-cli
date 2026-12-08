@@ -174,12 +174,12 @@ def sync_detailed(
 ]:
     """Submit a job or a batch
 
-     `kind` says what to create, the same word responses use: `job` (the default) with `settings`
-    as an object, or `batch` with `settings` as an array (one object per job) or `source` to read
-    the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A
-    batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is
-    422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input,
-    not a loop of this call.
+     The body says what to create: one job with `settings` as an object, or a batch with
+    `settings` as an array (one object per job) or `source` to read the rows from an uploaded
+    FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same
+    word responses use: sent, it must match the body (`kind: job` with an array of `settings` is
+    422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks
+    and answers. Use a batch for more than one input, not a loop of this call.
 
     A job runs the same checks as `validateJob`, then is created. On failure, the 422 lists every
     problem at once. A job answers 201, with `Location: /jobs/job_<id>`. A job whose tool splits
@@ -190,7 +190,7 @@ def sync_detailed(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -205,7 +205,7 @@ def sync_detailed(
     applied to every row, are at most 64 MiB of JSON (422 `out_of_range`), and a `NaN` or
     `Infinity` in them is 422 `invalid_format` at its pointer. If the batch can't be queued for
     creation, the answer is 503 `service_unavailable` with nothing created; retry it. Where batch
-    creation isn't set up (some dedicated deployments), `kind: batch` is 422 `not_supported` at
+    creation isn't set up (some dedicated deployments), a batch is 422 `not_supported` at
     `/kind`. A batch's `warnings` are always empty; `validateJob` returns each row's.
 
     `Idempotency-Key` works the same for both kinds. A retry of a completed request answers as the
@@ -229,11 +229,11 @@ def sync_detailed(
     and answers 201; if it isn't recorded by then, 202 with the run `In Queue` and `Retry-After`.
     Poll it with `getJob` as usual. A retry with the same `Idempotency-Key` answers the run as
     `getJob` reads it; while the run isn't recorded yet, it is 409 `idempotency_in_progress`. Such a
-    tool can't be a batch: `kind: batch` is 422 `not_supported` at `/tool`.
+    tool can't be a batch: a batch of it is 422 `not_supported` at `/tool`.
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -275,12 +275,12 @@ def sync(
 ) -> Problem | SubmittedBatch | SubmittedPipelineRun | SubmittedJob | SubmittedPipelineRun | None:
     """Submit a job or a batch
 
-     `kind` says what to create, the same word responses use: `job` (the default) with `settings`
-    as an object, or `batch` with `settings` as an array (one object per job) or `source` to read
-    the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A
-    batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is
-    422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input,
-    not a loop of this call.
+     The body says what to create: one job with `settings` as an object, or a batch with
+    `settings` as an array (one object per job) or `source` to read the rows from an uploaded
+    FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same
+    word responses use: sent, it must match the body (`kind: job` with an array of `settings` is
+    422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks
+    and answers. Use a batch for more than one input, not a loop of this call.
 
     A job runs the same checks as `validateJob`, then is created. On failure, the 422 lists every
     problem at once. A job answers 201, with `Location: /jobs/job_<id>`. A job whose tool splits
@@ -291,7 +291,7 @@ def sync(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -306,7 +306,7 @@ def sync(
     applied to every row, are at most 64 MiB of JSON (422 `out_of_range`), and a `NaN` or
     `Infinity` in them is 422 `invalid_format` at its pointer. If the batch can't be queued for
     creation, the answer is 503 `service_unavailable` with nothing created; retry it. Where batch
-    creation isn't set up (some dedicated deployments), `kind: batch` is 422 `not_supported` at
+    creation isn't set up (some dedicated deployments), a batch is 422 `not_supported` at
     `/kind`. A batch's `warnings` are always empty; `validateJob` returns each row's.
 
     `Idempotency-Key` works the same for both kinds. A retry of a completed request answers as the
@@ -330,11 +330,11 @@ def sync(
     and answers 201; if it isn't recorded by then, 202 with the run `In Queue` and `Retry-After`.
     Poll it with `getJob` as usual. A retry with the same `Idempotency-Key` answers the run as
     `getJob` reads it; while the run isn't recorded yet, it is 409 `idempotency_in_progress`. Such a
-    tool can't be a batch: `kind: batch` is 422 `not_supported` at `/tool`.
+    tool can't be a batch: a batch of it is 422 `not_supported` at `/tool`.
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -373,12 +373,12 @@ async def asyncio_detailed(
 ]:
     """Submit a job or a batch
 
-     `kind` says what to create, the same word responses use: `job` (the default) with `settings`
-    as an object, or `batch` with `settings` as an array (one object per job) or `source` to read
-    the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A
-    batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is
-    422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input,
-    not a loop of this call.
+     The body says what to create: one job with `settings` as an object, or a batch with
+    `settings` as an array (one object per job) or `source` to read the rows from an uploaded
+    FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same
+    word responses use: sent, it must match the body (`kind: job` with an array of `settings` is
+    422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks
+    and answers. Use a batch for more than one input, not a loop of this call.
 
     A job runs the same checks as `validateJob`, then is created. On failure, the 422 lists every
     problem at once. A job answers 201, with `Location: /jobs/job_<id>`. A job whose tool splits
@@ -389,7 +389,7 @@ async def asyncio_detailed(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -404,7 +404,7 @@ async def asyncio_detailed(
     applied to every row, are at most 64 MiB of JSON (422 `out_of_range`), and a `NaN` or
     `Infinity` in them is 422 `invalid_format` at its pointer. If the batch can't be queued for
     creation, the answer is 503 `service_unavailable` with nothing created; retry it. Where batch
-    creation isn't set up (some dedicated deployments), `kind: batch` is 422 `not_supported` at
+    creation isn't set up (some dedicated deployments), a batch is 422 `not_supported` at
     `/kind`. A batch's `warnings` are always empty; `validateJob` returns each row's.
 
     `Idempotency-Key` works the same for both kinds. A retry of a completed request answers as the
@@ -428,11 +428,11 @@ async def asyncio_detailed(
     and answers 201; if it isn't recorded by then, 202 with the run `In Queue` and `Retry-After`.
     Poll it with `getJob` as usual. A retry with the same `Idempotency-Key` answers the run as
     `getJob` reads it; while the run isn't recorded yet, it is 409 `idempotency_in_progress`. Such a
-    tool can't be a batch: `kind: batch` is 422 `not_supported` at `/tool`.
+    tool can't be a batch: a batch of it is 422 `not_supported` at `/tool`.
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 
@@ -472,12 +472,12 @@ async def asyncio(
 ) -> Problem | SubmittedBatch | SubmittedPipelineRun | SubmittedJob | SubmittedPipelineRun | None:
     """Submit a job or a batch
 
-     `kind` says what to create, the same word responses use: `job` (the default) with `settings`
-    as an object, or `batch` with `settings` as an array (one object per job) or `source` to read
-    the rows from an uploaded FASTA, CSV or JSONL file; `sharedSettings` apply to every row. A
-    batch is never inferred from the shape of `settings`: a list of `settings` without `kind` is
-    422 at `/settings`. SDK, CLI and MCP always send `kind`. Use a batch for more than one input,
-    not a loop of this call.
+     The body says what to create: one job with `settings` as an object, or a batch with
+    `settings` as an array (one object per job) or `source` to read the rows from an uploaded
+    FASTA, CSV or JSONL file; `sharedSettings` apply to every row. `kind` is optional, the same
+    word responses use: sent, it must match the body (`kind: job` with an array of `settings` is
+    422 at `/settings`). `submitBatch` (`POST /batch`) takes a batch only, with the same checks
+    and answers. Use a batch for more than one input, not a loop of this call.
 
     A job runs the same checks as `validateJob`, then is created. On failure, the 422 lists every
     problem at once. A job answers 201, with `Location: /jobs/job_<id>`. A job whose tool splits
@@ -488,7 +488,7 @@ async def asyncio(
     (up to 30,000) are created in the background, so follow `jobsCreated`, `status` and
     `stopReason.errors` on `getJob`. At submit, the checks on the request as a whole run once: its
     shape, the tool and access to it, the project, the
-    batch's `name` and the rows' `names`, the `weightedHoursBudget` you set, and on the Free tier,
+    batch's `name` and the rows' `names`, the `computeHoursBudget` you set, and on the Free tier,
     room in your monthly job limit for every row (402 `quota_exceeded`). A `source` file is read
     at submit, so a problem with the file itself is 422 at the `source` member at fault. Each
     row's settings are checked after the 202, because 30,000 rows can't be checked inside the
@@ -503,7 +503,7 @@ async def asyncio(
     applied to every row, are at most 64 MiB of JSON (422 `out_of_range`), and a `NaN` or
     `Infinity` in them is 422 `invalid_format` at its pointer. If the batch can't be queued for
     creation, the answer is 503 `service_unavailable` with nothing created; retry it. Where batch
-    creation isn't set up (some dedicated deployments), `kind: batch` is 422 `not_supported` at
+    creation isn't set up (some dedicated deployments), a batch is 422 `not_supported` at
     `/kind`. A batch's `warnings` are always empty; `validateJob` returns each row's.
 
     `Idempotency-Key` works the same for both kinds. A retry of a completed request answers as the
@@ -527,11 +527,11 @@ async def asyncio(
     and answers 201; if it isn't recorded by then, 202 with the run `In Queue` and `Retry-After`.
     Poll it with `getJob` as usual. A retry with the same `Idempotency-Key` answers the run as
     `getJob` reads it; while the run isn't recorded yet, it is 409 `idempotency_in_progress`. Such a
-    tool can't be a batch: `kind: batch` is 422 `not_supported` at `/tool`.
+    tool can't be a batch: a batch of it is 422 `not_supported` at `/tool`.
 
     Not yet, each 422 `not_supported` at its field: `gpu`, and typed `inputs` on a batch (put the
     values in each row's settings). There is
-    no business maximum on `maxRuntimeSeconds` or `weightedHoursBudget`. Only a number a job can't
+    no business maximum on `maxRuntimeSeconds` or `computeHoursBudget`. Only a number a job can't
     store (more than 38 significant digits, or outside 1e-130 to 9.99e125) is 422 `out_of_range`,
     before anything is written.
 

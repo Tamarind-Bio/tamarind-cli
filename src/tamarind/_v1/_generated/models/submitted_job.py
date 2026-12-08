@@ -30,6 +30,7 @@ class SubmittedJob:
         api_key_id (None | str): The key that submitted this job. Null for now.
         batch_id (None | str): The `batch_` id of the batch this job is in; null when it isn't in one.
         completed_at (datetime.datetime | None):
+        compute_hours (float | None):
         created_at (datetime.datetime):
         created_by (str):
         display_name (None | str): Editable label.
@@ -59,7 +60,7 @@ class SubmittedJob:
             job shows its run's status and reason.
         tool (str):
         tool_version (None | str):
-        weighted_hours (float | None):
+        compute_hours_budget (float | None):
         max_runtime_seconds (int | None):
         model_id (None | str):
         rerun_of (None | str): The `job_` id of the job this one reran, on jobs an earlier rerun created as a new job.
@@ -67,7 +68,6 @@ class SubmittedJob:
         settings (JobSettings): The settings as submitted, without internal keys. A molecule picked from the Molecules
             Database reads as its sequence, SMILES or structure file name. A file setting reads as its stored key, under the
             owner's email, and a job name's path as the job's folder.
-        weighted_hours_budget (float | None):
         warnings (list[Diagnostic]): The validator's non-blocking findings. Empty when there are none. A replay returns
             the original request's. Not returned by `getJob`.
     """
@@ -75,6 +75,7 @@ class SubmittedJob:
     api_key_id: None | str
     batch_id: None | str
     completed_at: datetime.datetime | None
+    compute_hours: float | None
     created_at: datetime.datetime
     created_by: str
     display_name: None | str
@@ -94,12 +95,11 @@ class SubmittedJob:
     stop_reason: JobStopReason | None
     tool: str
     tool_version: None | str
-    weighted_hours: float | None
+    compute_hours_budget: float | None
     max_runtime_seconds: int | None
     model_id: None | str
     rerun_of: None | str
     settings: JobSettings
-    weighted_hours_budget: float | None
     warnings: list[Diagnostic]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -118,6 +118,9 @@ class SubmittedJob:
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
+
+        compute_hours: float | None
+        compute_hours = self.compute_hours
 
         created_at = self.created_at.isoformat()
 
@@ -176,8 +179,8 @@ class SubmittedJob:
         tool_version: None | str
         tool_version = self.tool_version
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
+        compute_hours_budget: float | None
+        compute_hours_budget = self.compute_hours_budget
 
         max_runtime_seconds: int | None
         max_runtime_seconds = self.max_runtime_seconds
@@ -189,9 +192,6 @@ class SubmittedJob:
         rerun_of = self.rerun_of
 
         settings = self.settings.to_dict()
-
-        weighted_hours_budget: float | None
-        weighted_hours_budget = self.weighted_hours_budget
 
         warnings = []
         for warnings_item_data in self.warnings:
@@ -205,6 +205,7 @@ class SubmittedJob:
                 "apiKeyId": api_key_id,
                 "batchId": batch_id,
                 "completedAt": completed_at,
+                "computeHours": compute_hours,
                 "createdAt": created_at,
                 "createdBy": created_by,
                 "displayName": display_name,
@@ -224,12 +225,11 @@ class SubmittedJob:
                 "stopReason": stop_reason,
                 "tool": tool,
                 "toolVersion": tool_version,
-                "weightedHours": weighted_hours,
+                "computeHoursBudget": compute_hours_budget,
                 "maxRuntimeSeconds": max_runtime_seconds,
                 "modelId": model_id,
                 "rerunOf": rerun_of,
                 "settings": settings,
-                "weightedHoursBudget": weighted_hours_budget,
                 "warnings": warnings,
             }
         )
@@ -274,6 +274,13 @@ class SubmittedJob:
             return cast(datetime.datetime | None, data)
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
 
         created_at = isoparse(d.pop("createdAt"))
 
@@ -389,12 +396,12 @@ class SubmittedJob:
 
         tool_version = _parse_tool_version(d.pop("toolVersion"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
+        def _parse_compute_hours_budget(data: object) -> float | None:
             if data is None:
                 return data
             return cast(float | None, data)
 
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
+        compute_hours_budget = _parse_compute_hours_budget(d.pop("computeHoursBudget"))
 
         def _parse_max_runtime_seconds(data: object) -> int | None:
             if data is None:
@@ -419,13 +426,6 @@ class SubmittedJob:
 
         settings = JobSettings.from_dict(d.pop("settings"))
 
-        def _parse_weighted_hours_budget(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours_budget = _parse_weighted_hours_budget(d.pop("weightedHoursBudget"))
-
         warnings = []
         _warnings = d.pop("warnings")
         for warnings_item_data in _warnings:
@@ -437,6 +437,7 @@ class SubmittedJob:
             api_key_id=api_key_id,
             batch_id=batch_id,
             completed_at=completed_at,
+            compute_hours=compute_hours,
             created_at=created_at,
             created_by=created_by,
             display_name=display_name,
@@ -456,12 +457,11 @@ class SubmittedJob:
             stop_reason=stop_reason,
             tool=tool,
             tool_version=tool_version,
-            weighted_hours=weighted_hours,
+            compute_hours_budget=compute_hours_budget,
             max_runtime_seconds=max_runtime_seconds,
             model_id=model_id,
             rerun_of=rerun_of,
             settings=settings,
-            weighted_hours_budget=weighted_hours_budget,
             warnings=warnings,
         )
 

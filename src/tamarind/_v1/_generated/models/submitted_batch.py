@@ -23,19 +23,20 @@ T = TypeVar("T", bound="SubmittedBatch")
 
 @_attrs_define
 class SubmittedBatch:
-    """What `submitJob` returns for a batch, `kind` `batch` or a job its tool split into several, the batch plus the
-    validator's non-blocking findings.
+    """What `submitJob` and `submitBatch` return for a batch, a batch submit or a job its tool split into several, the
+    batch plus the validator's non-blocking findings.
 
         Attributes:
             api_key_id (None | str): Null for now.
             completed_at (datetime.datetime | None):
+            compute_hours (float | None):
             counts (ItemCounts): How many parts are in each status.
             created_at (datetime.datetime):
             created_by (str):
             display_name (None | str):
             id (str):
-            jobs_created (bool): False while the batch's jobs are still being created from a `kind` `batch` submit. Any
-                other batch reads false until it has a job. True once the batch has finished.
+            jobs_created (bool): False while the batch's jobs are still being created from a batch submit. Any other batch
+                reads false until it has a job. True once the batch has finished.
             kind (Literal['batch']):
             links (BatchLinks):
             name (str): Unique per owner, and never changes.
@@ -55,21 +56,21 @@ class SubmittedBatch:
             stop_reason (BatchStopReasonType0 | None): Set when `status` is `Stopped` or `Failed`. How each job ended is in
                 `counts`; the batch's own `stopReason` is about the batch. It is `Failed` only when the batch itself broke, with
                 `platform_error` when its jobs couldn't be created or their results couldn't be combined, and `invalid_input`
-                when a `kind` `batch` submit couldn't go ahead as sent (rows that can't run, or a project no longer available).
-                A `kind` `batch` submit that a budget, the monthly quota or the queue limit refused before any job was created
-                is `Stopped` with `kind` `limit`. On those two, `errors` holds the problems, a row's pointing into the request
-                the batch was submitted with; at most 100, and when there were more, the last one has code `truncated` and says
-                how many aren't listed. `errors` is absent otherwise.
+                when a batch submit couldn't go ahead as sent (rows that can't run, or a project no longer available). A batch
+                submit that a budget, the monthly quota or the queue limit refused before any job was created is `Stopped` with
+                `kind` `limit`. On those two, `errors` holds the problems, a row's pointing into the request the batch was
+                submitted with; at most 100, and when there were more, the last one has code `truncated` and says how many
+                aren't listed. `errors` is absent otherwise.
             tool (str):
             tool_version (None | str):
-            weighted_hours (float | None):
-            warnings (list[Diagnostic]): For `kind` `batch`, always empty, because its rows are checked after the 202;
+            warnings (list[Diagnostic]): For a batch submit, always empty, because its rows are checked after the 202;
                 `validateJob` returns each row's warnings. For a job its tool split, the validator's findings on that job. Not
                 returned by `getJob`.
     """
 
     api_key_id: None | str
     completed_at: datetime.datetime | None
+    compute_hours: float | None
     counts: ItemCounts
     created_at: datetime.datetime
     created_by: str
@@ -88,7 +89,6 @@ class SubmittedBatch:
     stop_reason: BatchStopReasonType0 | None
     tool: str
     tool_version: None | str
-    weighted_hours: float | None
     warnings: list[Diagnostic]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -103,6 +103,9 @@ class SubmittedBatch:
             completed_at = self.completed_at.isoformat()
         else:
             completed_at = self.completed_at
+
+        compute_hours: float | None
+        compute_hours = self.compute_hours
 
         counts = self.counts.to_dict()
 
@@ -153,9 +156,6 @@ class SubmittedBatch:
         tool_version: None | str
         tool_version = self.tool_version
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
-
         warnings = []
         for warnings_item_data in self.warnings:
             warnings_item = warnings_item_data.to_dict()
@@ -167,6 +167,7 @@ class SubmittedBatch:
             {
                 "apiKeyId": api_key_id,
                 "completedAt": completed_at,
+                "computeHours": compute_hours,
                 "counts": counts,
                 "createdAt": created_at,
                 "createdBy": created_by,
@@ -185,7 +186,6 @@ class SubmittedBatch:
                 "stopReason": stop_reason,
                 "tool": tool,
                 "toolVersion": tool_version,
-                "weightedHours": weighted_hours,
                 "warnings": warnings,
             }
         )
@@ -222,6 +222,13 @@ class SubmittedBatch:
             return cast(datetime.datetime | None, data)
 
         completed_at = _parse_completed_at(d.pop("completedAt"))
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
 
         counts = ItemCounts.from_dict(d.pop("counts"))
 
@@ -312,13 +319,6 @@ class SubmittedBatch:
 
         tool_version = _parse_tool_version(d.pop("toolVersion"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
-
         warnings = []
         _warnings = d.pop("warnings")
         for warnings_item_data in _warnings:
@@ -329,6 +329,7 @@ class SubmittedBatch:
         submitted_batch = cls(
             api_key_id=api_key_id,
             completed_at=completed_at,
+            compute_hours=compute_hours,
             counts=counts,
             created_at=created_at,
             created_by=created_by,
@@ -347,7 +348,6 @@ class SubmittedBatch:
             stop_reason=stop_reason,
             tool=tool,
             tool_version=tool_version,
-            weighted_hours=weighted_hours,
             warnings=warnings,
         )
 

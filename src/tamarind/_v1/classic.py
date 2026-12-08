@@ -285,8 +285,8 @@ def job_row(item: dict[str, Any], *, batch_name: str | None = None, user: bool =
             row[wire] = stamp(item[source])
     if batch_name:
         row["Batch"] = batch_name
-    if isinstance(item.get("weightedHours"), (int, float)):
-        row["WeightedHours"] = round(item["weightedHours"], 2)
+    if isinstance(item.get("computeHours"), (int, float)):
+        row["WeightedHours"] = round(item["computeHours"], 2)  # classic's name for v1's computeHours
     if user and item.get("createdBy"):
         row["User"] = item["createdBy"]
     if kind == "batch":

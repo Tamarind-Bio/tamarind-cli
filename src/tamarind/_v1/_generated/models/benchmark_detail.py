@@ -11,6 +11,7 @@ from dateutil.parser import isoparse
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.benchmark_organization_routing import BenchmarkOrganizationRouting
     from ..models.benchmark_routing import BenchmarkRouting
     from ..models.benchmark_status import BenchmarkStatus
 
@@ -28,7 +29,9 @@ class BenchmarkDetail:
         created_at (datetime.datetime | None | Unset):
         description (None | str | Unset):
         group_id (str | Unset): The Molecules group whose molecules are its rows.
-        max_weighted_hours (float | None | Unset):
+        max_compute_hours (float | None | Unset):
+        organization_routing (BenchmarkOrganizationRouting | Unset): Organization approval status. If absent, routing is
+            personal only. Shared read access is still required.
         owner (str | Unset): The owner's email.
         router (bool | Unset): Allow this benchmark to contribute routing evidence. False excludes it without deleting
             results or disabling ordinary benchmark runs.
@@ -39,8 +42,12 @@ class BenchmarkDetail:
             solubility of small molecules. Needed for custom benchmark routing; null removes the label.
         updated_at (datetime.datetime | None | Unset):
         visibility (str | Unset):
+        can_approve_organization_routing (bool | Unset): Whether this authenticated session can approve organization
+            routing. API keys cannot approve.
         can_edit (bool | Unset): Whether you can change it: true for its owner.
         can_publish (bool | Unset):
+        routing_configuration_hash (None | str | Unset): Settings and dataset hash for the displayed results. Refresh
+            results if null or approval returns 409, then review and send it as expectedRoutingConfigurationHash.
     """
 
     id: str
@@ -49,7 +56,8 @@ class BenchmarkDetail:
     created_at: datetime.datetime | None | Unset = UNSET
     description: None | str | Unset = UNSET
     group_id: str | Unset = UNSET
-    max_weighted_hours: float | None | Unset = UNSET
+    max_compute_hours: float | None | Unset = UNSET
+    organization_routing: BenchmarkOrganizationRouting | Unset = UNSET
     owner: str | Unset = UNSET
     router: bool | Unset = UNSET
     routing: BenchmarkRouting | Unset = UNSET
@@ -58,8 +66,10 @@ class BenchmarkDetail:
     task_label: None | str | Unset = UNSET
     updated_at: datetime.datetime | None | Unset = UNSET
     visibility: str | Unset = UNSET
+    can_approve_organization_routing: bool | Unset = UNSET
     can_edit: bool | Unset = UNSET
     can_publish: bool | Unset = UNSET
+    routing_configuration_hash: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -85,11 +95,15 @@ class BenchmarkDetail:
 
         group_id = self.group_id
 
-        max_weighted_hours: float | None | Unset
-        if isinstance(self.max_weighted_hours, Unset):
-            max_weighted_hours = UNSET
+        max_compute_hours: float | None | Unset
+        if isinstance(self.max_compute_hours, Unset):
+            max_compute_hours = UNSET
         else:
-            max_weighted_hours = self.max_weighted_hours
+            max_compute_hours = self.max_compute_hours
+
+        organization_routing: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.organization_routing, Unset):
+            organization_routing = self.organization_routing.to_dict()
 
         owner = self.owner
 
@@ -125,9 +139,17 @@ class BenchmarkDetail:
 
         visibility = self.visibility
 
+        can_approve_organization_routing = self.can_approve_organization_routing
+
         can_edit = self.can_edit
 
         can_publish = self.can_publish
+
+        routing_configuration_hash: None | str | Unset
+        if isinstance(self.routing_configuration_hash, Unset):
+            routing_configuration_hash = UNSET
+        else:
+            routing_configuration_hash = self.routing_configuration_hash
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -145,8 +167,10 @@ class BenchmarkDetail:
             field_dict["description"] = description
         if group_id is not UNSET:
             field_dict["groupId"] = group_id
-        if max_weighted_hours is not UNSET:
-            field_dict["maxWeightedHours"] = max_weighted_hours
+        if max_compute_hours is not UNSET:
+            field_dict["maxComputeHours"] = max_compute_hours
+        if organization_routing is not UNSET:
+            field_dict["organizationRouting"] = organization_routing
         if owner is not UNSET:
             field_dict["owner"] = owner
         if router is not UNSET:
@@ -163,15 +187,20 @@ class BenchmarkDetail:
             field_dict["updatedAt"] = updated_at
         if visibility is not UNSET:
             field_dict["visibility"] = visibility
+        if can_approve_organization_routing is not UNSET:
+            field_dict["canApproveOrganizationRouting"] = can_approve_organization_routing
         if can_edit is not UNSET:
             field_dict["canEdit"] = can_edit
         if can_publish is not UNSET:
             field_dict["canPublish"] = can_publish
+        if routing_configuration_hash is not UNSET:
+            field_dict["routingConfigurationHash"] = routing_configuration_hash
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.benchmark_organization_routing import BenchmarkOrganizationRouting
         from ..models.benchmark_routing import BenchmarkRouting
         from ..models.benchmark_status import BenchmarkStatus
 
@@ -210,14 +239,21 @@ class BenchmarkDetail:
 
         group_id = d.pop("groupId", UNSET)
 
-        def _parse_max_weighted_hours(data: object) -> float | None | Unset:
+        def _parse_max_compute_hours(data: object) -> float | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
                 return data
             return cast(float | None | Unset, data)
 
-        max_weighted_hours = _parse_max_weighted_hours(d.pop("maxWeightedHours", UNSET))
+        max_compute_hours = _parse_max_compute_hours(d.pop("maxComputeHours", UNSET))
+
+        _organization_routing = d.pop("organizationRouting", UNSET)
+        organization_routing: BenchmarkOrganizationRouting | Unset
+        if isinstance(_organization_routing, Unset):
+            organization_routing = UNSET
+        else:
+            organization_routing = BenchmarkOrganizationRouting.from_dict(_organization_routing)
 
         owner = d.pop("owner", UNSET)
 
@@ -274,9 +310,22 @@ class BenchmarkDetail:
 
         visibility = d.pop("visibility", UNSET)
 
+        can_approve_organization_routing = d.pop("canApproveOrganizationRouting", UNSET)
+
         can_edit = d.pop("canEdit", UNSET)
 
         can_publish = d.pop("canPublish", UNSET)
+
+        def _parse_routing_configuration_hash(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        routing_configuration_hash = _parse_routing_configuration_hash(
+            d.pop("routingConfigurationHash", UNSET)
+        )
 
         benchmark_detail = cls(
             id=id,
@@ -285,7 +334,8 @@ class BenchmarkDetail:
             created_at=created_at,
             description=description,
             group_id=group_id,
-            max_weighted_hours=max_weighted_hours,
+            max_compute_hours=max_compute_hours,
+            organization_routing=organization_routing,
             owner=owner,
             router=router,
             routing=routing,
@@ -294,8 +344,10 @@ class BenchmarkDetail:
             task_label=task_label,
             updated_at=updated_at,
             visibility=visibility,
+            can_approve_organization_routing=can_approve_organization_routing,
             can_edit=can_edit,
             can_publish=can_publish,
+            routing_configuration_hash=routing_configuration_hash,
         )
 
         benchmark_detail.additional_properties = d

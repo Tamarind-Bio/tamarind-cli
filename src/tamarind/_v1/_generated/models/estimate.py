@@ -17,23 +17,26 @@ class Estimate:
     estimator produces them.
 
         Attributes:
+            compute_hours (float | None): The total compute hours, the figure your budget is checked against at submit, and
+                for a batch over 500 rows scaled from its first 500. Null on the Free tier, with a note saying so.
             job_count (int): How many jobs this would create, including fan-out. For a batch over 500 rows, the count for
                 its first 500 rows scaled to all of them.
             notes (list[str]): Caveats a user should see, such as that a batch was priced from its first 500 rows. Empty
                 when there are none.
             per_job_runtime_seconds (float | None): The estimated runtime of one job, averaged across a batch. Null means
                 unknown, when the estimator has no runtime for the tool; it is never 0 for that.
-            weighted_hours (float | None): The total compute hours, the figure your budget is checked against at submit, and
-                for a batch over 500 rows scaled from its first 500. Null on the Free tier, with a note saying so.
     """
 
+    compute_hours: float | None
     job_count: int
     notes: list[str]
     per_job_runtime_seconds: float | None
-    weighted_hours: float | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        compute_hours: float | None
+        compute_hours = self.compute_hours
+
         job_count = self.job_count
 
         notes = self.notes
@@ -41,17 +44,14 @@ class Estimate:
         per_job_runtime_seconds: float | None
         per_job_runtime_seconds = self.per_job_runtime_seconds
 
-        weighted_hours: float | None
-        weighted_hours = self.weighted_hours
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
+                "computeHours": compute_hours,
                 "jobCount": job_count,
                 "notes": notes,
                 "perJobRuntimeSeconds": per_job_runtime_seconds,
-                "weightedHours": weighted_hours,
             }
         )
 
@@ -60,6 +60,14 @@ class Estimate:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+
+        def _parse_compute_hours(data: object) -> float | None:
+            if data is None:
+                return data
+            return cast(float | None, data)
+
+        compute_hours = _parse_compute_hours(d.pop("computeHours"))
+
         job_count = d.pop("jobCount")
 
         notes = cast(list[str], d.pop("notes"))
@@ -71,18 +79,11 @@ class Estimate:
 
         per_job_runtime_seconds = _parse_per_job_runtime_seconds(d.pop("perJobRuntimeSeconds"))
 
-        def _parse_weighted_hours(data: object) -> float | None:
-            if data is None:
-                return data
-            return cast(float | None, data)
-
-        weighted_hours = _parse_weighted_hours(d.pop("weightedHours"))
-
         estimate = cls(
+            compute_hours=compute_hours,
             job_count=job_count,
             notes=notes,
             per_job_runtime_seconds=per_job_runtime_seconds,
-            weighted_hours=weighted_hours,
         )
 
         estimate.additional_properties = d

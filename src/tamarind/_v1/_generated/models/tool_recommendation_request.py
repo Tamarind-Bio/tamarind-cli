@@ -24,12 +24,15 @@ class ToolRecommendationRequest:
     Attributes:
         prompt (str): What you want to do, in your own words — e.g. 'predict the structure of this antibody-antigen
             complex'.
+        benchmark_limit (int | Unset): Maximum relevant public or custom benchmark tasks to search. Lower this to bound
+            search breadth. Default: 50.
         inputs (list[RecommendationCcdInput | RecommendationSequenceInput | RecommendationSmilesInput |
             RecommendationStructureInput] | Unset): Optional sequence, SMILES, CCD, or uploaded structure inputs; without
             inputs, recommendations use overall benchmark results for the task.
     """
 
     prompt: str
+    benchmark_limit: int | Unset = 50
     inputs: (
         list[
             RecommendationCcdInput
@@ -46,6 +49,8 @@ class ToolRecommendationRequest:
         from ..models.recommendation_smiles_input import RecommendationSmilesInput
 
         prompt = self.prompt
+
+        benchmark_limit = self.benchmark_limit
 
         inputs: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.inputs, Unset):
@@ -70,6 +75,8 @@ class ToolRecommendationRequest:
                 "prompt": prompt,
             }
         )
+        if benchmark_limit is not UNSET:
+            field_dict["benchmarkLimit"] = benchmark_limit
         if inputs is not UNSET:
             field_dict["inputs"] = inputs
 
@@ -84,6 +91,8 @@ class ToolRecommendationRequest:
 
         d = dict(src_dict)
         prompt = d.pop("prompt")
+
+        benchmark_limit = d.pop("benchmarkLimit", UNSET)
 
         _inputs = d.pop("inputs", UNSET)
         inputs: (
@@ -151,6 +160,7 @@ class ToolRecommendationRequest:
 
         tool_recommendation_request = cls(
             prompt=prompt,
+            benchmark_limit=benchmark_limit,
             inputs=inputs,
         )
 
