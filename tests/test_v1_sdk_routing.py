@@ -10,6 +10,7 @@ import pytest
 import respx
 
 from tamarind import Tamarind, rest
+from tamarind._v1 import switch
 from tamarind._v1.classic import APIProblem, NotFoundProblem, ValidationProblem
 from tamarind._v1.errors import ProblemError
 from tamarind._v1.switch import V1NotEnabledError
@@ -247,6 +248,29 @@ def test_without_a_key_a_v1_only_operation_says_so(monkeypatch):
     with Tamarind(api_key=None, api_base=CLASSIC, profile="nobody") as client:
         with pytest.raises(AuthError, match="No API key"):
             client.projects.list()
+
+
+@respx.mock
+def test_after_no_first_answer_a_v1_only_request_still_goes_to_v1(monkeypatch):
+    # The client's first question gets no answer, so it stays on classic (no API change
+    # halfway). A request with parameters only v1 has asks again, and once v1 says yes it
+    # is sent to v1: never to classic, which has none of those parameters.
+    monkeypatch.delenv("TAMARIND_V1_API_BASE", raising=False)
+    monkeypatch.delenv("TAMARIND_API", raising=False)
+    answers = iter([None, True])
+    monkeypatch.setattr(switch, "probe", lambda *args, **kwargs: next(answers))
+    classic = respx.get(f"{CLASSIC}jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
+    listed = respx.get(f"{V1}/jobs").mock(return_value=_named("job", JOB))
+    zipped = respx.post(f"{V1}/jobs/{JOB}/results").mock(
+        return_value=httpx.Response(200, json={"status": "ready", "downloadUrl": "https://s3.test/n1-some.zip"})
+    )
+    with Tamarind(api_key="k", api_base=CLASSIC) as client:
+        client.jobs.list(status=["Running"])
+        assert listed.calls[0].request.url.params["status"] == "Running"
+        assert client.jobs.results("n1", glob="*.pdb") == "https://s3.test/n1-some.zip"
+        assert json.loads(zipped.calls[0].request.content) == {"glob": "*.pdb"}
+        client.jobs.list()  # nothing only v1 has: this client's API, classic
+    assert classic.call_count == 1 and "status" not in classic.calls[0].request.url.params
 
 
 @respx.mock

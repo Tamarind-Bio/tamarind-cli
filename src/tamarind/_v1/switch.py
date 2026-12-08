@@ -338,7 +338,9 @@ class Switch:
         """For an operation only v1 has: whether this key uses v1, or None when the server
         still gives no answer. Such an operation routes nowhere, so asking again can't
         change API under anything: when this client's kept answer is classic only for want
-        of an answer, it asks again, each time, until an answer comes; that one is kept."""
+        of an answer, it asks again, each time, until an answer comes; that one is kept.
+        A request it lets through goes to v1 whatever :meth:`on` says (a classic-shaped
+        request with parameters only v1 has: ``HTTPClient._serve``'s ``v1_only``)."""
         if self.on(budget=budget):
             return True
         if not self._unanswered:
