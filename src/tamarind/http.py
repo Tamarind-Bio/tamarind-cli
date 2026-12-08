@@ -155,13 +155,17 @@ class HTTPClient:
         )
 
     def require_v1(self, what: str) -> None:
-        """Raise unless v1 is on for this key: no key is classic's AuthError, and a
-        key v1 isn't on for is :class:`~tamarind._v1.switch.V1NotEnabledError`."""
-        from ._v1.switch import V1NotEnabledError
+        """Raise unless v1 is on for this key: no key is classic's AuthError, a key v1
+        isn't on for is :class:`~tamarind._v1.switch.V1NotEnabledError`, and no answer from
+        v1 on whether it is is :class:`~tamarind._v1.switch.V1UnreachableError`."""
+        from ._v1.switch import V1NotEnabledError, V1UnreachableError
 
         if not self.has_credentials:
             raise AuthError(_NO_KEY)
-        if not self.uses_v1():
+        answer = self._switch.answered()
+        if answer is None:
+            raise V1UnreachableError(what, self._switch.v1_base)
+        if not answer:
             raise V1NotEnabledError(what)
 
     def v1(self, what: str = "This operation") -> Any:
@@ -198,12 +202,24 @@ class HTTPClient:
         finally:
             router.results_deadline = saved
 
-    def _serve(self, method: str, path: str, payload: Any, classic: Any, timeout: float | None = None) -> Any:
+    def _serve(
+        self,
+        method: str,
+        path: str,
+        payload: Any,
+        classic: Any,
+        timeout: float | None = None,
+        *,
+        v1_only: bool = False,
+    ) -> Any:
+        """``v1_only``: the request carries parameters only v1 has, and its caller has
+        already passed :meth:`require_v1`, so it goes to v1 even on a client kept on classic
+        for want of a first answer (:meth:`~tamarind._v1.switch.Switch.answered`)."""
         from ._v1 import catalog as catalog_on_v1
         from ._v1 import classic as on_v1
 
         handler = on_v1.route(method, path.strip("/")) or catalog_on_v1.route(method, path.strip("/"))
-        if handler is None or not self.has_credentials or not self.uses_v1(budget=timeout):
+        if handler is None or not self.has_credentials or not (v1_only or self.uses_v1(budget=timeout)):
             return classic()
         return self._routes().serve(handler, payload, classic, timeout=timeout)
 
@@ -391,15 +407,19 @@ class HTTPClient:
         *,
         params: dict[str, Any] | None = None,
         timeout: float | None = None,
+        v1_only: bool = False,
     ) -> Any:
         return self._serve(
             "GET", path, params,
             lambda: self._classic_json("GET", path, params=params, timeout=timeout),
             timeout=timeout,
+            v1_only=v1_only,
         )
 
-    def post_json(self, path: str, *, json: Any | None = None) -> Any:
-        return self._serve("POST", path, json, lambda: self._classic_json("POST", path, json=json))
+    def post_json(self, path: str, *, json: Any | None = None, v1_only: bool = False) -> Any:
+        return self._serve(
+            "POST", path, json, lambda: self._classic_json("POST", path, json=json), v1_only=v1_only
+        )
 
     def delete_json(
         self, path: str, *, params: dict[str, Any] | None = None, json: Any | None = None

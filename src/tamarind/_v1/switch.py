@@ -1,12 +1,16 @@
 """Whether a caller's requests go to the v1 API: the server says, per key.
 
 The server answers on v1 ``GET /me`` as ``clients.useV1``, from the per-user flag
-``cli-sdk-v1-api``. Anything but an explicit ``true`` means classic: no answer (no DNS
-yet), a 401, a 404 (a caller outside v1), a body that isn't JSON, the field missing or
-false. The answer is cached for a few minutes per (v1 base, key); the cache never holds
-the key itself, only a hash of it. For a service account's client credentials
-(:mod:`tamarind.oauth`) the answer is kept per client ID, which stays the same as the
-hourly tokens change.
+``cli-sdk-v1-api``. Anything but an explicit ``true`` means classic: a 401, a 404 (a
+caller outside v1), a body that isn't JSON, the field missing or false. The answer is
+cached for a few minutes per (v1 base, key); the cache never holds the key itself, only a
+hash of it. For a service account's client credentials (:mod:`tamarind.oauth`) the answer
+is kept per client ID, which stays the same as the hourly tokens change.
+
+No answer at all (no connection, a timeout, a 5xx or a 429) also routes classic, for that
+client, but is never cached: one failed question must not read as "v1 is off" for the next
+commands. An operation only v1 has asks again, and says the v1 API couldn't be reached
+(:class:`V1UnreachableError`) rather than that it isn't enabled.
 
 The v1 base comes from the classic one, so one setting names the environment. A base
 this module doesn't know (a local server) has no v1, and stays classic.
@@ -28,7 +32,7 @@ from typing import TYPE_CHECKING, Protocol
 import httpx
 
 from tamarind.attribution import client_headers
-from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, UsageError
+from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, TamarindError, UsageError
 
 if TYPE_CHECKING:
     from tamarind.oauth import TokenSource
@@ -57,6 +61,22 @@ class V1NotEnabledError(UsageError):
 
     def __init__(self, what: str):
         super().__init__(f"{what} uses the v1 API, which isn't enabled for this account yet.")
+
+
+class V1UnreachableError(TamarindError):
+    """An operation only the v1 API has, when v1 ``GET /me`` got no answer (no connection, a
+    timeout, a 5xx or a 429), so whether v1 is on for the caller is unknown. Nothing was sent."""
+
+    def __init__(self, what: str, v1_base: str | None):
+        # Only the host: a base given with credentials in it (``user:pass@``) mustn't reach a log.
+        try:
+            host = httpx.URL(v1_base).host if v1_base else ""
+        except (httpx.InvalidURL, TypeError, ValueError):
+            host = ""
+        super().__init__(
+            f"{what} uses the v1 API, and {host or 'the v1 API'} didn't answer whether it's "
+            "enabled for this account. Nothing was sent; try again."
+        )
 
 
 def v1_base_for(base_url: str | None) -> str | None:
@@ -168,8 +188,9 @@ def probe(
     *,
     timeout: float = PROBE_TIMEOUT,
     budget: float | None = None,
-) -> bool:
-    """Ask v1 ``GET /me`` once (no retries): True only for ``clients.useV1: true``.
+) -> bool | None:
+    """Ask v1 ``GET /me`` once (no retries): True only for ``clients.useV1: true``, False for
+    any other answer, None for no answer (no connection, a timeout, a 5xx or a 429).
 
     ``api_key`` may be a service account's client credentials: the question is asked with
     their token, renewed once if it is refused with 401. A token that can't be had raises
@@ -201,10 +222,14 @@ def probe(
                     response = ask(renewed)
         if response.status_code == 403:
             _raise_if_browser_sign_in_required(response)
+        if response.status_code == 429 or response.status_code >= 500:
+            return None
         if response.status_code != 200:
             return False
         body = response.json()
-    except (httpx.HTTPError, ValueError):
+    except httpx.HTTPError:
+        return None
+    except ValueError:
         return False
     clients = body.get("clients") if isinstance(body, dict) else None
     return isinstance(clients, dict) and clients.get("useV1") is True
@@ -242,6 +267,21 @@ class Switch:
         self._cache = cache
         self._lock = threading.Lock()
         self._known: bool | None = None
+        # The kept answer is classic only because the question got no answer.
+        self._unanswered = False
+        # A later answer, asked for an operation only v1 has (see ``answered``).
+        self._later: bool | None = None
+
+    def _ask(self, key: str, budget: float | None) -> bool | None:
+        """Ask the server; an answer (never a non-answer) goes to the caches."""
+        assert self.v1_base is not None
+        asked_with = self.credentials if self.credentials is not None else self.api_key
+        assert asked_with is not None
+        known = probe(self.v1_base, asked_with, budget=budget)
+        if known is not None:
+            for cache in self._caches():
+                cache.set(key, known)
+        return known
 
     def _key(self) -> str | None:
         identity = self.credentials.flag_identity if self.credentials is not None else self.api_key
@@ -289,13 +329,31 @@ class Switch:
                 return self._known
             known = self._read(key, CACHE_SECONDS)
             if known is None:
-                assert self.v1_base is not None
-                asked_with = self.credentials if self.credentials is not None else self.api_key
-                assert asked_with is not None
-                known = probe(self.v1_base, asked_with, budget=budget)
-                for cache in self._caches():
-                    cache.set(key, known)
+                known = self._ask(key, budget)
+                if known is None:
+                    # No answer: classic, as before, but uncached (``_ask``), so the next
+                    # client or command asks again.
+                    self._unanswered, known = True, False
             # Kept for this client's life, however it was learned: a long wait never
             # changes API halfway through.
             self._known = known
             return known
+
+    def answered(self, *, budget: float | None = None) -> bool | None:
+        """For an operation only v1 has: whether this key uses v1, or None when the server
+        still gives no answer. Such an operation routes nowhere, so asking again can't
+        change API under anything: when this client's kept answer is classic only for want
+        of an answer, it asks again, each time, until an answer comes; that one is kept.
+        A request it lets through goes to v1 whatever :meth:`on` says (a classic-shaped
+        request with parameters only v1 has: ``HTTPClient._serve``'s ``v1_only``)."""
+        if self.on(budget=budget):
+            return True
+        if not self._unanswered:
+            return False
+        key = self._key()
+        if key is None:
+            return False
+        with self._lock:
+            if self._later is None:
+                self._later = self._ask(key, budget)
+            return self._later

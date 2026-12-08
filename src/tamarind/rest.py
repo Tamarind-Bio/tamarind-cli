@@ -155,7 +155,7 @@ def get_jobs(
         "jobEmail": job_email,
         **v1_filters,
     }
-    return client.get_json("jobs", params=params, timeout=timeout)
+    return client.get_json("jobs", params=params, timeout=timeout, v1_only=bool(v1_filters))
 
 
 def check_result_choice(
@@ -203,7 +203,7 @@ def get_result(
         body["paths"] = list(paths)
     if glob is not None:
         body["glob"] = glob
-    return client.post_json("result", json=body)
+    return client.post_json("result", json=body, v1_only=paths is not None or glob is not None)
 
 
 def upload_file_url(
