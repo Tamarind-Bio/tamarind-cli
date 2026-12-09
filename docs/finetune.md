@@ -63,6 +63,11 @@ machine it needs.
 4, with `gpu="L40S"`, `gpu="A100"` or `gpu="H100"` only (see Training on several GPUs).
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
 those, or `tm.Float` / `tm.Int` / `tm.Str` / `tm.Bool` / `tm.Choice` with literal arguments.
+Each helper also takes `conditionals=`, which shows the setting in the submit form only when another
+input or hyperparameter holds a value, as an input's `conditionals` do in config.json:
+`tm.Int(8, 1, conditionals=[{"otherSettingName": "mode", "otherSettingValue": "LoRA", "checkType": "equals"}])`.
+`tm.Choice` also takes `style="tabs"` (draw the options as tabs) and `options_descr=` (per option, keyed as
+the form shows it, a `displayName` and a `descr`).
 The platform's build reads the folder without importing it (the block is needed before the
 image that holds your dependencies exists), so `gpu=os.environ["GPU"]` fails the build with the
 file and line.

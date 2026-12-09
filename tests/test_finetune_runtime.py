@@ -816,3 +816,32 @@ def test_plots_go_on_the_block() -> None:
 def test_bad_plots_fail_at_decoration(plots, message) -> None:
     with pytest.raises(FinetuneSpecError, match=message):
         tm.training_run(hyperparameters={"lr": tm.Float(1e-4)}, plots=plots)
+
+
+def test_a_hyperparameter_carries_its_form_conditions_tabs_and_option_labels() -> None:
+    """The keys the website's form reads (website#8567): shown only when another setting holds a value,
+    options drawn as tabs, and a label and sentence per option. The values still arrive as declared."""
+    lora = [{"otherSettingName": "mode", "otherSettingValue": "LoRA", "checkType": "equals"}]
+    mode = tm.Choice(
+        "LoRA", ["LoRA", "Full"], style="tabs", options_descr={"LoRA": {"displayName": "LoRA", "descr": "Light."}}
+    )
+    rank = tm.Int(8, 1, conditionals=lora)
+    assert mode == {
+        "type": "string", "default": "LoRA", "options": ["LoRA", "Full"], "style": "tabs",
+        "optionsDescr": {"LoRA": {"displayName": "LoRA", "descr": "Light."}},
+    }
+    assert rank == {"type": "int", "default": 8, "min": 1, "conditionals": lora}
+    assert tm.Float(0.1, conditionals=lora)["conditionals"] == lora
+    assert tm.Str("x", conditionals=lora)["conditionals"] == lora
+    assert tm.Bool(True, conditionals=lora)["conditionals"] == lora
+
+    @tm.training_run(hyperparameters={"mode": mode, "rank": rank})
+    def main() -> None: ...
+
+    assert tm.hyperparameters() == {"mode": "LoRA", "rank": 8}
+
+
+@pytest.mark.parametrize("conditionals", [{"otherSettingName": "mode"}, "mode", ["mode"]])
+def test_conditionals_must_be_a_list_of_conditions(conditionals: object) -> None:
+    with pytest.raises(FinetuneSpecError, match="conditionals must be a list"):
+        tm.Int(8, conditionals=conditionals)  # type: ignore[arg-type]
