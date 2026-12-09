@@ -198,6 +198,24 @@ def test_an_h100_tool_is_created_and_read_back() -> None:
 
 
 @respx.mock
+def test_a_large_cpu_only_tool_is_created_and_read_back() -> None:
+    """tamarind-website#8560: a CPU-only tool may ask for up to 56 cores and 448Gi."""
+    large = {**_tool(), "gpuType": "None", "cpu": 56, "memory": "448Gi"}
+    create = respx.post(f"{BASE}custom-tools").mock(return_value=httpx.Response(201, json=large))
+
+    with Tamarind(api_key="key", api_base=BASE) as client:
+        tool = client.custom_tools.create("example", gpu_type="None", cpu=56, memory="448Gi")
+
+    assert json.loads(create.calls.last.request.content) == {
+        "name": "example",
+        "gpuType": "None",
+        "cpu": 56,
+        "memory": "448Gi",
+    }
+    assert (tool.cpu, tool.memory) == (56, "448Gi")
+
+
+@respx.mock
 def test_delete_uses_the_tool_etag() -> None:
     respx.get(f"{BASE}custom-tools/example", params__eq={}).mock(
         return_value=httpx.Response(200, json=_tool(), headers={"ETag": '"opaque-validator"'})

@@ -55,7 +55,10 @@ if __name__ == "__main__":
 | `@tm.evaluator` | `score(predictions, truths)` | The same scoring for validation during training and for benchmarks |
 | `@tm.splitter` | `split(dataset)` | A custom train/validation split. Calling it records the datasets it produced (see Datasets) |
 
-`memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi or 180Gi.
+`memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi, 128Gi,
+180Gi, 192Gi, 256Gi, 384Gi or 448Gi. `cpu` and `memory` go up to 8 cores and 180Gi, except with no GPU
+(56 cores, 448Gi) and with `gpu="L4"` (56 cores, 192Gi). A run above 8 cores or 180Gi is billed as the
+machine it needs.
 `gpu_count` asks for several GPUs of the one `gpu` type for each training run: 1 (the default) or
 4, with `gpu="L40S"`, `gpu="A100"` or `gpu="H100"` only (see Training on several GPUs).
 Every decorator argument must be a literal: a number, string, bool, list, tuple or dict of
