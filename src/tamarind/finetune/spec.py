@@ -26,6 +26,9 @@ def _spec(
     options: Sequence[Any] | None = None,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
+    style: str | None = None,
+    options_descr: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     out: dict[str, Any] = {"type": hp_type}
     if default is not None:
@@ -40,6 +43,18 @@ def _spec(
         out["description"] = description
     if display_name is not None:
         out["displayName"] = display_name
+    if conditionals is not None:
+        if isinstance(conditionals, (str, Mapping)) or not all(isinstance(c, Mapping) for c in conditionals):
+            raise FinetuneSpecError(
+                'conditionals must be a list of {"otherSettingName", "otherSettingValue", "checkType"} dicts'
+            )
+        out["conditionals"] = [dict(c) for c in conditionals]
+    if style is not None:
+        out["style"] = style
+    if options_descr is not None:
+        if not isinstance(options_descr, Mapping):
+            raise FinetuneSpecError('options_descr must be a dict of option -> {"displayName", "descr"}')
+        out["optionsDescr"] = {str(k): dict(v) for k, v in options_descr.items()}
     return out
 
 
@@ -50,10 +65,12 @@ def Float(  # noqa: N802 - a constructor-like helper, read as a type
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """A float hyperparameter. `tm.Float(1e-4, 1e-6, 1e-2)` is default, min, max."""
     return _spec(
-        "float", default, min=min, max=max, description=description, display_name=display_name
+        "float", default, min=min, max=max, description=description, display_name=display_name,
+        conditionals=conditionals,
     )
 
 
@@ -64,10 +81,12 @@ def Int(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """An integer hyperparameter."""
     return _spec(
-        "int", default, min=min, max=max, description=description, display_name=display_name
+        "int", default, min=min, max=max, description=description, display_name=display_name,
+        conditionals=conditionals,
     )
 
 
@@ -76,9 +95,12 @@ def Str(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """A free-text hyperparameter."""
-    return _spec("string", default, description=description, display_name=display_name)
+    return _spec(
+        "string", default, description=description, display_name=display_name, conditionals=conditionals
+    )
 
 
 def Bool(  # noqa: N802
@@ -86,9 +108,12 @@ def Bool(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """An on/off hyperparameter."""
-    return _spec("boolean", default, description=description, display_name=display_name)
+    return _spec(
+        "boolean", default, description=description, display_name=display_name, conditionals=conditionals
+    )
 
 
 def Choice(  # noqa: N802
@@ -97,8 +122,14 @@ def Choice(  # noqa: N802
     *,
     description: str | None = None,
     display_name: str | None = None,
+    conditionals: Sequence[Mapping[str, Any]] | None = None,
+    style: str | None = None,
+    options_descr: Mapping[str, Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """One of a fixed set. The type is read off the options: all ints, all numbers, or all strings."""
+    """One of a fixed set. The type is read off the options: all ints, all numbers, or all strings.
+
+    `style="tabs"` draws the options as a row of tabs in the form; `options_descr` gives each option
+    (keyed as the form shows it: "8" for an int 8) a `displayName` and a `descr`."""
     values = list(options)
     if not values:
         raise FinetuneSpecError("Choice needs at least one option")
@@ -113,7 +144,8 @@ def Choice(  # noqa: N802
     else:
         raise FinetuneSpecError("Choice options must be all ints, all numbers, or all strings")
     return _spec(
-        hp_type, default, options=values, description=description, display_name=display_name
+        hp_type, default, options=values, description=description, display_name=display_name,
+        conditionals=conditionals, style=style, options_descr=options_descr,
     )
 
 
