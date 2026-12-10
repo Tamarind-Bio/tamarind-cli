@@ -83,8 +83,8 @@ client = Tamarind(client_id="...", client_secret="...")
 ### Sign in through the browser
 
 You approve in the browser with your normal Tamarind sign-in (your password, Google, or your
-company's single sign-on where your organization uses it). Works where your organization's
-admin has turned CLI sign-in on:
+company's single sign-on where your organization uses it). It works for everyone; an
+organization admin can require it:
 
 ```bash
 tamarind auth login --web              # prints a link and a code; approve them in the browser
@@ -107,8 +107,8 @@ tamarind.login()                       # the same, for a notebook: prints the li
 - The CLI and `Tamarind()` then use a one-hour token that renews itself. The token and the
   value that renews it are kept in `~/.tamarind/credentials.json` (readable by you only), and
   one token is reused by every command until a minute before it runs out.
-- You sign in again when your organization's period ends, or when an admin switches CLI
-  sign-in off or you leave the organization: the next command says "Your Tamarind sign-in has
+- You sign in again when your organization's period ends, or when you leave the
+  organization: the next command says "Your Tamarind sign-in has
   ended". `tamarind auth status` shows when. `tamarind auth logout` ends the sign-in at the
   server too.
 - A profile has one way to sign in: this replaces a stored key or client credentials, and
