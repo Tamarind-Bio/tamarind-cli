@@ -72,8 +72,8 @@ def login(
         help=(
             "Sign in through your browser instead of with a key: you get a "
             "link and a code, approve them in the browser, and the CLI keeps a sign-in that "
-            "renews itself until your organization's sign-in period ends. Works only where "
-            "your admin has turned CLI sign-in on."
+            "renews itself until your organization's sign-in period ends. Works for "
+            "everyone; an organization admin can require it."
         ),
     ),
     no_browser: bool = typer.Option(
