@@ -245,7 +245,7 @@ def cancel_batch(client: HTTPClient, *, batch_name: str) -> dict:
 
 
 def delete_job(client: HTTPClient, *, job_name: str) -> Any:
-    """DELETE /delete-job — permanently remove a job (and subjobs, for batches).
+    """DELETE /delete-job — delete a job (and subjobs, for batches); its outputs are kept.
 
     The endpoint may return a bare string (not JSON), so parse defensively.
     """

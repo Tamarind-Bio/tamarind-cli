@@ -133,7 +133,7 @@ class Jobs:
         return rest.cancel_batch(self._http, batch_name=batch_name)
 
     def delete(self, name: str) -> Any:
-        """Permanently remove a job and its subjobs (DELETE /delete-job)."""
+        """Delete a job and its subjobs (DELETE /delete-job); its output files and molecules are kept."""
         return rest.delete_job(self._http, job_name=name)
 
 
