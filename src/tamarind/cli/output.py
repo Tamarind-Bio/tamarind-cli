@@ -75,7 +75,7 @@ def error(
 
 def confirm_destructive(action: str, *, yes: bool, mode: OutputMode) -> None:
     """Guard a destructive action (``action`` is a verb phrase, e.g.
-    ``"permanently delete job 'x'"``).
+    ``"delete job 'x'"``).
 
     - Already confirmed with ``--yes``/``-y``: proceed.
     - Interactive human terminal: prompt, aborting on "no".

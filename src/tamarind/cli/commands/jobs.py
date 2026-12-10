@@ -887,13 +887,16 @@ def register(app: typer.Typer) -> None:
     @app.command()
     def delete(
         ctx: typer.Context,
-        job_name: str = typer.Argument(..., help="Job name to permanently delete."),
+        job_name: str = typer.Argument(..., help="Job name to delete."),
         yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation."),
     ) -> None:
-        """Permanently delete a job (and its subjobs, for batches)."""
+        """Delete a job (and its subjobs, for batches).
+
+        It leaves every job list and can't be restored; its output files and molecules are kept.
+        """
         state = ctx.obj
         output.confirm_destructive(
-            f"permanently delete job '{job_name}'", yes=yes, mode=state.output
+            f"delete job '{job_name}'", yes=yes, mode=state.output
         )
         with state.rest_client() as client:
             resp = rest.delete_job(client, job_name=job_name)
