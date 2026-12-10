@@ -890,8 +890,10 @@ def register(app: typer.Typer) -> None:
         job_name: str = typer.Argument(..., help="Job name to delete."),
         yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation."),
     ) -> None:
-        """Delete a job (and its subjobs, for batches). It leaves every job list and can't be
-        restored; its output files and molecules are kept."""
+        """Delete a job (and its subjobs, for batches).
+
+        It leaves every job list and can't be restored; its output files and molecules are kept.
+        """
         state = ctx.obj
         output.confirm_destructive(
             f"delete job '{job_name}'", yes=yes, mode=state.output
