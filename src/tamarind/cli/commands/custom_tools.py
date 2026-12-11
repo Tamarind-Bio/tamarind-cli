@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sys
 from typing import Any, Optional
+import warnings
 
 import typer
 
@@ -526,7 +527,15 @@ def _read_value(file: Optional[Path]) -> str:
     if file is not None:
         raw = file.read_text()
     elif output.is_stdin_tty():
-        raw = getpass.getpass("Value (input hidden): ")
+        # getpass falls back to echoing the input (with a warning) when it can't hide it.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                raw = getpass.getpass("Value (input hidden): ")
+            except getpass.GetPassWarning:
+                raise ValidationError(
+                    "This terminal can't hide input; pass the value with --file or pipe it on stdin."
+                ) from None
     else:
         raw = sys.stdin.read()
     value = raw[:-1] if raw.endswith("\n") else raw

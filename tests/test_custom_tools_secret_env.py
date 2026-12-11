@@ -186,3 +186,22 @@ def test_a_rejected_config_is_never_reopened(tmp_path) -> None:
     result = runner.invoke(app, ["--json", "custom-tools", "validate", str(tmp_path)], env=ENV)
     assert result.exit_code != 0
     assert json.loads(result.stdout)["errors"][0]["code"] == "invalid_source_tree"
+
+
+def test_a_prompt_that_would_echo_is_refused(monkeypatch) -> None:
+    import getpass
+    import warnings
+
+    from tamarind.cli import output
+    from tamarind.cli.commands import custom_tools as commands
+
+    def echoing(prompt: str = "") -> str:
+        warnings.warn("Can not control echo on the terminal.", getpass.GetPassWarning, stacklevel=2)
+        return VALUE
+
+    monkeypatch.setattr(output, "is_stdin_tty", lambda: True)
+    monkeypatch.setattr(getpass, "getpass", echoing)
+    with pytest.raises(Exception) as refused:
+        commands._read_value(None)
+    assert "--file" in str(refused.value)
+    assert VALUE not in str(refused.value)
