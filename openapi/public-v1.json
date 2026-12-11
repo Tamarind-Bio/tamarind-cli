@@ -267,7 +267,7 @@
           },
           "gpuCount": {
             "default": 1,
-            "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, H100, or H200 and must be enabled for your organization.",
+            "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, H100, H200, or B200.",
             "enum": [
               1,
               4
@@ -277,7 +277,7 @@
           },
           "gpuType": {
             "default": "None",
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, or RTX-PRO-6000. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, B200, or RTX-PRO-6000. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
             "enum": [
               "None",
               "T4",
@@ -287,6 +287,7 @@
               "A100",
               "H100",
               "H200",
+              "B200",
               "RTX-PRO-6000"
             ],
             "title": "Gputype",
@@ -438,6 +439,7 @@
               "A100",
               "H100",
               "H200",
+              "B200",
               "RTX-PRO-6000"
             ],
             "title": "Gputype",
@@ -643,6 +645,7 @@
               "A100",
               "H100",
               "H200",
+              "B200",
               "RTX-PRO-6000"
             ],
             "title": "Gputype",
@@ -1074,7 +1077,7 @@
                 "type": "null"
               }
             ],
-            "description": "Number of GPUs of `gpuType` allocated to each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, H100, or H200 and must be enabled for your organization.",
+            "description": "Number of GPUs of `gpuType` allocated to each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, H100, H200, or B200.",
             "title": "Gpucount"
           },
           "gpuType": {
@@ -1089,6 +1092,7 @@
                   "A100",
                   "H100",
                   "H200",
+                  "B200",
                   "RTX-PRO-6000"
                 ],
                 "type": "string"
@@ -1097,7 +1101,7 @@
                 "type": "null"
               }
             ],
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, or RTX-PRO-6000. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, B200, or RTX-PRO-6000. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
             "title": "Gputype"
           },
           "homeDiskGi": {

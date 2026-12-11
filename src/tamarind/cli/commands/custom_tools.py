@@ -21,7 +21,6 @@ from ...custom_tools.transport import (
 from ...custom_tools.validation import (
     ValidationProblem,
     ValidationReport,
-    secret_env_vars,
     unset_secret_env_problems,
     validate_folder,
 )
@@ -221,7 +220,9 @@ def test_tool(
     state = ctx.obj
     job_input = resolve_job_input(input, set_)
     if job_input.low_priority:
-        raise ValidationError("Custom tools can't run at low priority. Remove lowPriority from the input file.")
+        raise ValidationError(
+            "Custom tools can't run at low priority. Remove lowPriority from the input file."
+        )
     tool_name = effective_job_type(tool_name, job_input.job_type)
     job_name = effective_job_name(name, job_input.job_name)
     with state.sdk_client() as client:
@@ -324,12 +325,12 @@ def validate(
     """Validate a local Custom Tool source folder without uploading it."""
     state = ctx.obj
     report = validate_folder(folder)
-    listed = secret_env_vars(folder)
+    listed = report.secret_env_vars
     if tool is not None and listed:
         with state.sdk_client() as client:
             saved = client.custom_tools.get(tool).secret_env_names()
         report = ValidationReport(
-            report.errors, report.warnings + unset_secret_env_problems(listed, saved)
+            report.errors, report.warnings + unset_secret_env_problems(listed, saved), listed
         )
     result = _report(report)
     rows = [{"severity": "error", **_problem(item)} for item in report.errors] + [
@@ -597,7 +598,9 @@ def secret_set(
     state = ctx.obj
     if env_file is not None:
         if variable is not None or file is not None:
-            raise ValidationError("--env-file sets its own variables; leave out VARIABLE and --file.")
+            raise ValidationError(
+                "--env-file sets its own variables; leave out VARIABLE and --file."
+            )
         values = _read_env_file(env_file)
     else:
         if variable is None:
@@ -619,7 +622,9 @@ def secret_clear(
 ) -> None:
     """Clear one secret variable's saved value. Versions already built keep theirs."""
     state = ctx.obj
-    output.confirm_destructive(f"clear {variable} on Custom Tool '{name}'", yes=yes, mode=state.output)
+    output.confirm_destructive(
+        f"clear {variable} on Custom Tool '{name}'", yes=yes, mode=state.output
+    )
     with state.sdk_client() as client:
         names = client.custom_tools.get(name).clear_secret_env(variable)
     _secret_names(name, names, state.output, f"cleared {variable} on {name}")

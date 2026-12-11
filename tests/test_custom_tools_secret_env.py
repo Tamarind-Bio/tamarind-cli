@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from types import SimpleNamespace
 
 import httpx
@@ -39,7 +40,9 @@ def test_sdk_sends_values_and_reads_back_only_names() -> None:
         assert tool.clear_secret_env("API_KEY") == ("HF_TOKEN",)
 
     assert listed.called
-    assert json.loads(bulk.calls.last.request.content) == {"values": {"API_KEY": VALUE, "OLD": None}}
+    assert json.loads(bulk.calls.last.request.content) == {
+        "values": {"API_KEY": VALUE, "OLD": None}
+    }
     assert cleared.called
 
 
@@ -78,7 +81,10 @@ def _install(monkeypatch) -> _Tool:
 def test_set_reads_the_value_from_stdin_and_never_prints_it(monkeypatch) -> None:
     tool = _install(monkeypatch)
     result = runner.invoke(
-        app, ["--json", "custom-tools", "secret", "set", "fold", "HF_TOKEN"], input=VALUE + "\n", env=ENV
+        app,
+        ["--json", "custom-tools", "secret", "set", "fold", "HF_TOKEN"],
+        input=VALUE + "\n",
+        env=ENV,
     )
     assert result.exit_code == 0, result.output
     assert tool.saved == {"HF_TOKEN": VALUE}
@@ -98,7 +104,9 @@ def test_set_reads_a_file_and_an_env_file_in_one_write(monkeypatch, tmp_path) ->
 
     env = tmp_path / ".env.secrets"
     env.write_text(f"# keys\nexport A_KEY={VALUE}\nB_KEY='{VALUE}2'\n\n")
-    result = runner.invoke(app, ["custom-tools", "secret", "set", "fold", "--env-file", str(env)], env=ENV)
+    result = runner.invoke(
+        app, ["custom-tools", "secret", "set", "fold", "--env-file", str(env)], env=ENV
+    )
     assert result.exit_code == 0, result.output
     assert tool.saved == {"A_KEY": VALUE, "B_KEY": VALUE + "2"}
     assert VALUE not in result.output
@@ -107,10 +115,14 @@ def test_set_reads_a_file_and_an_env_file_in_one_write(monkeypatch, tmp_path) ->
 def test_set_refuses_a_bad_name_or_an_empty_value(monkeypatch, tmp_path) -> None:
     tool = _install(monkeypatch)
     bad = runner.invoke(app, ["custom-tools", "secret", "set", "fold", "lower"], input="v", env=ENV)
-    empty = runner.invoke(app, ["custom-tools", "secret", "set", "fold", "KEY"], input="\n", env=ENV)
+    empty = runner.invoke(
+        app, ["custom-tools", "secret", "set", "fold", "KEY"], input="\n", env=ENV
+    )
     env = tmp_path / "bad.env"
     env.write_text(f"not a line {VALUE}\n")
-    malformed = runner.invoke(app, ["custom-tools", "secret", "set", "fold", "--env-file", str(env)], env=ENV)
+    malformed = runner.invoke(
+        app, ["custom-tools", "secret", "set", "fold", "--env-file", str(env)], env=ENV
+    )
     assert bad.exit_code != 0 and empty.exit_code != 0 and malformed.exit_code != 0
     assert VALUE not in malformed.output
     assert tool.saved == {}
@@ -118,7 +130,9 @@ def test_set_refuses_a_bad_name_or_an_empty_value(monkeypatch, tmp_path) -> None
 
 def test_clear_asks_first_and_list_shows_names(monkeypatch) -> None:
     tool = _install(monkeypatch)
-    refused = runner.invoke(app, ["--json", "custom-tools", "secret", "clear", "fold", "API_KEY"], env=ENV)
+    refused = runner.invoke(
+        app, ["--json", "custom-tools", "secret", "clear", "fold", "API_KEY"], env=ENV
+    )
     allowed = runner.invoke(
         app, ["--json", "custom-tools", "secret", "clear", "fold", "API_KEY", "--yes"], env=ENV
     )
@@ -143,11 +157,26 @@ def test_listed_hosts_silence_the_network_warning(tmp_path) -> None:
 
 def test_validate_with_a_tool_names_unset_secrets(monkeypatch, tmp_path) -> None:
     _install(monkeypatch)
-    _source(tmp_path, {"secretEnvVars": ["API_KEY", "HF_TOKEN"], "network": {"allowedHosts": ["x.org"]}})
+    _source(
+        tmp_path, {"secretEnvVars": ["API_KEY", "HF_TOKEN"], "network": {"allowedHosts": ["x.org"]}}
+    )
     result = runner.invoke(
         app, ["--json", "custom-tools", "validate", str(tmp_path), "--tool", "fold"], env=ENV
     )
     assert result.exit_code == 0, result.output
     warnings = json.loads(result.stdout)["warnings"]
-    assert [(w["code"], w["message"].split()[0]) for w in warnings] == [("secret_env_unset", "HF_TOKEN")]
-    assert unset_secret_env_problems(["A"], ("A",)) == ()
+    assert [(w["code"], w["message"].split()[0]) for w in warnings] == [
+        ("secret_env_unset", "HF_TOKEN")
+    ]
+    assert unset_secret_env_problems(("A",), ("A",)) == ()
+
+
+def test_secret_names_come_from_the_checked_snapshot_only(tmp_path) -> None:
+    _source(tmp_path, {"secretEnvVars": ["API_KEY", 3]})
+    assert validate_folder(tmp_path).secret_env_vars == ("API_KEY",)
+    # A config.json that source checks reject is never opened again (a FIFO would block).
+    (tmp_path / "config.json").unlink()
+    os.mkfifo(tmp_path / "config.json")
+    result = runner.invoke(app, ["--json", "custom-tools", "validate", str(tmp_path)], env=ENV)
+    assert result.exit_code != 0
+    assert json.loads(result.stdout)["errors"][0]["code"] == "invalid_source_tree"

@@ -58,6 +58,8 @@ class ValidationProblem:
 class ValidationReport:
     errors: tuple[ValidationProblem, ...] = ()
     warnings: tuple[ValidationProblem, ...] = ()
+    # config.json ``secretEnvVars``, read from the inspected snapshot.
+    secret_env_vars: tuple[str, ...] = ()
 
     @property
     def valid(self) -> bool:
@@ -154,7 +156,12 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
                 "network.allowedHosts; bake dependencies into the image or use platform inputs",
             )
 
-    return ValidationReport(tuple(errors), tuple(warnings))
+    return ValidationReport(tuple(errors), tuple(warnings), _secret_env_vars(config))
+
+
+def _secret_env_vars(config: dict[str, object]) -> tuple[str, ...]:
+    names = config.get("secretEnvVars")
+    return tuple(n for n in names if isinstance(n, str)) if isinstance(names, list) else ()
 
 
 def allowed_hosts(config: dict[str, object]) -> list[str]:
@@ -163,18 +170,8 @@ def allowed_hosts(config: dict[str, object]) -> list[str]:
     return [h for h in hosts if isinstance(h, str)] if isinstance(hosts, list) else []
 
 
-def secret_env_vars(folder: str | Path) -> list[str]:
-    """config.json ``secretEnvVars`` of a source folder; [] when there is none to read."""
-    try:
-        value = _load_strict_json((Path(folder) / "config.json").read_text())
-    except (OSError, UnicodeError, ValueError, RecursionError):
-        return []
-    names = value.get("secretEnvVars") if isinstance(value, dict) else None
-    return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
-
-
 def unset_secret_env_problems(
-    listed: list[str], saved: tuple[str, ...]
+    listed: tuple[str, ...], saved: tuple[str, ...]
 ) -> tuple[ValidationProblem, ...]:
     """A build is refused while ``secretEnvVars`` lists a name with no saved value."""
     return tuple(
