@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+import getpass
 from pathlib import Path
+import re
+import sys
 from typing import Any, Optional
+import warnings
 
 import typer
 
@@ -15,7 +19,12 @@ from ...custom_tools.transport import (
     PublicCustomToolStatus,
     PublicVersionStatus,
 )
-from ...custom_tools.validation import ValidationProblem, ValidationReport, validate_folder
+from ...custom_tools.validation import (
+    ValidationProblem,
+    ValidationReport,
+    unset_secret_env_problems,
+    validate_folder,
+)
 from ...errors import ExitCode, TamarindError, ValidationError
 from ..inputs import effective_job_name, effective_job_type, resolve_job_input
 from .. import output
@@ -212,7 +221,9 @@ def test_tool(
     state = ctx.obj
     job_input = resolve_job_input(input, set_)
     if job_input.low_priority:
-        raise ValidationError("Custom tools can't run at low priority. Remove lowPriority from the input file.")
+        raise ValidationError(
+            "Custom tools can't run at low priority. Remove lowPriority from the input file."
+        )
     tool_name = effective_job_type(tool_name, job_input.job_type)
     job_name = effective_job_name(name, job_input.job_name)
     with state.sdk_client() as client:
@@ -306,10 +317,22 @@ def validate(
     folder: Path = typer.Argument(
         ..., exists=True, file_okay=False, readable=True, resolve_path=True
     ),
+    tool: Optional[str] = typer.Option(
+        None,
+        "--tool",
+        help="Also check that every secretEnvVars name has a saved value on this tool (asks the server).",
+    ),
 ) -> None:
     """Validate a local Custom Tool source folder without uploading it."""
     state = ctx.obj
     report = validate_folder(folder)
+    listed = report.secret_env_vars
+    if tool is not None and listed:
+        with state.sdk_client() as client:
+            saved = client.custom_tools.get(tool).secret_env_names()
+        report = ValidationReport(
+            report.errors, report.warnings + unset_secret_env_problems(listed, saved), listed
+        )
     result = _report(report)
     rows = [{"severity": "error", **_problem(item)} for item in report.errors] + [
         {"severity": "warning", **_problem(item)} for item in report.warnings
@@ -476,3 +499,141 @@ def delete(
     with state.sdk_client() as client:
         client.custom_tools.get(name).delete()
     output.emit({"ok": True, "name": name}, state.output, human=f"deleted {name}")
+
+
+secret_app = typer.Typer(
+    no_args_is_help=True,
+    help=(
+        "Set, clear and list a tool's secret variables (config.json secretEnvVars). "
+        "Values are write-only: they go in and are never shown again."
+    ),
+)
+app.add_typer(secret_app, name="secret")
+
+_ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
+
+
+def _secret_names(tool: str, names: tuple[str, ...], mode: output.OutputMode, verb: str) -> None:
+    listed = ", ".join(names) if names else "(none)"
+    output.emit(
+        {"name": tool, "names": list(names)},
+        mode,
+        human=f"{verb}\nvariables with a value: {listed}\nA change reaches runs at the tool's next build.",
+    )
+
+
+def _read_value(file: Optional[Path]) -> str:
+    """The value from a file or piped stdin, never an argument: arguments land in shell history."""
+    if file is not None:
+        raw = file.read_text()
+    elif output.is_stdin_tty():
+        # getpass falls back to echoing the input (with a warning) when it can't hide it.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                raw = getpass.getpass("Value (input hidden): ")
+            except getpass.GetPassWarning:
+                raise ValidationError(
+                    "This terminal can't hide input; pass the value with --file or pipe it on stdin."
+                ) from None
+    else:
+        raw = sys.stdin.read()
+    value = raw[:-1] if raw.endswith("\n") else raw
+    value = value[:-1] if value.endswith("\r") else value
+    if not value:
+        raise ValidationError("The value is empty.")
+    return value
+
+
+def _read_env_file(path: Path) -> dict[str, str | None]:
+    """NAME=value lines; blank lines and # comments are skipped. Nothing is echoed back."""
+    values: dict[str, str | None] = {}
+    for number, line in enumerate(path.read_text().splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        name, sep, value = stripped.removeprefix("export ").partition("=")
+        name = name.strip()
+        if not sep or not _ENV_NAME.fullmatch(name):
+            raise ValidationError(f"{path}:{number}: expected NAME=value with NAME in A-Z, 0-9, _")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if not value:
+            raise ValidationError(f"{path}:{number}: {name} has an empty value")
+        values[name] = value
+    if not values:
+        raise ValidationError(f"{path} sets no variables")
+    return values
+
+
+@secret_app.command("list")
+def secret_list(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., help="Custom Tool name."),
+) -> None:
+    """List the secret variables that have a saved value (never the values)."""
+    state = ctx.obj
+    with state.sdk_client() as client:
+        names = client.custom_tools.get(name).secret_env_names()
+    _secret_names(name, names, state.output, f"{name}: {len(names)} secret variable(s) set")
+
+
+@secret_app.command("set")
+def secret_set(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., help="Custom Tool name."),
+    variable: Optional[str] = typer.Argument(
+        None, help="Variable to set. Its value is read from --file, or from stdin."
+    ),
+    file: Optional[Path] = typer.Option(
+        None, "--file", exists=True, dir_okay=False, help="Read the value from this file."
+    ),
+    env_file: Optional[Path] = typer.Option(
+        None,
+        "--env-file",
+        exists=True,
+        dir_okay=False,
+        help="Set every NAME=value line of this file in one write.",
+    ),
+) -> None:
+    """Save secret values for a tool. The value never goes on the command line.
+
+    \b
+      echo -n "$OPENAI_API_KEY" | tamarind custom-tools secret set my-tool OPENAI_API_KEY
+      tamarind custom-tools secret set my-tool OPENAI_API_KEY --file key.txt
+      tamarind custom-tools secret set my-tool --env-file .env.secrets
+    """
+    state = ctx.obj
+    if env_file is not None:
+        if variable is not None or file is not None:
+            raise ValidationError(
+                "--env-file sets its own variables; leave out VARIABLE and --file."
+            )
+        values = _read_env_file(env_file)
+    else:
+        if variable is None:
+            raise ValidationError("Name the variable to set, or pass --env-file.")
+        if not _ENV_NAME.fullmatch(variable):
+            raise ValidationError("A variable name is A-Z, 0-9 and _, starting with a letter.")
+        values = {variable: _read_value(file)}
+    with state.sdk_client() as client:
+        names = client.custom_tools.get(name).set_secret_env(values)
+    _secret_names(name, names, state.output, f"saved {', '.join(sorted(values))} on {name}")
+
+
+@secret_app.command("clear")
+def secret_clear(
+    ctx: typer.Context,
+    name: str = typer.Argument(..., help="Custom Tool name."),
+    variable: str = typer.Argument(..., help="Variable whose saved value to clear."),
+    yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation."),
+) -> None:
+    """Clear one secret variable's saved value. Versions already built keep theirs."""
+    state = ctx.obj
+    output.confirm_destructive(
+        f"clear {variable} on Custom Tool '{name}'", yes=yes, mode=state.output
+    )
+    with state.sdk_client() as client:
+        names = client.custom_tools.get(name).clear_secret_env(variable)
+    _secret_names(name, names, state.output, f"cleared {variable} on {name}")

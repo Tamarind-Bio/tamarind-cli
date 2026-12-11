@@ -220,6 +220,25 @@ class CustomTool:
     def validate(self, folder: str | Path) -> ValidationReport:
         return validate_folder(folder)
 
+    def secret_env_names(self) -> tuple[str, ...]:
+        """The secret variables (config.json ``secretEnvVars``) that have a saved value. Values are never returned."""
+        return tuple(self._collection._transport.list_custom_tool_secret_env(self.name))
+
+    def set_secret_env(self, values: dict[str, str | None]) -> tuple[str, ...]:
+        """Set secret variables (``None`` clears one) in one write; return the names that have a value.
+
+        A change reaches runs at the tool's next build. Values can be replaced or cleared, never read back.
+        """
+        return tuple(
+            self._collection._transport.set_custom_tool_secret_env_values(self.name, dict(values))
+        )
+
+    def clear_secret_env(self, name: str) -> tuple[str, ...]:
+        """Clear one secret variable's saved value; return the names that still have one."""
+        return tuple(
+            self._collection._transport.clear_custom_tool_secret_env_value(self.name, name)
+        )
+
     def build(
         self,
         folder: str | Path,

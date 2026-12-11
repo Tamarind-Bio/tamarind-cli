@@ -58,6 +58,8 @@ class ValidationProblem:
 class ValidationReport:
     errors: tuple[ValidationProblem, ...] = ()
     warnings: tuple[ValidationProblem, ...] = ()
+    # config.json ``secretEnvVars``, read from the inspected snapshot.
+    secret_env_vars: tuple[str, ...] = ()
 
     @property
     def valid(self) -> bool:
@@ -102,6 +104,7 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
             "run.sh is recommended because the Custom Tool runtime invokes it directly",
         )
 
+    config: dict[str, object] = {}
     config_file = files.get("config.json")
     if config_file is None:
         error(
@@ -125,6 +128,8 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
             else:
                 if not isinstance(value, dict):
                     error("invalid_config", "config.json", "config.json must contain a JSON object")
+                else:
+                    config = value
 
     runtime_files = [
         source_file
@@ -132,7 +137,8 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
         if source_file.relative == "run.sh"
         or ("/" not in source_file.relative and source_file.path.suffix == ".py")
     ]
-    for candidate in runtime_files:
+    # A tool that lists hosts may call them; the server checks the list itself.
+    for candidate in [] if allowed_hosts(config) else runtime_files:
         if candidate.size > _MAX_NETWORK_SCAN_BYTES:
             continue
         try:
@@ -146,7 +152,37 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
             warning(
                 "runtime_network_access",
                 candidate.relative,
-                "Runtime network access is blocked; bake dependencies into the image or use platform inputs",
+                "Runtime network access is blocked unless config.json lists the host under "
+                "network.allowedHosts; bake dependencies into the image or use platform inputs",
             )
 
-    return ValidationReport(tuple(errors), tuple(warnings))
+    return ValidationReport(tuple(errors), tuple(warnings), _secret_env_vars(config))
+
+
+def _secret_env_vars(config: dict[str, object]) -> tuple[str, ...]:
+    names = config.get("secretEnvVars")
+    return tuple(n for n in names if isinstance(n, str)) if isinstance(names, list) else ()
+
+
+def allowed_hosts(config: dict[str, object]) -> list[str]:
+    network = config.get("network")
+    hosts = network.get("allowedHosts") if isinstance(network, dict) else None
+    return [h for h in hosts if isinstance(h, str)] if isinstance(hosts, list) else []
+
+
+def unset_secret_env_problems(
+    listed: tuple[str, ...], saved: tuple[str, ...]
+) -> tuple[ValidationProblem, ...]:
+    """A build is refused while ``secretEnvVars`` lists a name with no saved value."""
+    return tuple(
+        ValidationProblem(
+            code="secret_env_unset",
+            path="config.json",
+            message=(
+                f"{name} has no saved value; set it with "
+                f"`tamarind custom-tools secret set <tool> {name}` or in the tool's Config tab"
+            ),
+        )
+        for name in listed
+        if name not in saved
+    )

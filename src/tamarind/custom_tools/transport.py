@@ -22,6 +22,12 @@ from tamarind.custom_tools._generated.models.public_custom_tool_memory import (
 from tamarind.custom_tools._generated.models.public_custom_tool_status import (
     PublicCustomToolStatus as GeneratedToolStatus,
 )
+from tamarind.custom_tools._generated.models.public_set_secret_env_value_request import (
+    PublicSetSecretEnvValueRequest as SetSecretEnvValueModel,
+)
+from tamarind.custom_tools._generated.models.public_set_secret_env_values_request import (
+    PublicSetSecretEnvValuesRequest as SetSecretEnvValuesModel,
+)
 from tamarind.custom_tools._generated.models.public_update_custom_tool_request import (
     PublicUpdateCustomToolRequest as UpdateModel,
 )
@@ -35,14 +41,18 @@ from tamarind.http import HTTPClient
 from ._generated.api.custom_tools import (
     build_custom_tool,
     cancel_custom_tool_build,
+    clear_custom_tool_secret_env_value,
     create_custom_tool,
     create_custom_tool_upload,
     delete_custom_tool,
     get_custom_tool,
     list_custom_tool_build_logs,
+    list_custom_tool_secret_env,
     list_custom_tool_versions,
     list_custom_tools,
     publish_custom_tool,
+    set_custom_tool_secret_env_value,
+    set_custom_tool_secret_env_values,
     update_custom_tool,
     validate_custom_tool_config,
 )
@@ -75,6 +85,10 @@ _BUILD_CUSTOM_TOOL_VERSION = _Operation(build_custom_tool, 202)
 _CANCEL_CUSTOM_TOOL_BUILD = _Operation(cancel_custom_tool_build, 200)
 _LIST_CUSTOM_TOOL_BUILD_LOGS = _Operation(list_custom_tool_build_logs, 200)
 _PUBLISH_CUSTOM_TOOL_VERSION = _Operation(publish_custom_tool, 200)
+_LIST_CUSTOM_TOOL_SECRET_ENV = _Operation(list_custom_tool_secret_env, 200)
+_SET_CUSTOM_TOOL_SECRET_ENV_VALUES = _Operation(set_custom_tool_secret_env_values, 200)
+_SET_CUSTOM_TOOL_SECRET_ENV_VALUE = _Operation(set_custom_tool_secret_env_value, 200)
+_CLEAR_CUSTOM_TOOL_SECRET_ENV_VALUE = _Operation(clear_custom_tool_secret_env_value, 200)
 # Declared so the generation test can pin its success status; the SDK does not call it yet.
 _VALIDATE_CUSTOM_TOOL_CONFIG = _Operation(validate_custom_tool_config, 200)
 
@@ -89,6 +103,10 @@ _MODEL_OPERATIONS = (
     _CANCEL_CUSTOM_TOOL_BUILD,
     _LIST_CUSTOM_TOOL_BUILD_LOGS,
     _PUBLISH_CUSTOM_TOOL_VERSION,
+    _LIST_CUSTOM_TOOL_SECRET_ENV,
+    _SET_CUSTOM_TOOL_SECRET_ENV_VALUES,
+    _SET_CUSTOM_TOOL_SECRET_ENV_VALUE,
+    _CLEAR_CUSTOM_TOOL_SECRET_ENV_VALUE,
     _VALIDATE_CUSTOM_TOOL_CONFIG,
 )
 
@@ -218,6 +236,51 @@ class GeneratedCustomToolsTransport:
             ),
             timeout,
         )
+
+    # Secret variables are write-only: these send values and get back only the names that have one.
+    def list_custom_tool_secret_env(self, name: str, *, timeout: float | None = None) -> list[str]:
+        wire = self._sync(
+            _LIST_CUSTOM_TOOL_SECRET_ENV,
+            list_custom_tool_secret_env._get_kwargs(name=name),
+            timeout,
+        )
+        return list(wire["names"])
+
+    def set_custom_tool_secret_env_values(
+        self, name: str, values: dict[str, str | None], *, timeout: float | None = None
+    ) -> list[str]:
+        wire = self._sync(
+            _SET_CUSTOM_TOOL_SECRET_ENV_VALUES,
+            set_custom_tool_secret_env_values._get_kwargs(
+                name=name, body=SetSecretEnvValuesModel.from_dict({"values": values})
+            ),
+            timeout,
+        )
+        return list(wire["names"])
+
+    def set_custom_tool_secret_env_value(
+        self, name: str, variable: str, value: str, *, timeout: float | None = None
+    ) -> list[str]:
+        wire = self._sync(
+            _SET_CUSTOM_TOOL_SECRET_ENV_VALUE,
+            set_custom_tool_secret_env_value._get_kwargs(
+                name=name,
+                variable=variable,
+                body=SetSecretEnvValueModel.from_dict({"value": value}),
+            ),
+            timeout,
+        )
+        return list(wire["names"])
+
+    def clear_custom_tool_secret_env_value(
+        self, name: str, variable: str, *, timeout: float | None = None
+    ) -> list[str]:
+        wire = self._sync(
+            _CLEAR_CUSTOM_TOOL_SECRET_ENV_VALUE,
+            clear_custom_tool_secret_env_value._get_kwargs(name=name, variable=variable),
+            timeout,
+        )
+        return list(wire["names"])
 
     def create_custom_tool_upload(
         self, name: str, *, etag: str | None = None, timeout: float | None = None
