@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- `tamarind custom-tools secret set|list|clear`: save a tool's secret variables (`secretEnvVars`)
+  without the website. A value is read from stdin or `--file`, never a command-line argument, and
+  `--env-file` sets several in one write; only names are ever shown. From Python:
+  `tool.set_secret_env`, `tool.secret_env_names`, `tool.clear_secret_env`.
+  `custom-tools validate --tool NAME` warns about listed names with no saved value, and no longer
+  warns about network calls when `config.json` lists `network.allowedHosts`.
 - Custom tools can run on `H100` (`gpu_type="H100"`, config.json `gpuType: H100`,
   `@tm.training_run(gpu="H100")`), including 4 per training run with `gpu_count=4`. The generated
   Custom Tools and v1 clients are resynced from the website: they accept and return H100, and also

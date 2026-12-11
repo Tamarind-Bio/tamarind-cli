@@ -39,11 +39,11 @@ class PublicUpdateCustomToolRequest:
         functions (list[str] | None | Unset): Short capability labels used for discovery. Omit or pass null to leave
             them unchanged; pass an empty list to clear them.
         gpu_count (None | PublicUpdateCustomToolRequestGpuCountType0 | Unset): Number of GPUs of `gpuType` allocated to
-            each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, or H100 and must be
-            enabled for your organization.
+            each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, H100, or H200 and
+            must be enabled for your organization.
         gpu_type (None | PublicUpdateCustomToolRequestGpuTypeType0 | Unset): GPU allocated to each run: "None", T4, L4,
-            L40S, A100, or H100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on
-            L4.
+            L40S, A100, H100, H200, or RTX-PRO-6000. Omit or pass null to leave it unchanged. A10 is retired: it is still
+            accepted and runs on L4.
         home_disk_gi (int | None | Unset): Writable home-disk capacity in GiB. Omit or pass null to leave it unchanged.
         memory (None | PublicUpdateCustomToolRequestMemoryType0 | Unset): Memory allocated to each run. Omit or pass
             null to leave it unchanged. At most "180Gi", except "448Gi" when gpuType is "None" and "192Gi" when gpuType is

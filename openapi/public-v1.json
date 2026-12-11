@@ -1,6 +1,16 @@
 {
   "components": {
     "responses": {
+      "BadRequest": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/PublicProblem"
+            }
+          }
+        },
+        "description": "The request is valid HTTP but uses an unsupported parameter combination."
+      },
       "Conflict": {
         "content": {
           "application/problem+json": {
@@ -40,6 +50,25 @@
           }
         },
         "description": "The supplied current-resource validator is stale. Refetch the affected resource, confirm the mutation is still desired, and retry with its new ETag."
+      },
+      "ServiceUnavailable": {
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/PublicProblem"
+            }
+          }
+        },
+        "description": "The operation could not be served. Read `retryable` in the response body before retrying: `true` means the same request can succeed later (honour `Retry-After` when present), `false` means it will not resolve on its own. When `retryable` is absent, treat the condition as transient and back off.",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait before retrying, sent only when a retry is expected to help. Its ABSENCE on a 503 is meaningful \u2014 check `retryable` in the body.",
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        }
       },
       "Unauthorized": {
         "content": {
@@ -248,7 +277,7 @@
           },
           "gpuCount": {
             "default": 1,
-            "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, or H100 and must be enabled for your organization.",
+            "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, H100, or H200 and must be enabled for your organization.",
             "enum": [
               1,
               4
@@ -258,7 +287,7 @@
           },
           "gpuType": {
             "default": "None",
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, or H100. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, or RTX-PRO-6000. Defaults to \"None\". A10 is retired: it is still accepted and runs on L4.",
             "enum": [
               "None",
               "T4",
@@ -266,7 +295,9 @@
               "L40S",
               "A10",
               "A100",
-              "H100"
+              "H100",
+              "H200",
+              "RTX-PRO-6000"
             ],
             "title": "Gputype",
             "type": "string"
@@ -415,7 +446,9 @@
               "L40S",
               "A10",
               "A100",
-              "H100"
+              "H100",
+              "H200",
+              "RTX-PRO-6000"
             ],
             "title": "Gputype",
             "type": "string"
@@ -618,7 +651,9 @@
               "L40S",
               "A10",
               "A100",
-              "H100"
+              "H100",
+              "H200",
+              "RTX-PRO-6000"
             ],
             "title": "Gputype",
             "type": "string"
@@ -872,6 +907,67 @@
         "title": "PublicProblem",
         "type": "object"
       },
+      "PublicSecretEnvStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "description": "The secret variables that have a saved value, sorted. Values are never returned.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "title": "PublicSecretEnvStatus",
+        "type": "object"
+      },
+      "PublicSetSecretEnvValueRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "description": "The value: a non-empty string of at most 8 KiB with no NUL character. It is stored write-only and never returned by any route.",
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "PublicSetSecretEnvValueRequest",
+        "type": "object"
+      },
+      "PublicSetSecretEnvValuesRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Variable names mapped to their new values; `null` clears one. Applied as one write: every name and value is checked first, and nothing is saved if one is refused. Names not listed keep their values.",
+            "maxProperties": 50,
+            "minProperties": 1,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "PublicSetSecretEnvValuesRequest",
+        "type": "object"
+      },
       "PublicUpdateCustomToolRequest": {
         "additionalProperties": false,
         "properties": {
@@ -988,7 +1084,7 @@
                 "type": "null"
               }
             ],
-            "description": "Number of GPUs of `gpuType` allocated to each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, or H100 and must be enabled for your organization.",
+            "description": "Number of GPUs of `gpuType` allocated to each run. Omit or pass null to leave it unchanged. More than 1 requires gpuType L40S, A100, H100, or H200 and must be enabled for your organization.",
             "title": "Gpucount"
           },
           "gpuType": {
@@ -1001,7 +1097,9 @@
                   "L40S",
                   "A10",
                   "A100",
-                  "H100"
+                  "H100",
+                  "H200",
+                  "RTX-PRO-6000"
                 ],
                 "type": "string"
               },
@@ -1009,7 +1107,7 @@
                 "type": "null"
               }
             ],
-            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, or H100. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
+            "description": "GPU allocated to each run: \"None\", T4, L4, L40S, A100, H100, H200, or RTX-PRO-6000. Omit or pass null to leave it unchanged. A10 is retired: it is still accepted and runs on L4.",
             "title": "Gputype"
           },
           "homeDiskGi": {
@@ -2123,6 +2221,278 @@
           }
         },
         "summary": "Publish a custom tool version",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      }
+    },
+    "/custom-tools/{name}/secret-env": {
+      "get": {
+        "description": "The tool's secret variables (`secretEnvVars`) that have a saved value. Values are never returned.\n\nA build is refused while `secretEnvVars` lists a name with no saved value.",
+        "operationId": "listCustomToolSecretEnv",
+        "parameters": [
+          {
+            "description": "The custom tool name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The custom tool name.",
+              "maxLength": 50,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSecretEnvStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List secret variables with a value",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      },
+      "put": {
+        "description": "Set or clear several secret variables in one write, and return the names that have a value.\n\nUse this rather than parallel single-variable calls: those each rewrite the tool's saved values and can lose\none another's change.\n\nA change reaches runs at the tool's next build, which copies the saved values into the new version; versions\nalready built keep theirs. Only someone who can edit the tool may call this.",
+        "operationId": "setCustomToolSecretEnvValues",
+        "parameters": [
+          {
+            "description": "The custom tool name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The custom tool name.",
+              "maxLength": 50,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSetSecretEnvValuesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSecretEnvStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Set several secret variables",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      }
+    },
+    "/custom-tools/{name}/secret-env/{variable}": {
+      "delete": {
+        "description": "Clear one secret variable's saved value, and return the names that still have one.\n\nClearing a variable with no value changes nothing.\n\nA change reaches runs at the tool's next build, which copies the saved values into the new version; versions\nalready built keep theirs. Only someone who can edit the tool may call this.",
+        "operationId": "clearCustomToolSecretEnvValue",
+        "parameters": [
+          {
+            "description": "The custom tool name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The custom tool name.",
+              "maxLength": 50,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A variable the tool's config.json lists in `secretEnvVars`.",
+            "in": "path",
+            "name": "variable",
+            "required": true,
+            "schema": {
+              "description": "A variable the tool's config.json lists in `secretEnvVars`.",
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "title": "Variable",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSecretEnvStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Clear a secret variable",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      },
+      "put": {
+        "description": "Save one secret variable's value, replacing any earlier one, and return the names that have a value.\n\nSetting the same value again changes nothing.\n\nA change reaches runs at the tool's next build, which copies the saved values into the new version; versions\nalready built keep theirs. Only someone who can edit the tool may call this.",
+        "operationId": "setCustomToolSecretEnvValue",
+        "parameters": [
+          {
+            "description": "The custom tool name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The custom tool name.",
+              "maxLength": 50,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A variable the tool's config.json lists in `secretEnvVars`.",
+            "in": "path",
+            "name": "variable",
+            "required": true,
+            "schema": {
+              "description": "A variable the tool's config.json lists in `secretEnvVars`.",
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "title": "Variable",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSetSecretEnvValueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSecretEnvStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Set a secret variable",
         "tags": [
           "custom-tools"
         ],
