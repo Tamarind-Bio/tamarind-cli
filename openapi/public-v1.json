@@ -1,16 +1,6 @@
 {
   "components": {
     "responses": {
-      "BadRequest": {
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/PublicProblem"
-            }
-          }
-        },
-        "description": "The request is valid HTTP but uses an unsupported parameter combination."
-      },
       "Conflict": {
         "content": {
           "application/problem+json": {
@@ -2258,9 +2248,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
@@ -2322,9 +2309,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -2393,9 +2377,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -2472,9 +2453,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
