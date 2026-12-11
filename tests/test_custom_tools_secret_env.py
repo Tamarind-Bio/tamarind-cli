@@ -7,6 +7,7 @@ import os
 from types import SimpleNamespace
 
 import httpx
+import pytest
 import respx
 from typer.testing import CliRunner
 
@@ -174,7 +175,12 @@ def test_validate_with_a_tool_names_unset_secrets(monkeypatch, tmp_path) -> None
 def test_secret_names_come_from_the_checked_snapshot_only(tmp_path) -> None:
     _source(tmp_path, {"secretEnvVars": ["API_KEY", 3]})
     assert validate_folder(tmp_path).secret_env_vars == ("API_KEY",)
-    # A config.json that source checks reject is never opened again (a FIFO would block).
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
+def test_a_rejected_config_is_never_reopened(tmp_path) -> None:
+    _source(tmp_path, {"secretEnvVars": ["API_KEY"]})
+    # A FIFO config.json fails the source checks; reading it again would block.
     (tmp_path / "config.json").unlink()
     os.mkfifo(tmp_path / "config.json")
     result = runner.invoke(app, ["--json", "custom-tools", "validate", str(tmp_path)], env=ENV)
