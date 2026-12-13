@@ -33,7 +33,9 @@ from tamarind.finetune.runtime import (
     evaluate,
     hyperparameters,
     is_platform,
+    latest_checkpoint,
     log,
+    resume_dir,
     run_dir,
 )
 from tamarind.finetune.spec import Bool, Choice, FinetuneSpecError, Float, Int, Str
@@ -53,9 +55,11 @@ __all__ = [
     "hyperparameters",
     "is_platform",
     "is_predicting",
+    "latest_checkpoint",
     "log",
     "log_dataset",
     "predictor",
+    "resume_dir",
     "run_dir",
     "splitter",
     "training_run",

@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- `tm.latest_checkpoint()` and `tm.resume_dir()`: on a retried attempt (the platform retries a run whose
+  machine was lost and restores the last complete checkpoint the earlier attempt uploaded), the restored
+  checkpoint to load and the directory it was restored into (`TAMARIND_RESUME_DIR`). Both return `None`
+  on a fresh run and never raise.
 - `tamarind custom-tools secret set|list|clear`: save a tool's secret variables (`secretEnvVars`)
   without the website. A value is read from stdin or `--file`, never a command-line argument, and
   `--env-file` sets several in one write; only names are ever shown. From Python:

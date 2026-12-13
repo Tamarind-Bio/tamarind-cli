@@ -51,6 +51,8 @@ _FINETUNE_EXPORTS = frozenset(
         "evaluate",
         "artifact_dir",
         "run_dir",
+        "resume_dir",
+        "latest_checkpoint",
         "is_platform",
         "is_predicting",
         "Float",
