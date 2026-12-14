@@ -543,18 +543,20 @@ def latest_checkpoint() -> Path | None:
         if start is not None:
             model.load(start)
 
-    Read from the restored ``checkpoints.jsonl`` (the newest record whose directory exists and holds a
-    file), else the restored directory with the highest step. Frameworks that resume on their own from a
-    checkpoint directory (NeMo AutoModel, Lightning's ``ckpt_path``) can be pointed at ``resume_dir()``
-    instead. Never raises.
+    Read from the restored ``checkpoints.jsonl``: the LAST record whose directory was restored and holds a
+    file. ``tm.checkpoint`` appends a record as each checkpoint starts, so file order is save order, whether
+    or not a record has a ``step``; steps and timestamps are never compared with each other. With no usable
+    record, the restored directory with the highest step in its name. Frameworks that resume on their own
+    from a checkpoint directory (NeMo AutoModel, Lightning's ``ckpt_path``) can be pointed at
+    ``resume_dir()`` instead. Never raises.
     """
     root = resume_dir()
     if root is None:
         return None
     try:
-        candidates: list[tuple[float, Path]] = []
         records = run_dir() / CHECKPOINTS_FILENAME
         if records.is_file():
+            latest: Path | None = None
             for line in records.read_text().splitlines():
                 try:
                     record = json.loads(line)
@@ -564,18 +566,15 @@ def latest_checkpoint() -> Path | None:
                     continue
                 path = root / Path(record["path"]).name
                 if _holds_a_file(path):
-                    order = (
-                        record.get("step")
-                        if isinstance(record.get("step"), int)
-                        else record.get("time", 0)
-                    )
-                    candidates.append((float(order or 0), path))
-        if not candidates:
-            for path in root.iterdir():
-                step = _step_in(path.name)
-                if step is not None and _holds_a_file(path):
-                    candidates.append((float(step), path))
-        return max(candidates, key=lambda item: item[0])[1] if candidates else None
+                    latest = path  # a later line is a later save
+            if latest is not None:
+                return latest
+        stepped = [
+            (step, path)
+            for path in root.iterdir()
+            if (step := _step_in(path.name)) is not None and _holds_a_file(path)
+        ]
+        return max(stepped, key=lambda item: item[0])[1] if stepped else None
     except Exception as exc:  # noqa: BLE001 - resuming must never end a training run
         print(f"[tamarind] could not find the checkpoint to resume from: {exc}", file=sys.stderr)
         return None

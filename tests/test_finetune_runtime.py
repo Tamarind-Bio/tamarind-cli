@@ -871,9 +871,9 @@ def test_latest_checkpoint_follows_the_restored_records(
 ):
     root = _restored(tmp_path, monkeypatch, ["step-00000062", "step-00000189"])
     records = [
-        {"path": "/app/out/checkpoints/step-00000189", "step": 189},
         {"path": "/app/out/checkpoints/step-00000062", "step": 62},
-        {"path": "/app/out/checkpoints/step-00000300", "step": 300},  # not restored
+        {"path": "/app/out/checkpoints/step-00000189", "step": 189},
+        {"path": "/app/out/checkpoints/step-00000300", "step": 300},  # saved last, not restored
     ]
     (tmp_path / "out" / "checkpoints.jsonl").write_text(
         "".join(json.dumps(r) + "\n" for r in records)
@@ -894,3 +894,24 @@ def test_a_missing_resume_dir_is_none(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setenv(runtime.ENV_RESUME_DIR, str(tmp_path / "nowhere"))
     assert tm.resume_dir() is None
     assert tm.latest_checkpoint() is None
+
+
+def test_latest_checkpoint_never_compares_a_step_with_a_timestamp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """tm.checkpoint() then tm.checkpoint(step=100): the stepped one is newer, though 100 < any timestamp."""
+    root = _restored(tmp_path, monkeypatch, ["ckpt-0000", "step-00000100"])
+    records = [
+        {"time": 1_800_000_000.0, "path": "/app/out/checkpoints/ckpt-0000"},
+        {"time": 1_800_000_060.0, "path": "/app/out/checkpoints/step-00000100", "step": 100},
+    ]
+    (tmp_path / "out" / "checkpoints.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in records)
+    )
+    assert tm.latest_checkpoint() == root / "step-00000100"
+
+    # And the other way round: a stepped save followed by an unstepped one.
+    (tmp_path / "out" / "checkpoints.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in reversed(records))
+    )
+    assert tm.latest_checkpoint() == root / "ckpt-0000"
