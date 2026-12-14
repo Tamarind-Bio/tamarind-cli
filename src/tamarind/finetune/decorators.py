@@ -56,6 +56,7 @@ def training_run(
     gpu_count: int | None = None,
     memory: str | None = None,
     cpu: int | None = None,
+    training_timeout_hours: float | None = None,
     timeout_hours: float | None = None,
     hyperparameters: Mapping[str, Any] | None = None,
     objective: Any = None,
@@ -64,7 +65,7 @@ def training_run(
 ) -> Callable[[F], F]:
     """Mark the function the platform invokes to train.
 
-        @tm.training_run(gpu="A100", timeout_hours=12,
+        @tm.training_run(gpu="A100", training_timeout_hours=12,
                          hyperparameters={"lr": tm.Float(1e-4, 1e-6, 1e-2), "epochs": tm.Int(10)},
                          objective=("val/spearman", "max"), artifact="checkpoints/best")
         def main():
@@ -76,6 +77,10 @@ def training_run(
     `gpuCount`): 1 or 4, on "L40S", "A100" and "H100" only. The platform checks it, and it gives the run
     the GPUs, not the processes: the script starts one process per GPU itself (torchrun, say),
     and `tm.log` and `tm.checkpoint` then write from rank 0 only.
+    `training_timeout_hours` caps each training run of the tool (`finetune.trainingTimeoutHours`);
+    it does not cap prediction jobs that serve the trained model, which config.json
+    `maxRuntimeSeconds` caps like any other job. `timeout_hours` is its old name, still accepted;
+    giving both with different values raises FinetuneSpecError.
     `hyperparameters` become submit-form settings and the sweep axes; the script reads the
     chosen values with `tm.hyperparameters()`. `objective` names the metric, and whether higher
     ("max") or lower ("min") is better, that picks which `tm.checkpoint` becomes the model.
@@ -86,6 +91,7 @@ def training_run(
     across runs) or ``{"type": "scatter", "metric": m, "x": hyperparameter}``.
     """
     block = _spec.training_run_block(
+        training_timeout_hours=training_timeout_hours,
         timeout_hours=timeout_hours,
         hyperparameters=hyperparameters,
         objective=objective,
