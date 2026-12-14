@@ -207,19 +207,24 @@ def get_result(
 
 
 def upload_file_url(
-    client: HTTPClient, *, filename: str, content_type: str = "application/octet-stream"
+    client: HTTPClient,
+    *,
+    filename: str,
+    content_type: str = "application/octet-stream",
+    size_bytes: int | None = None,
 ) -> dict:
     """POST /getPresignedUploadUrl — returns {uploadUrl, headUrl, key, bucket}.
 
     PUT the file bytes directly to ``uploadUrl`` with a matching ``Content-Type``
     header (the presigned signature covers the content type). This uploads
     straight to S3, bypassing the API's request-body size limit. With v1 on for the
-    key, the link is v1's (uploadFile) and the answer is ``{uploadUrl, key}``: v1 has
-    no ``headUrl`` or ``bucket``.
+    key and ``size_bytes`` given, the link is v1's (uploadFile) for a file of exactly
+    that many bytes, and the answer is ``{uploadUrl, key}``: v1 has no ``headUrl`` or
+    ``bucket``. Without ``size_bytes`` the link is classic's, which takes any size.
     """
     from ._v1 import signed_upload
 
-    routed = signed_upload.upload_url(client, filename, content_type)
+    routed = signed_upload.upload_url(client, filename, content_type, size_bytes)
     if routed is not None:
         return routed
     return client.post_json(
