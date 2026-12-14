@@ -82,6 +82,7 @@ file and line.
 | `tm.log_dataset(rows, role="validation", name=, key=)` | Records which rows the run trained, validated or tested on: a fingerprint, a row count and a name, never the rows. See Datasets. On several GPUs, rank 0 only |
 | `tm.base_model("facebook/esm2_t33_650M_UR50D")` | Records which pretrained model the run finetuned from, for the trained model's "Base model" column. See Base model. On several GPUs, rank 0 only |
 | `tm.evaluate(predictions, truths)` | Calls your `@tm.evaluator` |
+| `tm.latest_checkpoint()` / `tm.resume_dir()` | On a retried attempt, the checkpoint (and the directory) the platform restored from the attempt before; `None` on a fresh run. See Resuming after a lost machine |
 | `tm.artifact_dir()` / `tm.run_dir()` | Where the model and the run's outputs go (`/app/out/...` on the platform, `./tamarind_run/...` locally) |
 | `tm.is_platform()` | True inside a Tamarind run |
 | `tm.is_predicting()` | True when the run serves a trained model instead of training one (see Prediction mode) |
@@ -110,6 +111,24 @@ model.save(tm.checkpoint(step=step, metrics=metrics))
 - A `path` you pass (`tm.checkpoint("epoch_3", ...)`) is used as given and never deleted; it is still a candidate for the model.
 
 Training past the best checkpoint is normal: you only know a checkpoint was the best once later ones fail to beat it. The latest checkpoint is kept for resuming or training longer.
+
+### Resuming after a lost machine
+
+When a run's machine is lost (a node failure or an eviction), the platform retries it. While the run goes,
+the platform uploads each checkpoint directory once it is complete (never one still being written), and
+before the retry starts it restores the latest complete one into the run's `checkpoints/` directory, with
+`checkpoints.jsonl` trimmed to what was restored. Load it to continue where the run stopped:
+
+```python
+start = tm.latest_checkpoint()   # None on a fresh run
+if start is not None:
+    model.load(start)
+```
+
+`tm.resume_dir()` is the restored `checkpoints/` directory (`TAMARIND_RESUME_DIR`), for a framework that
+resumes from a checkpoint directory on its own. Save a checkpoint by writing into a new directory and
+leaving it alone afterwards: the platform treats a directory that changed in the last 30 seconds, or one
+named `*.incomplete` / beside a `<name>.incomplete` marker, as unfinished and does not upload it.
 
 ## Base model
 

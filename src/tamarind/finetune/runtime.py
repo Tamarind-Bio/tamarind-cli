@@ -19,6 +19,7 @@ records from rank 0 only: see :func:`_is_main_process`.
 from __future__ import annotations
 
 import json
+import re
 import math
 import os
 from pathlib import Path
@@ -512,6 +513,76 @@ def checkpoint(
         except Exception as exc:  # noqa: BLE001
             print(f"[tamarind] could not tidy old checkpoints: {exc}", file=sys.stderr)
     return target
+
+
+#: Set by the platform on a retried attempt: where the previous attempt's checkpoints were restored.
+ENV_RESUME_DIR = "TAMARIND_RESUME_DIR"
+
+
+def resume_dir() -> Path | None:
+    """The directory a previous attempt's checkpoints were restored into, or None on a fresh run.
+
+    When a job's machine is lost, the platform retries it and restores the last COMPLETE checkpoint the
+    earlier attempt uploaded into the run's ``checkpoints/`` directory before your script starts. Never
+    raises.
+    """
+    raw = os.environ.get(ENV_RESUME_DIR)
+    if not raw:
+        return None
+    path = Path(raw)
+    try:
+        return path if path.is_dir() and not path.is_symlink() else None
+    except OSError:
+        return None
+
+
+def latest_checkpoint() -> Path | None:
+    """The newest restored checkpoint directory to resume from, or None on a fresh run.
+
+        start = tm.latest_checkpoint()
+        if start is not None:
+            model.load(start)
+
+    Read from the restored ``checkpoints.jsonl``: the LAST record whose directory was restored and holds a
+    file. ``tm.checkpoint`` appends a record as each checkpoint starts, so file order is save order, whether
+    or not a record has a ``step``; steps and timestamps are never compared with each other. With no usable
+    record, the restored directory with the highest step in its name. Frameworks that resume on their own
+    from a checkpoint directory (NeMo AutoModel, Lightning's ``ckpt_path``) can be pointed at
+    ``resume_dir()`` instead. Never raises.
+    """
+    root = resume_dir()
+    if root is None:
+        return None
+    try:
+        records = run_dir() / CHECKPOINTS_FILENAME
+        if records.is_file():
+            latest: Path | None = None
+            for line in records.read_text().splitlines():
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+                    continue
+                path = root / Path(record["path"]).name
+                if _holds_a_file(path):
+                    latest = path  # a later line is a later save
+            if latest is not None:
+                return latest
+        stepped = [
+            (step, path)
+            for path in root.iterdir()
+            if (step := _step_in(path.name)) is not None and _holds_a_file(path)
+        ]
+        return max(stepped, key=lambda item: item[0])[1] if stepped else None
+    except Exception as exc:  # noqa: BLE001 - resuming must never end a training run
+        print(f"[tamarind] could not find the checkpoint to resume from: {exc}", file=sys.stderr)
+        return None
+
+
+def _step_in(name: str) -> int | None:
+    match = re.findall(r"(?:step|ckpt)[_-]?0*(\d+)", name, flags=re.IGNORECASE)
+    return int(match[-1]) if match else None
 
 
 def base_model(name: str) -> None:
