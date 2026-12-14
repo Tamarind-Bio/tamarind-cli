@@ -17,7 +17,7 @@ takes a lock on a second file first, and looks at the first again once it holds 
 commands running at once renew once.
 
 When the server refuses a renewal (``invalid_grant``), the sign-in is over: the period
-ended, the admin switched it off, the person left, or they signed out elsewhere. The stored
+ended, the person left, or they signed out elsewhere. The stored
 values are dropped, the entry is marked ended and nothing asks the server again until the
 person signs in anew.
 
