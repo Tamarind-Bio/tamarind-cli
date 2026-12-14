@@ -52,6 +52,12 @@
   staging); a browser sign-in stays on the website's address.
 
 ### Changed
+- `@tm.training_run(training_timeout_hours=12)` is the new name for `timeout_hours=`, and the
+  `finetune` block it describes carries `trainingTimeoutHours` instead of `timeoutHours`. It caps
+  training runs only; a prediction job serving the trained model is capped by config.json
+  `maxRuntimeSeconds`, like any other job. `timeout_hours=` is still accepted; giving both is fine
+  when they agree and raises `FinetuneSpecError` when they differ. Needs the platform build that
+  reads `training_timeout_hours=` / `trainingTimeoutHours`.
 - v1 calls weighted hours "compute hours" now (tamarind-website#8549). The fields are renamed in
   the v1 API, the SDK and `tamarind` v1 commands: `weightedHours` is `computeHours` (jobs, batches,
   estimates, pipeline estimates, benchmark estimates), `weightedHoursBudget` is

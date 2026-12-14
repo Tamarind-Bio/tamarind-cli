@@ -915,3 +915,56 @@ def test_latest_checkpoint_never_compares_a_step_with_a_timestamp(
         "".join(json.dumps(r) + "\n" for r in reversed(records))
     )
     assert tm.latest_checkpoint() == root / "ckpt-0000"
+
+
+# ---- training timeout ----
+
+
+def test_old_timeout_hours_goes_on_the_block_as_training_timeout_hours() -> None:
+    @tm.training_run(timeout_hours=12)
+    def main():
+        return None
+
+    block = decorators.registered("training_run")["block"]
+    assert block["trainingTimeoutHours"] == 12
+    assert "timeoutHours" not in block
+
+
+def test_training_timeout_hours_goes_on_the_block() -> None:
+    @tm.training_run(training_timeout_hours=6.5)
+    def main():
+        return None
+
+    block = decorators.registered("training_run")["block"]
+    assert block["trainingTimeoutHours"] == 6.5
+    assert "timeoutHours" not in block
+
+
+def test_training_timeout_hours_and_its_old_name_may_agree() -> None:
+    @tm.training_run(training_timeout_hours=12, timeout_hours=12)
+    def main():
+        return None
+
+    assert decorators.registered("training_run")["block"]["trainingTimeoutHours"] == 12
+
+
+def test_training_timeout_hours_and_its_old_name_must_not_differ() -> None:
+    with pytest.raises(FinetuneSpecError) as excinfo:
+        tm.training_run(training_timeout_hours=12, timeout_hours=6)
+    message = str(excinfo.value)
+    assert "training_timeout_hours" in message
+    assert "timeout_hours is the old name, still accepted" in message
+
+
+def test_no_training_timeout_leaves_the_key_off_the_block() -> None:
+    @tm.training_run()
+    def main():
+        return None
+
+    assert "trainingTimeoutHours" not in decorators.registered("training_run")["block"]
+
+
+@pytest.mark.parametrize("kwarg", ["training_timeout_hours", "timeout_hours"])
+def test_a_training_timeout_must_be_a_number(kwarg: str) -> None:
+    with pytest.raises(FinetuneSpecError, match=f"{kwarg} must be a number"):
+        tm.training_run(**{kwarg: "12"})  # type: ignore[arg-type]

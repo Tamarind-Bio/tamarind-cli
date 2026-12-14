@@ -14,7 +14,7 @@ import tamarind as tm
 
 @tm.training_run(
     gpu="A100",
-    timeout_hours=12,
+    training_timeout_hours=12,
     hyperparameters={
         "lr": tm.Float(1e-4, 1e-6, 1e-2),
         "epochs": tm.Int(10),
@@ -50,10 +50,15 @@ if __name__ == "__main__":
 
 | Decorator | On | What the platform does with it |
 |---|---|---|
-| `@tm.training_run` | the function to invoke | Schedules the run with `gpu`/`gpu_count`/`memory`/`cpu`, caps it at `timeout_hours`, offers each hyperparameter as a submit setting and a sweep axis, registers the best checkpoint by `objective` as the model (or the `artifact` directory when the run saved no checkpoints) |
+| `@tm.training_run` | the function to invoke | Schedules the run with `gpu`/`gpu_count`/`memory`/`cpu`, caps each training run at `training_timeout_hours`, offers each hyperparameter as a submit setting and a sweep axis, registers the best checkpoint by `objective` as the model (or the `artifact` directory when the run saved no checkpoints) |
 | `@tm.predictor` | a class with `load()` and `predict()` | Serves the artifact as a tool with the declared `inputs` and `outputs`; `embed()` is optional |
 | `@tm.evaluator` | `score(predictions, truths)` | The same scoring for validation during training and for benchmarks |
 | `@tm.splitter` | `split(dataset)` | A custom train/validation split. Calling it records the datasets it produced (see Datasets) |
+
+`training_timeout_hours` (`trainingTimeoutHours` in the block) caps training runs only. A
+prediction job that serves a trained model is capped by config.json `maxRuntimeSeconds`, like any
+other job of the tool. `timeout_hours` (`timeoutHours`) is the old name and is still accepted;
+giving both is fine when they agree, and refused when they differ.
 
 `memory` must be one of the platform's sizes: 8Gi, 12Gi, 24Gi, 32Gi, 48Gi, 64Gi, 90Gi, 96Gi, 128Gi,
 180Gi, 192Gi, 256Gi, 384Gi or 448Gi. `cpu` and `memory` go up to 8 cores and 180Gi, except with no GPU
@@ -214,7 +219,7 @@ the page says so.
 `gpu_count` gives each training run several GPUs of the tool's one type:
 
 ```python
-@tm.training_run(gpu="A100", gpu_count=4, timeout_hours=12, objective=("val/spearman", "max"))
+@tm.training_run(gpu="A100", gpu_count=4, training_timeout_hours=12, objective=("val/spearman", "max"))
 def main(): ...
 ```
 
@@ -375,7 +380,7 @@ the build naming both, rather than one silently winning:
 ```json
 "finetune": {
   "entrypoint": "train.py:main",
-  "timeoutHours": 12,
+  "trainingTimeoutHours": 12,
   "hyperparameters": {
     "lr": {"type": "float", "default": 1e-4, "min": 1e-6, "max": 1e-2},
     "epochs": {"type": "int", "default": 10},

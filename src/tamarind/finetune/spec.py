@@ -239,20 +239,48 @@ def normalize_plots(plots: Any, hyperparameters: Mapping[str, Any]) -> list[dict
     return out
 
 
+def resolve_training_timeout_hours(
+    training_timeout_hours: float | None, timeout_hours: float | None
+) -> float | None:
+    """The training-run cap, from `training_timeout_hours` or its old name `timeout_hours`.
+
+    Either may be given, or both when they agree; two different values are refused, the same
+    rule the platform's build applies to the decorator and to a hand-written block.
+    """
+    for name, value in (
+        ("training_timeout_hours", training_timeout_hours),
+        ("timeout_hours", timeout_hours),
+    ):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise FinetuneSpecError(f"{name} must be a number")
+    if training_timeout_hours is None:
+        return timeout_hours
+    if timeout_hours is not None and timeout_hours != training_timeout_hours:
+        raise FinetuneSpecError(
+            f"training_timeout_hours={training_timeout_hours!r} and timeout_hours={timeout_hours!r} "
+            "disagree: set only training_timeout_hours (timeout_hours is the old name, still "
+            "accepted)"
+        )
+    return training_timeout_hours
+
+
 def training_run_block(
     *,
+    training_timeout_hours: float | None = None,
     timeout_hours: float | None = None,
     hyperparameters: Mapping[str, Any] | None = None,
     objective: Any = None,
     artifact: str | None = None,
     plots: Any = None,
 ) -> dict[str, Any]:
-    """The `finetune` keys a @training_run contributes, minus the entrypoint the caller adds."""
+    """The `finetune` keys a @training_run contributes, minus the entrypoint the caller adds.
+
+    The training-run cap goes on the block as `trainingTimeoutHours` whichever name gave it.
+    """
     block: dict[str, Any] = {"hyperparameters": normalize_hyperparameters(hyperparameters)}
-    if timeout_hours is not None:
-        if isinstance(timeout_hours, bool) or not isinstance(timeout_hours, (int, float)):
-            raise FinetuneSpecError("timeout_hours must be a number")
-        block["timeoutHours"] = timeout_hours
+    cap = resolve_training_timeout_hours(training_timeout_hours, timeout_hours)
+    if cap is not None:
+        block["trainingTimeoutHours"] = cap
     normalized_objective = normalize_objective(objective)
     if normalized_objective is not None:
         block["objective"] = normalized_objective
