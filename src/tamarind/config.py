@@ -37,6 +37,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tamarind._v1.switch import classic_base_for
 from tamarind.browser_login import LoginStore, _other_host_message, shared_login
 from tamarind.custom_tools._contract import OPENAPI_SERVER_URL
 from tamarind.errors import AuthError, UsageError
@@ -199,7 +200,7 @@ def load_config(
 
     return Config(
         api_key=resolved_key,
-        api_base=_normalize_base(resolved_api_base),
+        api_base=_normalize_base(classic_base_for(resolved_api_base)),
         catalog_base=_normalize_base(resolved_catalog_base),
         profile=profile_name,
         client_id=resolved_id,

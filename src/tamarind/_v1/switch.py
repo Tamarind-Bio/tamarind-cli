@@ -56,6 +56,14 @@ _V1_FOR_HOST = {
 }
 
 
+# A v1 host given as the classic base: the classic base of its environment. Classic routes
+# sent to the v1 host 404 (or answer in v1's shape), and no v1 base is derived from it.
+_CLASSIC_FOR_V1_HOST = {
+    "api.tamarind.bio": "https://app.tamarind.bio/api/",
+    "api-staging.tamarind.bio": "https://staging.tamarind.bio/api/",
+}
+
+
 class V1NotEnabledError(UsageError):
     """An operation only the v1 API has, for a caller it isn't enabled for yet."""
 
@@ -89,6 +97,19 @@ def v1_base_for(base_url: str | None) -> str | None:
     except (httpx.InvalidURL, TypeError, ValueError):
         return None
     return _V1_FOR_HOST.get(host)
+
+
+def classic_base_for(base_url: str) -> str:
+    """The classic base to use for `base_url`: the environment's classic base when it names a
+    v1 host (``https://api-staging.tamarind.bio``), else `base_url` unchanged."""
+    try:
+        url = httpx.URL(base_url)
+    except (httpx.InvalidURL, TypeError, ValueError):
+        return base_url
+    classic = _CLASSIC_FOR_V1_HOST.get(url.host)
+    if classic is None or url.path.strip("/"):
+        return base_url
+    return classic
 
 
 def disabled() -> bool:

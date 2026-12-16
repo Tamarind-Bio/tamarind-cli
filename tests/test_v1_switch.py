@@ -287,3 +287,13 @@ def test_each_cache_write_uses_a_new_temporary_name(tmp_path, monkeypatch):
     cache.set("b", False)
     assert len(names) == 2 and names[0] != names[1]
     assert cache.get("a") is True and cache.get("b") is False
+
+
+def test_v1_host_base_derives_its_own_v1_base_through_config(tmp_path, monkeypatch):
+    from tamarind import config
+    from tamarind._v1.switch import v1_base_for
+
+    monkeypatch.setenv("TAMARIND_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("TAMARIND_V1_API_BASE", raising=False)
+    cfg = config.load_config(api_base="https://api-staging.tamarind.bio")
+    assert v1_base_for(cfg.api_base) == "https://api-staging.tamarind.bio"
