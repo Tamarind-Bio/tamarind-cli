@@ -879,6 +879,22 @@ def test_a_waits_status_request_is_one_try_bounded_by_its_deadline(env, monkeypa
     assert bounded and all(o["max_retries"] == 0 and 0 < o["timeout"] <= 30 for o in bounded)
 
 
+def test_a_waits_status_request_never_exceeds_its_timeout_on_a_still_clock(env, monkeypatch):
+    # Windows' monotonic clock can read the same value at the deadline's start and at the first
+    # request, and (t + 30) - t is 30.000000000000114 for this t: the bound must still hold.
+    from tamarind import jobs
+
+    monkeypatch.setattr(jobs.time, "monotonic", lambda: 1003.9209947010053)
+    made: list[dict[str, Any]] = []
+    turn_v1_on(monkeypatch, factory=lambda http, **options: (made.append(options), env.v1)[1])
+    env.v1.answers["jobs.list"] = _found()
+    env.v1.answers["jobs.get"] = V1_JOB
+    res = env.run("v1", "--json", "wait", "n1", "--timeout", "30", "--poll-interval", "1")
+    assert res.exit_code == 0, res.output
+    bounded = [o for o in made if o]
+    assert bounded and all(0 < o["timeout"] <= 30 for o in bounded)
+
+
 def test_results_wait_bounds_each_archive_request_by_what_is_left(env, monkeypatch):
     made: list[dict[str, Any]] = []
     turn_v1_on(monkeypatch, factory=lambda http, **options: (made.append(options), env.v1)[1])

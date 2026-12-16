@@ -215,8 +215,14 @@ def wait_for_job(
     validate_wait_options(poll_interval=poll_interval, timeout=timeout)
     deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
     last_status: str | None = None
+
+    def left() -> float | None:
+        # Capped at the timeout: (start + timeout) - start can come out a hair over it in floating
+        # point when the clock hasn't moved (Windows' monotonic clock ticks every ~16 ms).
+        return None if deadline is None else min(max(0.0, timeout or 0.0), deadline - time.monotonic())
+
     while True:
-        remaining = None if deadline is None else deadline - time.monotonic()
+        remaining = left()
         if remaining is not None and remaining <= 0:
             status_text = f" still {last_status!r}" if last_status is not None else ""
             raise JobTimeoutError(
@@ -252,7 +258,7 @@ def wait_for_job(
         last_status = job_status(job)
         if is_terminal(last_status):
             return job
-        remaining = None if deadline is None else deadline - time.monotonic()
+        remaining = left()
         if remaining is not None and remaining <= 0:
             raise JobTimeoutError(
                 f"Job '{name}' still {last_status!r} after {timeout:.0f}s"
