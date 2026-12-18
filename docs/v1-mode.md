@@ -13,11 +13,17 @@ The server decides, per user: the LaunchDarkly flag `cli-sdk-v1-api`, answered o
 for `--help`, `--version` or other offline commands) and keeps the answer for 5 minutes,
 per key and environment. The CLI keeps it in `~/.tamarind/v1-flag.json` (or under
 `TAMARIND_CONFIG_DIR`), mode 0600, which holds a hash of the key, never the key itself.
-Anything but an explicit `true` means classic: no answer, a 401, a 404 (a caller outside
-v1), the field false or missing. Once a client (or a CLI command) has its answer it keeps
+Anything but an explicit `true` means classic: no answer, a 404 (a caller outside v1), the
+field false or missing. Once a client (or a CLI command) has its answer it keeps
 it, so a long `wait` never changes API halfway; a flag change reaches the next command
 within 5 minutes. `--help` lists the v1-only commands from the last answer kept, so a
 flagged user's very first `--help`, before any command has asked, doesn't list them yet.
+
+A key the v1 API refuses (401: unknown, revoked or expired) is not "v1 is off". The command
+or call stops there with the sign-in error (`AuthError`, exit 3) and v1's message, whether
+it would have run on v1 or on classic, and nothing is cached. `auth status` reports
+`verified: false`. Both APIs read the same keys, and v1 checks the key before it checks
+whether the caller is in v1, so a key that works with v1 off is never answered 401.
 
 The v1 API is the one in the classic base's environment: `app.tamarind.bio` →
 `api.tamarind.bio`, `staging.tamarind.bio` → `api-staging.tamarind.bio`. Any other

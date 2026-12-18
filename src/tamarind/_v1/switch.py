@@ -1,11 +1,16 @@
 """Whether a caller's requests go to the v1 API: the server says, per key.
 
 The server answers on v1 ``GET /me`` as ``clients.useV1``, from the per-user flag
-``cli-sdk-v1-api``. Anything but an explicit ``true`` means classic: a 401, a 404 (a
-caller outside v1), a body that isn't JSON, the field missing or false. The answer is
-cached for a few minutes per (v1 base, key); the cache never holds the key itself, only a
-hash of it. For a service account's client credentials (:mod:`tamarind.oauth`) the answer
-is kept per client ID, which stays the same as the hourly tokens change.
+``cli-sdk-v1-api``. Anything but an explicit ``true`` means classic: a 404 (a caller
+outside v1), a body that isn't JSON, the field missing or false. The answer is cached for
+a few minutes per (v1 base, key); the cache never holds the key itself, only a hash of it.
+For a service account's client credentials (:mod:`tamarind.oauth`) the answer is kept per
+client ID, which stays the same as the hourly tokens change.
+
+A key v1 itself refuses (its 401 problem: unknown, revoked or expired) is not "v1 is off":
+the question raises that refusal as the sign-in error it is, and caches nothing. v1 and
+classic read one key store, and v1 checks the key before whether the caller is in v1, so a
+key that works with v1 off is answered 404 or ``useV1: false`` and never 401.
 
 No answer at all (no connection, a timeout, a 5xx or a 429) also routes classic, for that
 client, but is never cached: one failed question must not read as "v1 is off" for the next
@@ -211,7 +216,8 @@ def probe(
     budget: float | None = None,
 ) -> bool | None:
     """Ask v1 ``GET /me`` once (no retries): True only for ``clients.useV1: true``, False for
-    any other answer, None for no answer (no connection, a timeout, a 5xx or a 429).
+    any other answer, None for no answer (no connection, a timeout, a 5xx or a 429). A
+    credential v1 refuses raises that refusal (:func:`_raise_if_refused`).
 
     ``api_key`` may be a service account's client credentials: the question is asked with
     their token, renewed once if it is refused with 401. A token that can't be had raises
@@ -241,8 +247,8 @@ def probe(
                 renewed = credentials.renew(token, budget=budget)
                 if renewed is not None:
                     response = ask(renewed)
-        if response.status_code == 403:
-            _raise_if_browser_sign_in_required(response)
+        if response.status_code in (401, 403):
+            _raise_if_refused(response)
         if response.status_code == 429 or response.status_code >= 500:
             return None
         if response.status_code != 200:
@@ -256,16 +262,24 @@ def probe(
     return isinstance(clients, dict) and clients.get("useV1") is True
 
 
-def _raise_if_browser_sign_in_required(response: httpx.Response) -> None:
-    """The organization requires the browser sign-in: that is the answer, not "v1 is off"."""
+def _raise_if_refused(response: httpx.Response) -> None:
+    """v1's own word that the credential is refused is the answer, not "v1 is off": its 401
+    problem (the key is unknown, revoked or expired), or its 403 saying the organization
+    requires the browser sign-in. Raised as the sign-in error classic raises (exit code 3),
+    with v1's problem document. A 401 or 403 that isn't v1's problem document (a proxy in
+    between answered) says nothing about the key, and is left to mean classic."""
+    from .classic import classic_error
     from .errors import ProblemError
 
     try:
         body = response.json()
     except ValueError:
         return
-    if isinstance(body, dict) and body.get("code") == BROWSER_SIGN_IN_REQUIRED:
-        raise ProblemError.from_response(response)
+    code = body.get("code") if isinstance(body, dict) else None
+    if not isinstance(code, str):
+        return
+    if response.status_code == 401 or code == BROWSER_SIGN_IN_REQUIRED:
+        raise classic_error(ProblemError.from_response(response))
 
 
 class Switch:
