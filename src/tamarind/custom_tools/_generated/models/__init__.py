@@ -15,13 +15,17 @@ from .public_custom_tool import PublicCustomTool
 from .public_custom_tool_detail import PublicCustomToolDetail
 from .public_custom_tool_detail_gputype import PublicCustomToolDetailGputype
 from .public_custom_tool_detail_memory import PublicCustomToolDetailMemory
+from .public_custom_tool_github import PublicCustomToolGithub
+from .public_custom_tool_github_state_type_0 import PublicCustomToolGithubStateType0
 from .public_custom_tool_gputype import PublicCustomToolGputype
 from .public_custom_tool_memory import PublicCustomToolMemory
 from .public_custom_tool_page import PublicCustomToolPage
+from .public_custom_tool_project import PublicCustomToolProject
 from .public_custom_tool_status import PublicCustomToolStatus
 from .public_problem import PublicProblem
 from .public_problem_errors_type_0_item import PublicProblemErrorsType0Item
 from .public_secret_env_status import PublicSecretEnvStatus
+from .public_set_custom_tool_project_request import PublicSetCustomToolProjectRequest
 from .public_set_secret_env_value_request import PublicSetSecretEnvValueRequest
 from .public_set_secret_env_values_request import PublicSetSecretEnvValuesRequest
 from .public_set_secret_env_values_request_values import PublicSetSecretEnvValuesRequestValues
@@ -39,6 +43,9 @@ from .public_upload_session import PublicUploadSession
 from .public_upload_session_uploadheaders import PublicUploadSessionUploadheaders
 from .public_validate_config_request import PublicValidateConfigRequest
 from .public_version import PublicVersion
+from .public_version_detail import PublicVersionDetail
+from .public_version_detail_finetune_type_0 import PublicVersionDetailFinetuneType0
+from .public_version_detail_inputs_type_0_item import PublicVersionDetailInputsType0Item
 from .public_version_page import PublicVersionPage
 from .public_version_status import PublicVersionStatus
 
@@ -58,13 +65,17 @@ __all__ = (
     "PublicCustomToolDetail",
     "PublicCustomToolDetailGputype",
     "PublicCustomToolDetailMemory",
+    "PublicCustomToolGithub",
+    "PublicCustomToolGithubStateType0",
     "PublicCustomToolGputype",
     "PublicCustomToolMemory",
     "PublicCustomToolPage",
+    "PublicCustomToolProject",
     "PublicCustomToolStatus",
     "PublicProblem",
     "PublicProblemErrorsType0Item",
     "PublicSecretEnvStatus",
+    "PublicSetCustomToolProjectRequest",
     "PublicSetSecretEnvValueRequest",
     "PublicSetSecretEnvValuesRequest",
     "PublicSetSecretEnvValuesRequestValues",
@@ -76,6 +87,9 @@ __all__ = (
     "PublicUploadSessionUploadheaders",
     "PublicValidateConfigRequest",
     "PublicVersion",
+    "PublicVersionDetail",
+    "PublicVersionDetailFinetuneType0",
+    "PublicVersionDetailInputsType0Item",
     "PublicVersionPage",
     "PublicVersionStatus",
 )
