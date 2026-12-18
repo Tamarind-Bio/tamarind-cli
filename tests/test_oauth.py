@@ -459,6 +459,17 @@ def test_the_v1_question_is_asked_with_the_token_and_renews_once(monkeypatch):
 
 
 @respx.mock
+def test_a_token_v1_still_refuses_after_one_renewal_is_an_auth_error(monkeypatch):
+    monkeypatch.setattr(switch, "probe", _PROBE)
+    respx.post(TOKEN_URL).mock(side_effect=[granted("tok_1"), granted("tok_2")])
+    refused = httpx.Response(401, json={"type": "about:blank", "status": 401, "code": "invalid_api_key", "detail": "no"})
+    me = respx.get(f"{V1}/me").mock(side_effect=[refused, refused])
+    with pytest.raises(AuthError, match="invalid_api_key"):
+        switch.probe(V1, make())
+    assert [c.request.headers["x-api-key"] for c in me.calls] == ["tok_1", "tok_2"]
+
+
+@respx.mock
 def test_the_v1_client_sends_the_token_and_renews_once():
     token_route = respx.post(TOKEN_URL).mock(side_effect=[granted("tok_1"), granted("tok_2")])
     me = respx.get(f"{V1}/me").mock(

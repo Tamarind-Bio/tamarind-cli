@@ -73,6 +73,12 @@
   Classic help is unchanged. `tamarind logs --help` no longer says which service answers.
 
 ### Fixed
+- A key the API refuses (unknown, revoked or expired) is a sign-in error everywhere: `AuthError`,
+  exit 3, with the API's message. It used to depend on the command: `tamarind projects list` and
+  the other v1 commands said v1 "isn't enabled for this account yet" (exit 2), and `jobs`,
+  `status` and `auth status` failed with "Access denied: Forbidden" (exit 1). `auth status` now
+  reports `verified: false` for such a key, and `auth login` refuses to save it. A working key
+  with v1 off is unchanged.
 - One failed v1 check (`GET /me` timing out, a 5xx or a 429) no longer reads as "v1 is off" for
   five minutes. It is no longer cached, so the next command asks again, and an operation only v1
   has asks again and, if there is still no answer, says the v1 API didn't answer

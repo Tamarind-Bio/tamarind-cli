@@ -9,8 +9,11 @@ import stat
 import httpx
 import pytest
 import respx
+from typer.testing import CliRunner
 
 from tamarind._v1 import switch
+from tamarind._v1.errors import ProblemError
+from tamarind.cli.main import app
 from tamarind.errors import AuthError
 from tamarind.http import HTTPClient
 
@@ -60,8 +63,10 @@ def test_the_override_points_any_base_elsewhere(monkeypatch):
         (httpx.Response(200, json={"user": {}}), False),  # a backend not yet deployed
         (httpx.Response(200, json=["clients"]), False),
         (httpx.Response(200, text="<html>"), False),
-        (httpx.Response(401, json={"code": "invalid_api_key"}), False),
         (httpx.Response(404, json={"code": "not_found"}), False),  # outside api-v1
+        # A 401 that isn't v1's own problem document (a proxy in between) says nothing of the key.
+        (httpx.Response(401, text="Unauthorized"), False),
+        (httpx.Response(401, json={"message": "Unauthorized"}), False),
         (httpx.Response(302, headers={"location": "https://elsewhere.test/me"}), False),
         # No answer: the server failed or shed load, or nothing came back.
         (httpx.Response(503), None),
@@ -81,6 +86,92 @@ def test_only_an_explicit_true_means_v1(real_probe, answer, expected):
     request = route.calls[0].request
     assert request.headers["x-api-key"] == "key"
     assert route.call_count == 1  # no retries
+
+
+REFUSED = {
+    "type": "about:blank",
+    "title": "Unauthorized",
+    "status": 401,
+    "code": "invalid_api_key",
+    "detail": "This API key is not valid. It may have been revoked or have expired.",
+}
+
+
+@pytest.mark.parametrize("code", ["invalid_api_key", "client_secret_not_api_key", "agent_trial_expired"])
+@respx.mock
+def test_a_key_v1_refuses_is_an_auth_error_not_v1_off(real_probe, code):
+    route = respx.get(f"{V1}/me").mock(return_value=httpx.Response(401, json={**REFUSED, "code": code}))
+    with pytest.raises(AuthError) as refused:
+        switch.probe(V1, "bad-key")
+    assert isinstance(refused.value, ProblemError) and refused.value.code == code
+    assert refused.value.exit_code == 3 and "This API key is not valid" in str(refused.value)
+    assert route.call_count == 1  # no retries
+
+
+@respx.mock
+def test_a_refused_key_is_never_cached_and_each_client_is_told(real_probe, tmp_path):
+    route = respx.get(f"{V1}/me").mock(return_value=httpx.Response(401, json=REFUSED))
+    for asked in (1, 2):
+        with pytest.raises(AuthError):
+            switch.Switch("bad-key", V1, switch.FileFlagCache(tmp_path)).on()
+        assert route.call_count == asked
+    assert switch.FileFlagCache(tmp_path).get(switch.cache_key(V1, "bad-key"), max_age=switch.KEEP_SECONDS) is None
+    assert not (tmp_path / switch.CACHE_FILE).exists()
+
+
+@respx.mock
+def test_a_refused_key_is_an_auth_error_for_every_request_and_classic_is_never_asked(real_probe):
+    respx.get(f"{V1}/me").mock(return_value=httpx.Response(401, json=REFUSED))
+    # Classic's gateway answers a bad key 403 "Forbidden", which reads as a plain API error.
+    classic = respx.get("https://app.tamarind.bio/api/jobs").mock(
+        return_value=httpx.Response(403, json={"message": "Forbidden"})
+    )
+    with HTTPClient("https://app.tamarind.bio/api", "bad-key") as client:
+        with pytest.raises(AuthError, match="This API key is not valid"):
+            client.get_json("jobs")  # a request v1 answers when it is on
+        with pytest.raises(AuthError, match="This API key is not valid") as refused:
+            client.require_v1("Listing projects")  # an operation only v1 has
+        assert not isinstance(refused.value, switch.V1NotEnabledError)
+    assert classic.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(404, json={**REFUSED, "status": 404, "code": "not_found"}), httpx.Response(200, json={"clients": {"useV1": False}})],
+)
+@respx.mock
+def test_a_good_key_with_v1_off_is_never_told_its_key_is_bad(real_probe, answer):
+    respx.get(f"{V1}/me").mock(return_value=answer)
+    classic = respx.get("https://app.tamarind.bio/api/jobs").mock(return_value=httpx.Response(200, json={"jobs": []}))
+    with HTTPClient("https://app.tamarind.bio/api", "good-key") as client:
+        assert client.get_json("jobs") == {"jobs": []}
+        with pytest.raises(switch.V1NotEnabledError):
+            client.require_v1("Listing projects")
+    assert classic.call_count == 1
+
+
+@respx.mock
+def test_the_cli_exits_3_for_a_refused_key_and_auth_status_says_not_verified(real_probe, monkeypatch, tmp_path):
+    for name in ("TAMARIND_API", "TAMARIND_API_BASE", "TAMARIND_V1_API_BASE", "TAMARIND_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TAMARIND_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("TAMARIND_API_KEY", "bad-key")
+    respx.get(f"{V1}/me").mock(return_value=httpx.Response(401, json=REFUSED))
+    classic = respx.get("https://app.tamarind.bio/api/jobs").mock(
+        return_value=httpx.Response(403, json={"message": "Forbidden"})
+    )
+    runner = CliRunner()
+    for args in (["projects", "list"], ["usage"], ["jobs", "get", "job_1"], ["jobs", "--limit", "1"], ["status", "nope"]):
+        res = runner.invoke(app, ["--json", *args])
+        assert isinstance(res.exception, AuthError) and res.exception.exit_code == 3, (args, res.output)
+        assert "This API key is not valid" in str(res.exception)
+    res = runner.invoke(app, ["--json", "auth", "status"])
+    assert res.exit_code == 0, res.output
+    assert json.loads(res.stdout) == {"profile": "default", "hasKey": True, "verified": False}
+    res = runner.invoke(app, ["--json", "auth", "login", "--api-key", "bad-key"])
+    assert isinstance(res.exception, AuthError) and "rejected by the API. Not saved." in str(res.exception)
+    assert classic.call_count == 0
+    assert runner.invoke(app, ["jobs", "--help"]).exit_code == 0  # help never asks
 
 
 def test_asked_once_per_key_and_base_then_cached(monkeypatch):
