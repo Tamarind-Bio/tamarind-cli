@@ -570,10 +570,11 @@ def test_upload_file_url_is_v1s_signed_link_in_classics_fields(on):
     respx.get(f"{V1}/me").mock(return_value=httpx.Response(200, json={"user": {"email": "u@x.com", "name": None, "isServiceAccount": False}}))
     classic = respx.post(f"{CLASSIC}getPresignedUploadUrl")
     with HTTPClient(CLASSIC, "k") as client:
-        answer = rest.upload_file_url(client, filename="in/a.pdb", content_type="chemical/x-pdb")
+        answer = rest.upload_file_url(client, filename="in/a.pdb", content_type="chemical/x-pdb", size_bytes=1234)
     # The same object classic signs ({email}/{path}); v1 has no headUrl or bucket.
     assert answer == {"uploadUrl": SIGNED_PUT, "key": "u@x.com/in/a.pdb"}
-    assert json.loads(signed.calls[0].request.content) == {"path": "in/a.pdb", "sizeBytes": 0, "contentType": "chemical/x-pdb"}
+    # The caller's size, which v1 binds into the link.
+    assert json.loads(signed.calls[0].request.content) == {"path": "in/a.pdb", "sizeBytes": 1234, "contentType": "chemical/x-pdb"}
     assert not classic.called
 
 
@@ -584,7 +585,7 @@ def test_upload_file_url_always_signs_the_default_content_type(on):
     )
     respx.get(f"{V1}/me").mock(return_value=httpx.Response(200, json={"user": {"email": "u@x.com"}}))
     with HTTPClient(CLASSIC, "k") as client:
-        rest.upload_file_url(client, filename="a.bin")
+        rest.upload_file_url(client, filename="a.bin", size_bytes=3)
     # Classic always signs Content-Type; v1 signs it only when sent, so it is always sent.
     assert json.loads(signed.calls[0].request.content)["contentType"] == "application/octet-stream"
 
@@ -603,12 +604,35 @@ def test_upload_file_url_with_v1_off_is_classics():
 
 
 @respx.mock
+def test_upload_file_url_without_a_size_keeps_classics_link(on):
+    # v1 binds the declared size into its link, so a caller that can't say the size (the helper's
+    # signature before size_bytes) gets classic's link, which takes any size, instead of a v1 link
+    # for a 0-byte file.
+    classic = respx.post(f"{CLASSIC}getPresignedUploadUrl").mock(
+        return_value=httpx.Response(200, json={"uploadUrl": SIGNED_PUT, "headUrl": "h", "key": "u@x.com/a.bin", "bucket": "b"})
+    )
+    v1_files = respx.post(f"{V1}/files")
+    with HTTPClient(CLASSIC, "k") as client:
+        answer = rest.upload_file_url(client, filename="a.bin")
+    assert answer["uploadUrl"] == SIGNED_PUT
+    assert classic.called
+    assert not v1_files.called
+
+
+def test_sign_upload_requires_the_file_size():
+    from tamarind._v1.client import Files
+
+    with pytest.raises(TypeError, match="size_bytes"):
+        Files.sign_upload(object(), "a.bin")  # type: ignore[arg-type, call-arg]
+
+
+@respx.mock
 def test_upload_file_url_a_path_v1_refuses_is_its_error(on):
     respx.post(f"{V1}/files").mock(return_value=_problem(422, "validation_failed"))
     classic = respx.post(f"{CLASSIC}getPresignedUploadUrl")
     with HTTPClient(CLASSIC, "k") as client:
         with pytest.raises(ValidationError) as caught:
-            rest.upload_file_url(client, filename="/lead.txt")
+            rest.upload_file_url(client, filename="/lead.txt", size_bytes=3)
     assert isinstance(caught.value, ProblemError) and caught.value.code == "validation_failed"
     assert not classic.called
 

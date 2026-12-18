@@ -23,13 +23,15 @@ def _raise_classic(exc: TamarindError) -> NoReturn:
     raise converted from exc
 
 
-def upload_url(http: Any, filename: str, content_type: str) -> dict[str, Any] | None:
-    """Classic's ``{uploadUrl, key}`` from v1, or None when v1 isn't on for this key."""
-    if not http.has_credentials or not http.uses_v1():
+def upload_url(http: Any, filename: str, content_type: str, size_bytes: int | None = None) -> dict[str, Any] | None:
+    """Classic's ``{uploadUrl, key}`` from v1, or None when v1 isn't on for this key or the
+    caller gave no size. v1 signs a link for a file of the declared size, so a caller that
+    can't say the size keeps classic's link, which takes any size."""
+    if size_bytes is None or not http.has_credentials or not http.uses_v1():
         return None
     try:
         v1 = http.v1()
-        answer = plain(v1.files.sign_upload(filename, content_type=content_type))
+        answer = plain(v1.files.sign_upload(filename, content_type=content_type, size_bytes=size_bytes))
         email = (plain(v1.me.get()).get("user") or {}).get("email")
     except TamarindError as exc:
         _raise_classic(exc)
