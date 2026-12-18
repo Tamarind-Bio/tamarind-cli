@@ -8,6 +8,7 @@ and what it prints, and that classic stays the default.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 import pytest
@@ -139,6 +140,11 @@ def test_v1_commands_show_in_help_when_selected(v1):
     assert "download" in runner.invoke(app, ["files", "--help"]).stdout
 
 
+def _help(*args: str) -> str:
+    """A --help's text without the terminal styling CI's runner adds."""
+    return re.sub(r"\x1b\[[0-9;]*m", "", runner.invoke(app, [*args, "--help"]).stdout)
+
+
 def _listed(help_text: str) -> set[str]:
     """The command names a --help lists (the first word of each row of its Commands panel)."""
     rows = help_text.split("Commands", 1)[1].splitlines()[1:] if "Commands" in help_text else []
@@ -149,13 +155,13 @@ def test_jobs_and_tools_help_list_the_v1_commands_under_them(v1):
     from tamarind.cli.v1 import manifest
 
     for name, option, summary in (("jobs", "--start-key", "List your jobs."), ("tools", "--modality", "List available tools")):
-        text = runner.invoke(app, [name, "--help"]).stdout
+        text = _help(name)
         # every contract command under the name, from the same table the commands are built from
         assert set(manifest.children((name,))) <= _listed(text), text
         # and today's command, which still runs with no subcommand: its text and its options
         assert summary in text and option in text and f"With no subcommand: tamarind {name}" in text
-    assert {"estimate", "search", "get", "rerun", "download"} <= _listed(runner.invoke(app, ["jobs", "--help"]).stdout)
-    assert "recommend" in _listed(runner.invoke(app, ["tools", "--help"]).stdout)
+    assert {"estimate", "search", "get", "rerun", "download"} <= _listed(_help("jobs"))
+    assert "recommend" in _listed(_help("tools"))
     assert v1.calls == []  # help ran nothing
 
 
@@ -164,12 +170,12 @@ def test_jobs_and_tools_help_in_classic_is_todays(monkeypatch, tmp_path):
     monkeypatch.setenv("TAMARIND_API_KEY", "k")
     monkeypatch.delenv("TAMARIND_API", raising=False)
     for name, option in (("jobs", "--start-key"), ("tools", "--modality")):
-        text = runner.invoke(app, [name, "--help"]).stdout
+        text = _help(name)
         assert option in text and "Commands" not in text and "With no subcommand" not in text
 
 
 def test_logs_help_does_not_say_which_service_answers():
-    text = runner.invoke(app, ["logs", "--help"]).stdout
+    text = _help("logs")
     assert "Fetch a job's run logs." in text and "gateway" not in text
 
 
