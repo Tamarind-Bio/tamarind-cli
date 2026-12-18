@@ -14,7 +14,7 @@ from tamarind._v1 import switch
 from tamarind._v1.classic import APIProblem, NotFoundProblem, ValidationProblem
 from tamarind._v1.errors import ProblemError
 from tamarind._v1.switch import V1NotEnabledError
-from tamarind.errors import APIError, AuthError, NotFoundError, UsageError, ValidationError
+from tamarind.errors import APIError, AuthError, BudgetError, NotFoundError, UsageError, ValidationError
 from tamarind.http import HTTPClient
 
 from conftest import turn_v1_on
@@ -109,6 +109,35 @@ def test_v1_only_operations_work_with_v1_on(on):
         assert list(Tamarind.paginate(client.projects.list)) == [{"id": "p1"}]
         assert client.jobs.get(JOB)["id"] == JOB
     assert route.calls[0].request.url.params["limit"] == "10"
+
+
+@respx.mock
+def test_a_refusal_of_an_operation_only_v1_has_is_the_classic_error_class_too(on):
+    # The same classes a refusal of today's methods has (the test above), so one `except` catches both.
+    respx.get(f"{V1}/projects/prj_1").mock(return_value=_problem(404, "not_found"))
+    respx.get(f"{V1}/jobs/{JOB}").mock(return_value=_problem(404, "not_found"))
+    respx.post(f"{V1}/projects").mock(return_value=_problem(422, "invalid_request"))
+    respx.get(f"{V1}/projects").mock(return_value=_problem(403, "forbidden"))
+    respx.get(f"{V1}/me").mock(return_value=_problem(401, "invalid_api_key"))
+    respx.get(f"{V1}/molecules").mock(return_value=_problem(403, "quota_exceeded"))
+    with Tamarind(api_key="k", api_base=CLASSIC) as client:
+        for call in (lambda: client.projects.get("prj_1"), lambda: client.jobs.get(JOB)):
+            with pytest.raises(NotFoundError) as missing:
+                call()
+            assert isinstance(missing.value, NotFoundProblem) and isinstance(missing.value, ProblemError)
+            assert missing.value.code == "not_found" and missing.value.status == 404 and missing.value.exit_code == 4
+        with pytest.raises(ValidationError) as invalid:
+            client.projects.create(body={"name": ""})
+        assert isinstance(invalid.value, ValidationProblem) and invalid.value.exit_code == 5
+        with pytest.raises(APIError) as refused:
+            client.projects.list()
+        assert isinstance(refused.value, APIProblem) and refused.value.status_code == 403 and refused.value.exit_code == 1
+        with pytest.raises(AuthError) as unknown:
+            client.me.get()
+        assert isinstance(unknown.value, ProblemError) and unknown.value.exit_code == 3
+        with pytest.raises(BudgetError) as spent:
+            client.molecules.list()
+        assert isinstance(spent.value, ProblemError) and spent.value.exit_code == 8
 
 
 def _named(kind: str, item_id: str) -> httpx.Response:

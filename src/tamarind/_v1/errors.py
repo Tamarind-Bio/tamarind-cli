@@ -1,4 +1,4 @@
-"""The one exception type the v1 SDK raises for an API error."""
+"""The one exception type the v1 SDK raises for an API error, and the classic class each is too."""
 
 from __future__ import annotations
 
@@ -6,7 +6,18 @@ from typing import Any
 
 import httpx
 
-from tamarind.errors import BROWSER_SIGN_IN_REQUIRED, BrowserSignInRequired, ExitCode, TamarindError
+from tamarind.errors import (
+    BROWSER_SIGN_IN_REQUIRED,
+    APIError,
+    AuthError,
+    BrowserSignInRequired,
+    BudgetError,
+    ExitCode,
+    NotFoundError,
+    RateLimitError,
+    TamarindError,
+    ValidationError,
+)
 
 _AUTH_CODES = {"authentication_required", "invalid_api_key", "agent_trial_expired", BROWSER_SIGN_IN_REQUIRED}
 _BUDGET_CODES = {"budget_exceeded", "quota_exceeded"}
@@ -116,6 +127,58 @@ class BrowserSignInProblem(ProblemError, BrowserSignInRequired):
         super().__init__(**kwargs)
         if self.detail:
             self.args = (self.detail,)
+
+
+class AuthProblem(ProblemError, AuthError):
+    """v1 refused the key or its access (401, or an auth code)."""
+
+
+class NotFoundProblem(ProblemError, NotFoundError):
+    """v1 answered 404."""
+
+
+class ValidationProblem(ProblemError, ValidationError):
+    """v1 answered 400 or 422."""
+
+
+class RateLimitProblem(ProblemError, RateLimitError):
+    """v1 answered 429."""
+
+
+class BudgetProblem(ProblemError, BudgetError):
+    """v1 refused for budget or quota."""
+
+
+class APIProblem(ProblemError, APIError):
+    """Any other v1 refusal; ``status_code`` is its status, as classic's APIError has."""
+
+
+def _classic_class(error: ProblemError) -> type[ProblemError]:
+    if error.code in _BUDGET_CODES:
+        return BudgetProblem
+    if error.status == 401 or error.code in _AUTH_CODES:
+        return AuthProblem
+    if error.status == 404:
+        return NotFoundProblem
+    if error.status in (400, 422):
+        return ValidationProblem
+    if error.status == 429:
+        return RateLimitProblem
+    return APIProblem
+
+
+def as_classic(error: ProblemError) -> ProblemError:
+    """The same error, made the classic class for its status or code as well (``AuthError``,
+    ``NotFoundError``, ``ValidationError``, ``RateLimitError``, ``BudgetError``, or ``APIError``
+    with ``status_code``). The one mapping, for every v1 answer the client raises, whether the
+    request was one of today's or an operation only v1 has: so ``except NotFoundError``
+    catches a 404 from either, and it is still a ``ProblemError`` with v1's problem document
+    and exit code."""
+    if not isinstance(error, (AuthError, NotFoundError, ValidationError, RateLimitError, BudgetError, APIError)):
+        error.__class__ = _classic_class(error)
+        if isinstance(error, APIError):
+            error.status_code = error.status
+    return error
 
 
 def _exit_code(status: int, code: str) -> int:
