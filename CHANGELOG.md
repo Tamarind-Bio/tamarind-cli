@@ -78,6 +78,13 @@
   refused ("`sequenceMatch` only applies with `mode=sequence`"), a sequence search was refused
   for its `dir`, and a list by `node_run_id` was held to your own groups instead of your
   organization's. Defaults are unchanged: the server applies them.
+- An error from an operation only v1 has (`client.projects.get`, `client.jobs.get`,
+  `tamarind projects get`...) is the classic class for its status too, as errors from today's
+  methods already were: a 404 is a `NotFoundError`, a 400 or 422 a `ValidationError`, a 401 an
+  `AuthError`, a 429 a `RateLimitError`, budget or quota a `BudgetError`, anything else an
+  `APIError` with `status_code`. It is still a `ProblemError` with v1's problem document, and
+  exit codes are unchanged. In `--json` output these commands' `error.type` now reads
+  `NotFoundProblem`, `ValidationProblem` and so on, where it read `ProblemError`.
 
 ### Removed
 - `tamarind org sub-orgs` and `client.organization.list_sub_organizations`. The v1 API no longer

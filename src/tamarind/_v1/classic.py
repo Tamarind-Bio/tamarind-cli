@@ -29,16 +29,26 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, NoReturn
 
 from ..errors import (
-    APIError,
     AuthError,
     BudgetError,
     JobTimeoutError,
     NotFoundError,
-    RateLimitError,
     TamarindError,
     ValidationError,
 )
-from .errors import _BUDGET_CODES, ProblemError
+from .errors import (
+    _BUDGET_CODES,
+    APIProblem,
+    AuthProblem,
+    BudgetProblem,
+    NotFoundProblem,
+    ProblemError,
+    RateLimitProblem,
+    ValidationProblem,
+    as_classic,
+)
+
+__all__ = ["APIProblem", "AuthProblem", "BudgetProblem", "NotFoundProblem", "RateLimitProblem", "ValidationProblem"]
 
 # What submit-job and submit-batch append for a low-priority job (classic's
 # `lowPrioritySubmittedSuffix(true)`, src/lib/jobs/lowPriority.js).
@@ -68,45 +78,7 @@ def plain(value: Any) -> Any:
 # -- errors -------------------------------------------------------------------------
 
 
-class AuthProblem(ProblemError, AuthError):
-    """v1 refused the key or its access (401, or an auth code)."""
-
-
-class NotFoundProblem(ProblemError, NotFoundError):
-    """v1 answered 404."""
-
-
-class ValidationProblem(ProblemError, ValidationError):
-    """v1 answered 400 or 422."""
-
-
-class RateLimitProblem(ProblemError, RateLimitError):
-    """v1 answered 429."""
-
-
-class BudgetProblem(ProblemError, BudgetError):
-    """v1 refused for budget or quota."""
-
-
-class APIProblem(ProblemError, APIError):
-    """Any other v1 refusal; ``status_code`` is its status, as classic's APIError has."""
-
-
 _AUTH_CODES = {"authentication_required", "invalid_api_key", "agent_trial_expired"}
-
-
-def _classic_class(error: ProblemError) -> type[ProblemError]:
-    if error.code in _BUDGET_CODES:
-        return BudgetProblem
-    if error.status == 401 or error.code in _AUTH_CODES:
-        return AuthProblem
-    if error.status == 404:
-        return NotFoundProblem
-    if error.status in (400, 422):
-        return ValidationProblem
-    if error.status == 429:
-        return RateLimitProblem
-    return APIProblem
 
 
 def classic_error(exc: TamarindError) -> TamarindError:
@@ -115,18 +87,15 @@ def classic_error(exc: TamarindError) -> TamarindError:
     A failure with no answer is already a plain :class:`TamarindError`; a 409
     ``idempotency_in_progress`` (or ``idempotency_order_unavailable``) becomes one too,
     which is what callers read as "the outcome may be ambiguous". Any other v1 answer
-    stays a ``ProblemError`` (its problem document, its exit code) and also becomes the
-    classic class for its status; a 5xx is an ``APIError`` with ``status_code``.
+    stays a ``ProblemError`` (its problem document, its exit code) that is also the
+    classic class for its status (:func:`~tamarind._v1.errors.as_classic`, which the v1
+    client applies to every answer it raises); a 5xx is an ``APIError`` with ``status_code``.
     """
     if not isinstance(exc, ProblemError):
         return exc
     if exc.code in ("idempotency_in_progress", "idempotency_order_unavailable"):
         return TamarindError(exc.message, detail=exc.problem or None)
-    if not isinstance(exc, (AuthError, NotFoundError, ValidationError, RateLimitError, BudgetError, APIError)):
-        exc.__class__ = _classic_class(exc)
-        if isinstance(exc, APIError):
-            exc.status_code = exc.status
-    return exc
+    return as_classic(exc)
 
 
 _WITH_PROBLEM: dict[type[TamarindError], type[ProblemError]] = {}

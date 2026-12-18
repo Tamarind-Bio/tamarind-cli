@@ -29,7 +29,7 @@ from tamarind.errors import TamarindError
 from tamarind.http import detached
 from tamarind._v1._contract import COMMA_JOINED_QUERY
 from tamarind._v1._generated.types import UNSET, Unset
-from tamarind._v1.errors import ProblemError
+from tamarind._v1.errors import ProblemError, as_classic
 
 if TYPE_CHECKING:
     from tamarind.oauth import TokenSource
@@ -295,7 +295,8 @@ class Transport:
             error = ProblemError.from_response(response) if api else _storage_error(response)
             delay = _retry_delay(response, error, repeat_safe=repeat_safe, attempt=attempt)
             if delay is None or attempt >= self.max_retries:
-                raise error
+                # Also the classic class for its status: one mapping for every operation.
+                raise as_classic(error)
             self._sleep(delay)
             attempt += 1
 

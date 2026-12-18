@@ -17,6 +17,7 @@ from typer.testing import CliRunner
 
 from tamarind.cli.main import app
 from tamarind._v1 import ProblemError, Tamarind
+from tamarind.errors import NotFoundError
 
 from conftest import turn_v1_on
 
@@ -92,6 +93,14 @@ def test_problem_answers_keep_exit_codes(wire):
     assert isinstance(res.exception, ProblemError)
     assert res.exception.exit_code == 4
     assert res.exception.problem["code"] == "not_found"
+
+
+def test_a_v1_commands_refusal_is_the_classic_error_class_too(wire):
+    # `tamarind projects get` (only v1 has it) and `tamarind status` fail as the same kind of error.
+    res = runner.invoke(app, ["--json", "projects", "get", "prj_1"])
+    assert isinstance(res.exception, NotFoundError) and isinstance(res.exception, ProblemError)
+    assert type(res.exception).__name__ == "NotFoundProblem"  # the CLI's JSON error `type`
+    assert res.exception.exit_code == 4 and res.exception.problem["code"] == "not_found"
 
 
 def test_small_upload_goes_inline(wire, tmp_path):
