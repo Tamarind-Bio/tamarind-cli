@@ -849,7 +849,7 @@ def register(app: typer.Typer) -> None:
         job_name: str = typer.Argument(..., help="Job name."),
         max_lines: int = typer.Option(500, "--max-lines", help="Tail at most this many lines."),
     ) -> None:
-        """Fetch a job's run logs (served by the catalog/gateway service)."""
+        """Fetch a job's run logs."""
         state = ctx.obj
         with state.catalog_client() as client:
             resp = client.get_json(f"catalog/jobs/{job_name}/logs", params={"maxLines": max_lines})

@@ -67,6 +67,10 @@
   (benchmarks), and the usage metric and budget unit `weightedHours` are `computeHours`. Commands
   that print classic's job row (`status`, `jobs`) keep its `WeightedHours` column, now read from
   v1's `computeHours`; classic mode is unchanged.
+- With v1 on for the key, `tamarind jobs --help` and `tamarind tools --help` list the v1 commands
+  under them (`jobs get`, `jobs estimate`, `jobs search`, `jobs rerun`, `tools recommend`...), then
+  today's command and its options ("With no subcommand"). They ran before but were not listed.
+  Classic help is unchanged. `tamarind logs --help` no longer says which service answers.
 
 ### Fixed
 - One failed v1 check (`GET /me` timing out, a 5xx or a 429) no longer reads as "v1 is off" for

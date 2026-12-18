@@ -347,6 +347,9 @@ class ContractGroup(TyperGroup):
     default_operation: str | None = None
     # Hand-written v1 commands under this path, beside the generated ones.
     extra_commands: dict[str, click.Command] = {}
+    # Today's command of the same name (`tamarind jobs`), which runs with no subcommand:
+    # --help shows it under the contract's commands.
+    flat_command: click.Command | None = None
     # Names listed first, in this order (keeps today's --help order where Typer
     # would put groups after commands).
     command_order: tuple[str, ...] = ()
@@ -388,10 +391,13 @@ class ContractGroup(TyperGroup):
 
     def format_help(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         super().format_help(ctx, formatter)
-        if not self.default_operation:
-            return
-        # The operation this group runs with no subcommand: its arguments and options.
-        command = operation_command(manifest.operation(self.default_operation), ctx.info_name or "")
+        # What this group runs with no subcommand (its operation, or today's command of the
+        # same name): its arguments and options.
+        command = self.flat_command
+        if command is None:
+            if not self.default_operation:
+                return
+            command = operation_command(manifest.operation(self.default_operation), ctx.info_name or "")
         sub = click.Context(command, info_name=ctx.info_name, parent=ctx.parent)
         pieces = command.collect_usage_pieces(sub)
         formatter.write_paragraph()
@@ -463,6 +469,12 @@ class RootGroup(ContractGroup):
             named = rest[0] in group.extra_commands or rest[0] in manifest.children((cmd_name,))
             # Only a contract command name asks the server (today's options never do).
             if named and v1_selected(ctx, ask=True):
+                return cmd_name, group, rest
+            # `tamarind jobs --help` with v1 on (by the last answer kept: help never asks):
+            # today's command, with the contract's commands under it listed.
+            if command is not None and rest[0] in ctx.help_option_names and v1_selected(ctx):
+                group.flat_command = command
+                group.help = command.help
                 return cmd_name, group, rest
         return cmd_name, command, rest
 
