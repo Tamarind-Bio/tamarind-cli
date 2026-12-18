@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 
@@ -33,6 +33,8 @@ class PublicCreateCustomToolRequest:
         memory (PublicCreateCustomToolRequestMemory | Unset): Memory allocated to each run. Defaults to "8Gi". At most
             "180Gi", except "448Gi" when gpuType is "None" and "192Gi" when gpuType is L4. Default:
             PublicCreateCustomToolRequestMemory.VALUE_0.
+        project_id (None | str | Unset): The project to file the new tool in (a project id or name). Required when your
+            organization requires every custom tool to be in a project.
     """
 
     name: str
@@ -48,6 +50,7 @@ class PublicCreateCustomToolRequest:
     memory: PublicCreateCustomToolRequestMemory | Unset = (
         PublicCreateCustomToolRequestMemory.VALUE_0
     )
+    project_id: None | str | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         name = self.name
@@ -70,6 +73,12 @@ class PublicCreateCustomToolRequest:
         if not isinstance(self.memory, Unset):
             memory = self.memory.value
 
+        project_id: None | str | Unset
+        if isinstance(self.project_id, Unset):
+            project_id = UNSET
+        else:
+            project_id = self.project_id
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update(
@@ -89,6 +98,8 @@ class PublicCreateCustomToolRequest:
             field_dict["gpuType"] = gpu_type
         if memory is not UNSET:
             field_dict["memory"] = memory
+        if project_id is not UNSET:
+            field_dict["projectId"] = project_id
 
         return field_dict
 
@@ -124,6 +135,15 @@ class PublicCreateCustomToolRequest:
         else:
             memory = PublicCreateCustomToolRequestMemory(_memory)
 
+        def _parse_project_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        project_id = _parse_project_id(d.pop("projectId", UNSET))
+
         public_create_custom_tool_request = cls(
             name=name,
             cpu=cpu,
@@ -132,6 +152,7 @@ class PublicCreateCustomToolRequest:
             gpu_count=gpu_count,
             gpu_type=gpu_type,
             memory=memory,
+            project_id=project_id,
         )
 
         return public_create_custom_tool_request

@@ -8,9 +8,11 @@ from attrs import define as _attrs_define
 from ..models.public_custom_tool_detail_gputype import PublicCustomToolDetailGputype
 from ..models.public_custom_tool_detail_memory import PublicCustomToolDetailMemory
 from ..models.public_custom_tool_status import PublicCustomToolStatus
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.public_version import PublicVersion
+    from ..models.public_custom_tool_github import PublicCustomToolGithub
+    from ..models.public_version_detail import PublicVersionDetail
 
 
 T = TypeVar("T", bound="PublicCustomToolDetail")
@@ -32,6 +34,7 @@ class PublicCustomToolDetail:
         est_time (str):
         etag (str): Opaque SDK-managed validator for this Tool snapshot.
         functions (list[str]):
+        github (PublicCustomToolGithub):
         gpu_count (int): Number of GPUs of `gpuType` allocated to each run.
         gpu_type (PublicCustomToolDetailGputype):
         has_source (bool):
@@ -40,6 +43,7 @@ class PublicCustomToolDetail:
         memory (PublicCustomToolDetailMemory):
         name (str):
         paper_url (str):
+        project_id (None | str): The project the tool is filed in. Null when it is in none.
         published (bool):
         serves_models (bool): True when that version also declares a `predictor`, so `POST /submit-job` of this tool
             with a trained model's `modelId` runs the model under the predictor's inputs (`GET
@@ -52,7 +56,11 @@ class PublicCustomToolDetail:
             this tool (settings = its hyperparameters, no `modelId`) trains a model that `GET /finetuned-models` then lists
             under this tool's name. Always false while your organization's custom-finetuning rollout is off.
         updated_at (str):
-        version (None | PublicVersion): The requested version, or the latest version when no version was requested.
+        version (None | PublicVersionDetail): The requested version, or the latest version when no version was
+            requested.
+        listed (bool | Unset): False when the published version's config.json sets `listed: false`: the tool is a
+            pipeline stage only, left out of the tool catalog, search and `GET /tools`, and run by its training pipeline.
+            Your organization still manages, builds and runs it here. Default: True.
     """
 
     auto_publish: bool
@@ -67,6 +75,7 @@ class PublicCustomToolDetail:
     est_time: str
     etag: str
     functions: list[str]
+    github: PublicCustomToolGithub
     gpu_count: int
     gpu_type: PublicCustomToolDetailGputype
     has_source: bool
@@ -75,6 +84,7 @@ class PublicCustomToolDetail:
     memory: PublicCustomToolDetailMemory
     name: str
     paper_url: str
+    project_id: None | str
     published: bool
     serves_models: bool
     source_digest: None | str
@@ -82,10 +92,11 @@ class PublicCustomToolDetail:
     tags: list[str]
     trainable: bool
     updated_at: str
-    version: None | PublicVersion
+    version: None | PublicVersionDetail
+    listed: bool | Unset = True
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.public_version import PublicVersion
+        from ..models.public_version_detail import PublicVersionDetail
 
         auto_publish = self.auto_publish
 
@@ -112,6 +123,8 @@ class PublicCustomToolDetail:
 
         functions = self.functions
 
+        github = self.github.to_dict()
+
         gpu_count = self.gpu_count
 
         gpu_type = self.gpu_type.value
@@ -129,6 +142,9 @@ class PublicCustomToolDetail:
 
         paper_url = self.paper_url
 
+        project_id: None | str
+        project_id = self.project_id
+
         published = self.published
 
         serves_models = self.serves_models
@@ -145,10 +161,12 @@ class PublicCustomToolDetail:
         updated_at = self.updated_at
 
         version: dict[str, Any] | None
-        if isinstance(self.version, PublicVersion):
+        if isinstance(self.version, PublicVersionDetail):
             version = self.version.to_dict()
         else:
             version = self.version
+
+        listed = self.listed
 
         field_dict: dict[str, Any] = {}
 
@@ -166,6 +184,7 @@ class PublicCustomToolDetail:
                 "estTime": est_time,
                 "etag": etag,
                 "functions": functions,
+                "github": github,
                 "gpuCount": gpu_count,
                 "gpuType": gpu_type,
                 "hasSource": has_source,
@@ -174,6 +193,7 @@ class PublicCustomToolDetail:
                 "memory": memory,
                 "name": name,
                 "paperUrl": paper_url,
+                "projectId": project_id,
                 "published": published,
                 "servesModels": serves_models,
                 "sourceDigest": source_digest,
@@ -184,12 +204,15 @@ class PublicCustomToolDetail:
                 "version": version,
             }
         )
+        if listed is not UNSET:
+            field_dict["listed"] = listed
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.public_version import PublicVersion
+        from ..models.public_custom_tool_github import PublicCustomToolGithub
+        from ..models.public_version_detail import PublicVersionDetail
 
         d = dict(src_dict)
         auto_publish = d.pop("autoPublish")
@@ -221,6 +244,8 @@ class PublicCustomToolDetail:
 
         functions = cast(list[str], d.pop("functions"))
 
+        github = PublicCustomToolGithub.from_dict(d.pop("github"))
+
         gpu_count = d.pop("gpuCount")
 
         gpu_type = PublicCustomToolDetailGputype(d.pop("gpuType"))
@@ -242,6 +267,13 @@ class PublicCustomToolDetail:
 
         paper_url = d.pop("paperUrl")
 
+        def _parse_project_id(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        project_id = _parse_project_id(d.pop("projectId"))
+
         published = d.pop("published")
 
         serves_models = d.pop("servesModels")
@@ -261,20 +293,22 @@ class PublicCustomToolDetail:
 
         updated_at = d.pop("updatedAt")
 
-        def _parse_version(data: object) -> None | PublicVersion:
+        def _parse_version(data: object) -> None | PublicVersionDetail:
             if data is None:
                 return data
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                version_type_0 = PublicVersion.from_dict(data)
+                version_type_0 = PublicVersionDetail.from_dict(data)
 
                 return version_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(None | PublicVersion, data)
+            return cast(None | PublicVersionDetail, data)
 
         version = _parse_version(d.pop("version"))
+
+        listed = d.pop("listed", UNSET)
 
         public_custom_tool_detail = cls(
             auto_publish=auto_publish,
@@ -289,6 +323,7 @@ class PublicCustomToolDetail:
             est_time=est_time,
             etag=etag,
             functions=functions,
+            github=github,
             gpu_count=gpu_count,
             gpu_type=gpu_type,
             has_source=has_source,
@@ -297,6 +332,7 @@ class PublicCustomToolDetail:
             memory=memory,
             name=name,
             paper_url=paper_url,
+            project_id=project_id,
             published=published,
             serves_models=serves_models,
             source_digest=source_digest,
@@ -305,6 +341,7 @@ class PublicCustomToolDetail:
             trainable=trainable,
             updated_at=updated_at,
             version=version,
+            listed=listed,
         )
 
         return public_custom_tool_detail
