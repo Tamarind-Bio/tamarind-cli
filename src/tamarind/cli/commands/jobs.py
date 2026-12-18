@@ -417,6 +417,11 @@ def register(app: typer.Typer) -> None:
             )
         valid = bool(result.get("valid"))
         human = "valid ✓" if valid else f"invalid ✗ {result.get('error', '')}"
+        # The v1 API's warnings: the settings pass, but the job may still stop on these.
+        warnings = result.get("warnings")
+        for warning in warnings if isinstance(warnings, list) else []:
+            if isinstance(warning, dict):
+                human += f"\nwarning: {warning.get('detail') or warning.get('code')}"
         output.emit(_sanitize_job_output(result), state.output, human=human)
         if not valid:
             raise typer.Exit(ValidationError.exit_code)

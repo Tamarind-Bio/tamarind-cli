@@ -416,8 +416,20 @@ def _classic_errors(errors: list[Any], *, row: bool = False) -> dict[str, Any]:
     return out
 
 
+def _with_warnings(verdict: dict[str, Any], report: dict[str, Any]) -> dict[str, Any]:
+    """``verdict`` with v1's ``warnings[]`` (of a report, or of one batch row), as v1 sends
+    them: findings that don't make the settings invalid but that the job may still stop on.
+    Classic's verdict has no such key, so it is there only when v1 has a warning to give."""
+    warnings = report.get("warnings")
+    kept = [w for w in warnings if isinstance(w, dict)] if isinstance(warnings, list) else []
+    if kept:
+        verdict["warnings"] = kept
+    return verdict
+
+
 def validate_job(client: Router, body: dict[str, Any]) -> dict[str, Any]:
-    """POST /validate-job → validateJob, the report rebuilt as classic's verdict."""
+    """POST /validate-job → validateJob, the report rebuilt as classic's verdict (and v1's
+    warnings, :func:`_with_warnings`)."""
     settings, tool = body.get("settings"), body.get("type")
     if isinstance(settings, list):
         request: dict[str, Any] = {"kind": "batch", "tool": tool, "settings": settings}
@@ -441,7 +453,7 @@ def validate_job(client: Router, body: dict[str, Any]) -> dict[str, Any]:
             verdict: dict[str, Any] = {"index": index, "valid": bool(row.get("valid"))}
             if not verdict["valid"]:
                 verdict.update(_classic_errors(row.get("errors") or [], row=True))
-            results.append(verdict)
+            results.append(_with_warnings(verdict, row))
         return {
             "valid": all(r["valid"] for r in results) and not report.get("errors"),
             "count": len(results),
@@ -457,8 +469,8 @@ def validate_job(client: Router, body: dict[str, Any]) -> dict[str, Any]:
         if report.get("normalized") is not None:
             out["normalized"] = report["normalized"]
         out["job_name"] = report.get("name") or body.get("jobName")
-        return out
-    return {"valid": False, **_classic_errors(report.get("errors") or [])}
+        return _with_warnings(out, report)
+    return _with_warnings({"valid": False, **_classic_errors(report.get("errors") or [])}, report)
 
 
 # -- submit -------------------------------------------------------------------------
