@@ -145,7 +145,8 @@ command, and `scripts/gen_v1_cli_manifest.py` writes the manifest the CLI builds
 (path parameters → arguments, query parameters → options, a body → `--input`/`--set`).
 They print v1's fields. Where a contract name is also a flat command today (`jobs`,
 `tools`), `tamarind jobs list` and the other contract commands run when v1 is on, and
-`tamarind jobs …` with anything else is today's command. `tests/test_v1_cli_parity.py`
+`tamarind jobs …` with anything else is today's command. `tamarind jobs --help` then lists
+the contract commands and, under them, today's command with its options. `tests/test_v1_cli_parity.py`
 fails when the manifest is stale, when an operation has no command, or when an argument
 name doesn't match the SDK's.
 
