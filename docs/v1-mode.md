@@ -119,6 +119,12 @@ Found by running each command on staging in both modes and diffing the output.
   required setting there; v1 names the field in `errors`.
 - v1 refuses the 99 old setting names that classic still accepts. Its 422 names the
   current setting to use.
+- A report can carry `warnings`: findings that leave the settings valid but that the job may
+  still stop on (a modification code the tool doesn't take, for one). They are v1's own
+  entries (`code`, `severity`, `detail`, and `pointer`, `suggestion`, `allowedValues` or
+  `allowedRange` when v1 sends them), on the verdict and, for `jobs.validate_batch`, on each
+  row that has one. `tamarind validate` prints a `warning:` line for each. The key is there
+  only when v1 sends a warning; classic's verdict never has it.
 
 **jobs --batch right after batch:** v1 makes a batch's jobs after it answers the submit,
 so until they exist the list is empty, and it stays empty for a batch cancelled before they

@@ -73,6 +73,11 @@
   five minutes. It is no longer cached, so the next command asks again, and an operation only v1
   has asks again and, if there is still no answer, says the v1 API didn't answer
   (`V1UnreachableError`, exit 1) instead of that v1 isn't enabled for the account.
+- `tamarind validate`, `client.jobs.validate` and `client.jobs.validate_batch` keep the v1 API's
+  warnings. They were dropped, so settings v1 flagged ("Boltz stops on it") came back as a bare
+  `valid: true`. The verdict (and each batch row) has a `warnings` list when v1 sends one, with
+  v1's entries; `tamarind validate` prints a `warning:` line for each. Today's keys are unchanged,
+  and with no warning, or on the classic API, there is no `warnings` key.
 - v1 calls (SDK and CLI) send only the query parameters you set. They used to send the
   documented defaults too, so `client.molecules.list()` and `tamarind molecules list` were
   refused ("`sequenceMatch` only applies with `mode=sequence`"), a sequence search was refused

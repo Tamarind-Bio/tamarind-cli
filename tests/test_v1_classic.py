@@ -439,6 +439,50 @@ def test_an_invalid_setting_reads_as_classics_verdict(env):
     }
 
 
+WARNING = {
+    "code": "boltz.modification-code", "severity": "warning", "pointer": "/settings/modifications/0/ptmResidue",
+    "detail": "ptmResidue 'N' is not the CCD code of a modified amino acid, and Boltz stops on it.",
+}
+
+
+def test_validate_keeps_v1s_warnings_on_a_valid_job(env):
+    env.v1.answers["jobs.validate"] = {
+        "valid": True, "checks": {}, "errors": [], "warnings": [WARNING], "normalized": {"sequence": "MK"}, "name": "n1",
+    }
+    res = env.run("v1", "--json", "validate", "boltz", "--set", "sequence=MK", "--name", "n1")
+    assert res.exit_code == 0, res.output
+    # classic's keys, unchanged, and v1's warnings as v1 sends them
+    assert json.loads(res.stdout) == {"valid": True, "normalized": {"sequence": "MK"}, "job_name": "n1", "warnings": [WARNING]}
+    human = env.run("v1", "--no-json", "validate", "boltz", "--set", "sequence=MK", "--name", "n1")
+    assert human.exit_code == 0 and human.stdout.splitlines() == ["valid ✓", f"warning: {WARNING['detail']}"]
+
+
+def test_validate_keeps_v1s_warnings_beside_the_errors(env):
+    env.v1.answers["jobs.validate"] = {
+        "valid": False, "warnings": [WARNING],
+        "errors": [{"code": "unknown_field", "pointer": "/settings/old_name", "detail": "Use oldName.", "suggestion": "oldName"}],
+    }
+    res = env.run("v1", "--json", "validate", "boltz", "--set", "old_name=1", "--name", "n1")
+    assert res.exit_code == 5
+    assert json.loads(res.stdout) == {
+        "valid": False, "error": "Use oldName.",
+        "errors": [{"rule": "unknown_field", "field": "old_name", "message": "Use oldName.", "suggestion": "oldName"}],
+        "unrecognized_settings": ["old_name"],
+        "warnings": [WARNING],
+    }
+    human = env.run("v1", "--no-json", "validate", "boltz", "--set", "old_name=1", "--name", "n1")
+    assert human.exit_code == 5
+    assert human.stdout.splitlines() == ["invalid ✗ Use oldName.", f"warning: {WARNING['detail']}"]
+
+
+def test_validate_with_no_warnings_adds_no_key(env):
+    env.v1.answers["jobs.validate"] = {"valid": True, "checks": {}, "errors": [], "warnings": [], "name": "n1"}
+    res = env.run("v1", "--json", "validate", "boltz", "--set", "sequence=MK", "--name", "n1")
+    assert json.loads(res.stdout) == {"valid": True, "job_name": "n1"}
+    human = env.run("v1", "--no-json", "validate", "boltz", "--set", "sequence=MK", "--name", "n1")
+    assert human.stdout.splitlines() == ["valid ✓"]
+
+
 def test_submit_validates_and_submits_on_v1(env):
     FakeClassic.answers["validate-job"] = {"valid": True}
     FakeClassic.answers["submit-job"] = "n1 submitted to queue."

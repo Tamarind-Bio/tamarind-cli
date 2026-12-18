@@ -98,6 +98,57 @@ def test_v1_refusals_are_also_the_classic_error_class(on):
         assert isinstance(down.value, APIProblem) and down.value.status_code == 503
 
 
+WARNING = {"code": "boltz.modification-code", "severity": "warning", "detail": "Boltz stops on ptmResidue 'N'."}
+
+
+@respx.mock
+def test_validate_returns_v1s_warnings(on):
+    route = respx.post(f"{V1}/jobs/validate").mock(
+        side_effect=[
+            httpx.Response(200, json={"valid": True, "checks": {}, "errors": [], "warnings": [WARNING], "name": "validation"}),
+            httpx.Response(200, json={"valid": True, "checks": {}, "errors": [], "warnings": [], "name": "validation"}),
+        ]
+    )
+    with Tamarind(api_key="k", api_base=CLASSIC) as client:
+        assert client.jobs.validate("boltz", {"sequence": "MK"}) == {
+            "valid": True, "job_name": "validation", "warnings": [WARNING],
+        }
+        # today's keys only when v1 has no warning
+        assert client.jobs.validate("boltz", {"sequence": "MK"}) == {"valid": True, "job_name": "validation"}
+    assert route.call_count == 2
+
+
+@respx.mock
+def test_validate_batch_returns_each_rows_warnings(on):
+    # v1 lists only the rows with an error or a warning: row 0 passed clean.
+    respx.post(f"{V1}/jobs/validate").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "valid": False, "count": 3, "validCount": 2, "errors": [], "resultsTruncated": False,
+                "results": [
+                    {"index": 1, "valid": True, "errors": [], "warnings": [WARNING]},
+                    {
+                        "index": 2, "valid": False, "warnings": [WARNING],
+                        "errors": [{"code": "unknown_field", "pointer": "/settings/2/nonsense", "detail": "Unrecognized nonsense."}],
+                    },
+                ],
+            },
+        )
+    )
+    with Tamarind(api_key="k", api_base=CLASSIC) as client:
+        verdict = client.jobs.validate_batch("boltz", [{"sequence": "MK"}, {"sequence": "MKT"}, {"nonsense": 1}])
+    assert verdict["valid"] is False and verdict["count"] == 3 and verdict["valid_count"] == 2
+    assert verdict["results"][0] == {"index": 0, "valid": True}
+    assert verdict["results"][1] == {"index": 1, "valid": True, "warnings": [WARNING]}
+    assert verdict["results"][2] == {
+        "index": 2, "valid": False, "error": "Unrecognized nonsense.",
+        "errors": [{"rule": "unknown_field", "field": "nonsense", "message": "Unrecognized nonsense."}],
+        "unrecognized_settings": ["nonsense"],
+        "warnings": [WARNING],
+    }
+
+
 @respx.mock
 def test_v1_only_operations_work_with_v1_on(on):
     route = respx.get(f"{V1}/projects").mock(
