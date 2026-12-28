@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from dateutil.parser import isoparse
 
+from tamarind import client_version
 from tamarind.attribution import client_headers
 from tamarind.errors import TamarindError
 from tamarind.http import detached
@@ -288,6 +289,8 @@ class Transport:
                     attempt += 1
                     continue
                 raise TamarindError(f"Network error: {exc}") from detached(exc)
+            if api:
+                client_version.record(response)
             if response.is_success or (
                 redirect_answers and response.is_redirect and "location" in response.headers
             ):
@@ -296,7 +299,7 @@ class Transport:
             delay = _retry_delay(response, error, repeat_safe=repeat_safe, attempt=attempt)
             if delay is None or attempt >= self.max_retries:
                 # Also the classic class for its status: one mapping for every operation.
-                raise as_classic(error)
+                raise client_version.with_upgrade_hint(as_classic(error))
             self._sleep(delay)
             attempt += 1
 

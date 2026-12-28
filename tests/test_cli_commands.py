@@ -213,6 +213,37 @@ def test_upload_gets_presigned_url_then_puts_to_s3(tmp_path):
 
 
 @respx.mock
+def test_upload_with_the_v1_host_as_base_presigns_on_its_environments_classic_api(tmp_path):
+    # `TAMARIND_API_BASE=https://api-staging.tamarind.bio` (the v1 host) used to send
+    # POST /getPresignedUploadUrl to the v1 server, which 404s (stitch friction 6). With v1
+    # off for the key, the presign goes to staging's classic API instead.
+    f = tmp_path / "in.fasta"
+    f.write_bytes(b">a\nMK\n")
+    upload_url = "https://bucket.s3.amazonaws.com/in.fasta?sig=1"
+    v1_route = respx.post("https://api-staging.tamarind.bio/getPresignedUploadUrl").mock(
+        return_value=httpx.Response(404)
+    )
+    post_route = respx.post("https://staging.tamarind.bio/api/getPresignedUploadUrl").mock(
+        return_value=httpx.Response(200, json={"uploadUrl": upload_url})
+    )
+    put_route = respx.put(upload_url).mock(return_value=httpx.Response(200))
+
+    res = runner.invoke(
+        app,
+        ["files", "upload", str(f)],
+        env={
+            "TAMARIND_API_KEY": "k",
+            "TAMARIND_API_BASE": "https://api-staging.tamarind.bio",
+            "TAMARIND_API": "classic",
+        },
+    )
+
+    assert res.exit_code == 0, res.stdout
+    assert post_route.called and put_route.called
+    assert not v1_route.called
+
+
+@respx.mock
 def test_upload_surfaces_clean_error_on_non_dict_response(tmp_path):
     # An auth/sentinel failure (e.g. bare -1) must not crash on .get — it should
     # raise a clean TamarindError and never attempt the PUT.

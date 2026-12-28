@@ -46,6 +46,7 @@ from tamarind.custom_tools.validation import (
     validate_folder,
     validate_source_tree,
 )
+from tamarind.client_version import contract_mismatch
 from tamarind.errors import (
     CustomToolBuildFailedError,
     CustomToolBuildTimeoutError,
@@ -661,7 +662,7 @@ class CustomTools:
 
 def _upload_session_from_wire(wire: object) -> _UploadSession:
     if not isinstance(wire, dict):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
 
     upload_id = wire.get("uploadId")
     upload_url = wire.get("uploadUrl")
@@ -681,13 +682,13 @@ def _upload_session_from_wire(wire: object) -> _UploadSession:
         or type(max_bytes) is not int
         or max_bytes < 0
     ):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     try:
         parsed_upload_url = httpx.URL(upload_url)
     except httpx.InvalidURL:
-        raise TamarindError("Custom Tools response did not match the generated contract") from None
+        raise contract_mismatch("Custom Tools") from None
     if parsed_upload_url.scheme != "https":
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     return _UploadSession(
         upload_id=upload_id,
         upload_url=upload_url,
@@ -727,7 +728,7 @@ def _upload_archive(
 
 def _tool_from_wire(collection: CustomTools, wire: PublicCustomTool) -> CustomTool:
     if not isinstance(wire["etag"], str):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     return CustomTool(
         name=wire["name"],
         display_name=wire["displayName"],
@@ -763,7 +764,7 @@ def _version_from_wire(collection: CustomTools, tool_name: str, wire: PublicVers
         or not isinstance(wire["etag"], str)
         or not isinstance(wire["lifetimeEtag"], str)
     ):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     return Version(
         version=wire["version"],
         source_revision=wire["sourceRevision"],
@@ -807,11 +808,11 @@ def _build_error_from_wire(error: object) -> BuildError | None:
     if error is None:
         return None
     if not isinstance(error, dict):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     code = error.get("code")
     message = error.get("message")
     if not isinstance(code, str) or not isinstance(message, str):
-        raise TamarindError("Custom Tools response did not match the generated contract")
+        raise contract_mismatch("Custom Tools")
     return BuildError(code, message)
 
 
