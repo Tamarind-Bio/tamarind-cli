@@ -77,13 +77,13 @@ def test_remote_submits_waits_and_deserializes_result() -> None:
     add_numbers._deployed_version = "v1"
 
     with (
-        patch("tamarind.function.rest.submit_job") as m_submit,
+        patch("tamarind._function.rest.submit_job") as m_submit,
         patch(
-            "tamarind.function.jobs_helpers.wait_for_job",
+            "tamarind._function.jobs_helpers.wait_for_job",
             return_value={"JobStatus": "Complete"},
         ),
         patch(
-            "tamarind.function._download_result_json",
+            "tamarind._function._download_result_json",
             return_value={"sum": 42},
         ) as m_dl,
     ):
@@ -103,13 +103,13 @@ def test_map_uses_single_submit_batch_and_preserves_order() -> None:
     add_numbers._deployed_version = "v1"
 
     with (
-        patch("tamarind.function.rest.submit_batch") as m_batch,
+        patch("tamarind._function.rest.submit_batch") as m_batch,
         patch(
-            "tamarind.function.jobs_helpers.wait_for_job",
+            "tamarind._function.jobs_helpers.wait_for_job",
             return_value={"JobStatus": "Complete"},
         ),
         patch(
-            "tamarind.function._download_result_json",
+            "tamarind._function._download_result_json",
             side_effect=[{"sum": 11}, {"sum": 7}, {"sum": 25}],
         ),
     ):
@@ -134,14 +134,44 @@ def test_map_return_exceptions() -> None:
     add_numbers._deployed_version = "v1"
 
     with (
-        patch("tamarind.function.rest.submit_batch"),
+        patch("tamarind._function.rest.submit_batch"),
         patch(
-            "tamarind.function.jobs_helpers.wait_for_job",
+            "tamarind._function.jobs_helpers.wait_for_job",
             side_effect=[{"JobStatus": "Complete"}, {"JobStatus": "Failed"}],
         ),
-        patch("tamarind.function._download_result_json", return_value={"sum": 11}),
+        patch("tamarind._function._download_result_json", return_value={"sum": 11}),
     ):
         results = add_numbers.map([1, 2], client=mock_sdk, return_exceptions=True)
 
     assert results[0] == {"sum": 11}
     assert isinstance(results[1], TamarindError)
+
+
+def test_tm_image_builder_compiles_deterministic_dockerfile(tmp_path: Path) -> None:
+    pkg_dir = tmp_path / "my_lib"
+    pkg_dir.mkdir()
+    (pkg_dir / "__init__.py").write_text("VAL = 1\n")
+
+    img = (
+        tm.Image.pytorch("2.14.1-cuda12.6-cudnn9-runtime")
+        .apt_install("g++", "git")
+        .pip_install("peft>=0.14.0", "gemmi>=0.6.5")
+        .run_commands("echo ok")
+        .env({"HF_HUB_OFFLINE": "1"})
+        .add_local_dir(pkg_dir)
+    )
+    df = img.to_dockerfile()
+    assert "FROM pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime" in df
+    assert 'ENV PIP_BREAK_SYSTEM_PACKAGES="1"' in df
+    assert 'ENV HF_HUB_OFFLINE="1"' in df
+    assert "apt-get install -y --no-install-recommends g++ git" in df
+    assert 'pip install --no-cache-dir "peft>=0.14.0" "gemmi>=0.6.5"' in df
+    assert "RUN echo ok" in df
+
+    @tm.function(name="img-fn", image=img, gpu="L4")
+    def fn_with_img(x: int) -> int:
+        return x * 2
+
+    bundle = fn_with_img.materialize(tmp_path / "out")
+    assert (bundle / "Dockerfile").read_text(encoding="utf-8") == df
+    assert (bundle / "my_lib" / "__init__.py").is_file()

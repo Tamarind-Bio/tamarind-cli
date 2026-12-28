@@ -37,6 +37,7 @@ from tamarind import jobs as jobs_helpers
 from tamarind import rest
 from tamarind.custom_tools.client import Tamarind
 from tamarind.errors import NotFoundError, TamarindError, ValidationError
+from tamarind._image import Image
 
 T = TypeVar("T")
 
@@ -208,6 +209,7 @@ class RemoteFunction(Generic[T]):
     memory: str = "8Gi"
     cpu: int = 2
     disk_gi: int | None = None
+    image: Image | None = None
     python: str = "3.12"
     base_image: str | None = None
     packages: tuple[str, ...] = ()
@@ -235,7 +237,8 @@ class RemoteFunction(Generic[T]):
         shutil.copy2(src_file, out / src_file.name)
 
         ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
-        for inc in self.include:
+        all_includes = (*self.include, *(self.image.local_sources if self.image is not None else ()))
+        for inc in all_includes:
             inc_path = inc.resolve()
             if not inc_path.exists():
                 raise ValidationError(f"include path does not exist: {inc}")
@@ -252,15 +255,17 @@ class RemoteFunction(Generic[T]):
             "#!/bin/bash\nset -euo pipefail\nmkdir -p /app/out\npython3 /app/_tm_runner.py\n",
             encoding="utf-8",
         )
-        (out / "Dockerfile").write_text(
-            _render_dockerfile(
+        dockerfile_text = (
+            self.image.to_dockerfile()
+            if self.image is not None
+            else _render_dockerfile(
                 python=self.python,
                 base_image=self.base_image,
                 packages=self.packages,
                 apt_packages=self.apt_packages,
-            ),
-            encoding="utf-8",
+            )
         )
+        (out / "Dockerfile").write_text(dockerfile_text, encoding="utf-8")
         cfg = _render_config(
             tool_name=self.name,
             display_name=f"Function: {self._fn.__name__}",
@@ -431,6 +436,7 @@ def function(
     memory: str = "8Gi",
     cpu: int = 2,
     disk_gi: int | None = None,
+    image: Image | None = None,
     python: str = "3.12",
     base_image: str | None = None,
     packages: Sequence[str] = (),
@@ -452,6 +458,7 @@ def function(
             memory=memory,
             cpu=cpu,
             disk_gi=disk_gi,
+            image=image,
             python=python,
             base_image=base_image,
             packages=tuple(packages),

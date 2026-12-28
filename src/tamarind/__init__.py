@@ -66,9 +66,13 @@ _FINETUNE_EXPORTS = frozenset(
 
 def __getattr__(name: str):  # type: ignore[no-untyped-def]
     if name == "function":
-        from tamarind.function import function
+        from tamarind._function import function
 
         return function
+    if name == "Image":
+        from tamarind._image import Image
+
+        return Image
     if name in _FINETUNE_EXPORTS:
         from tamarind import finetune
 
@@ -77,7 +81,7 @@ def __getattr__(name: str):  # type: ignore[no-untyped-def]
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | _FINETUNE_EXPORTS | {"function"})
+    return sorted(set(globals()) | _FINETUNE_EXPORTS | {"function", "Image"})
 
 
 try:
