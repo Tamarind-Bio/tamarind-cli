@@ -853,23 +853,57 @@ def register(app: typer.Typer) -> None:
         ctx: typer.Context,
         job_name: str = typer.Argument(..., help="Job name."),
         max_lines: int = typer.Option(500, "--max-lines", help="Tail at most this many lines."),
+        follow: bool = typer.Option(
+            False, "--follow", "-f", help="Poll and stream new log lines until the job finishes."
+        ),
+        poll_interval: float = typer.Option(
+            5.0, "--poll-interval", min=0.1, help="Seconds between polls when --follow is set."
+        ),
     ) -> None:
-        """Fetch a job's run logs."""
+        """Fetch a job's run logs (or stream them with --follow)."""
         state = ctx.obj
-        with state.catalog_client() as client:
-            resp = client.get_json(f"catalog/jobs/{job_name}/logs", params={"maxLines": max_lines})
-        if isinstance(resp, dict):
-            # getJobLogs returns {"log": "..."} on success, {"error": "..."} otherwise.
-            if resp.get("error"):
-                msg = str(resp["error"])
-                ml = msg.lower()
-                if "not found" in ml or "no such" in ml or "does not exist" in ml:
-                    raise NotFoundError(msg)
-                raise TamarindError(msg)
-            text = resp.get("log") or resp.get("hint") or json.dumps(resp, indent=2)
-        else:
-            text = resp
-        output.emit(resp, state.output, human=str(text))
+        if not follow:
+            with state.catalog_client() as client:
+                resp = client.get_json(f"catalog/jobs/{job_name}/logs", params={"maxLines": max_lines})
+            if isinstance(resp, dict):
+                # getJobLogs returns {"log": "..."} on success, {"error": "..."} otherwise.
+                if resp.get("error"):
+                    msg = str(resp["error"])
+                    ml = msg.lower()
+                    if "not found" in ml or "no such" in ml or "does not exist" in ml:
+                        raise NotFoundError(msg)
+                    raise TamarindError(msg)
+                text = resp.get("log") or resp.get("hint") or json.dumps(resp, indent=2)
+            else:
+                text = resp
+            output.emit(resp, state.output, human=str(text))
+            return
+
+        seen_chars = 0
+        last_resp: Any = {}
+        terminal = {"complete", "stopped", "failed", "deleted"}
+        with state.catalog_client() as cat_client, state.rest_client() as rest_client:
+            while True:
+                resp = cat_client.get_json(f"catalog/jobs/{job_name}/logs", params={"maxLines": max_lines})
+                last_resp = resp
+                if isinstance(resp, dict) and resp.get("log"):
+                    log_text = str(resp["log"])
+                    if len(log_text) > seen_chars:
+                        delta = log_text[seen_chars:]
+                        seen_chars = len(log_text)
+                        if not state.output.json:
+                            typer.echo(delta, nl=False)
+                job_info = rest.get_jobs(rest_client, job_name=job_name)
+                if isinstance(job_info, dict) and isinstance(job_info.get("jobs"), list) and job_info["jobs"]:
+                    job_row = job_info["jobs"][0]
+                else:
+                    job_row = job_info if isinstance(job_info, dict) else {}
+                status = str(jobs_helpers.job_status(job_row) or "").lower()
+                if status in terminal:
+                    break
+                time.sleep(poll_interval)
+        if state.output.json:
+            output.emit(last_resp, state.output)
 
     @app.command()
     def cancel(

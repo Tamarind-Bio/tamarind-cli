@@ -33,6 +33,7 @@ from .commands import catalog as catalog_cmds
 from .commands import files as files_cmds
 from .commands import jobs as jobs_cmds
 from .commands import custom_tools as custom_tools_cmds
+from .commands import training as training_cmds
 from .v1.generic import RootGroup
 
 
@@ -136,6 +137,16 @@ class State:
         are rebuilt in classic's layout (see :mod:`tamarind._v1.classic`)."""
         return self._http(self.config().api_base)
 
+    def v1_rest_client(self) -> HTTPClient:
+        """Direct v1 API host client (for v1-only endpoints like /training/*)."""
+        cfg = self.config()
+        target = v1_base_for(cfg.api_base) or cfg.api_base
+        return HTTPClient(
+            target,
+            cfg.api_key,
+            credentials=cfg.client_credentials(),
+        )
+
     def catalog_client(self) -> HTTPClient:
         """The catalog (tools, schemas, facets, job logs). With v1 on for this key, they
         come from v1 (see :mod:`tamarind._v1.catalog`)."""
@@ -234,6 +245,11 @@ app.add_typer(
     help="Create, build, publish, and inspect organization Custom Tools.",
 )
 app.add_typer(files_cmds.app, name="files", help="List, upload, and delete workspace files.")
+app.add_typer(
+    training_cmds.app,
+    name="training",
+    help="Create, update, and run multi-stage Training Pipelines.",
+)
 
 # Flat commands
 catalog_cmds.register(app)
