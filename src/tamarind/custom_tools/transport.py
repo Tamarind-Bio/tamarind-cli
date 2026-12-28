@@ -35,6 +35,7 @@ from tamarind.custom_tools._generated.models.public_version import PublicVersion
 from tamarind.custom_tools._generated.models.public_version_status import (
     PublicVersionStatus as GeneratedVersionStatus,
 )
+from tamarind.client_version import contract_mismatch
 from tamarind.errors import TamarindError
 from tamarind.http import HTTPClient
 
@@ -132,7 +133,7 @@ class GeneratedCustomToolsTransport:
 
     def _parse(self, operation: _Operation, response: Any) -> dict[str, Any]:
         if response.status_code != operation.success_status:
-            raise TamarindError("Custom Tools response did not match the generated contract")
+            raise contract_mismatch("Custom Tools", response)
         try:
             parsed = operation.endpoint._parse_response(client=self._parser, response=response)
             wire = cast(dict[str, Any], parsed.to_dict())
@@ -141,9 +142,7 @@ class GeneratedCustomToolsTransport:
             if operation is _GET_CUSTOM_TOOL and wire.get("version") is not None:
                 VersionModel.from_dict(wire["version"])
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
-            raise TamarindError(
-                "Custom Tools response did not match the generated contract"
-            ) from exc
+            raise contract_mismatch("Custom Tools", response) from exc
         return wire
 
     def submit_test_job(
@@ -208,7 +207,7 @@ class GeneratedCustomToolsTransport:
             **_http_kwargs(delete_custom_tool._get_kwargs(name=name, if_match=etag)),
         )
         if response.status_code != 204:
-            raise TamarindError("Custom Tools response did not match the generated contract")
+            raise contract_mismatch("Custom Tools", response)
 
     def get_custom_tool(
         self, name: str, *, etag: str | None = None, timeout: float | None = None

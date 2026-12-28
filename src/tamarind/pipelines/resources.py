@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Generic, Mapping, TypeVar
 
 from tamarind._v1.public import v1_method
-from tamarind.errors import TamarindError
+from tamarind.client_version import contract_mismatch
 from tamarind.pipelines._generated.models.node_run_status import NodeRunStatus
 from tamarind.pipelines._generated.models.run_status import RunStatus
 from tamarind.pipelines._generated.models.source import Source
@@ -124,7 +124,7 @@ class Pipelines:
                 node_runs=node_runs,
             )
         except (KeyError, TypeError, ValueError) as exc:
-            raise TamarindError("Pipelines response did not match the generated contract") from exc
+            raise contract_mismatch("Pipelines") from exc
 
     def _node_run_molecules(
         self,
@@ -148,7 +148,7 @@ class Pipelines:
             items = tuple(_molecule_from_wire(item) for item in _object_list(wire, "molecules"))
             return Page(items=items, next_cursor=_optional_string(wire, "nextCursor"))
         except (KeyError, TypeError, ValueError) as exc:
-            raise TamarindError("Pipelines response did not match the generated contract") from exc
+            raise contract_mismatch("Pipelines") from exc
 
 
 def _node_run_from_wire(collection: Pipelines, run_id: str, wire: dict[str, Any]) -> NodeRun:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple, cast
 
-from tamarind.errors import TamarindError
+from tamarind.client_version import contract_mismatch
 from tamarind.http import HTTPClient
 from tamarind.pipelines._generated.client import Client as GeneratedClient
 
@@ -32,7 +32,7 @@ class GeneratedPipelinesTransport:
         values["path"] = values.pop("url")
         response = self._client.request(**values)
         if response.status_code != operation.success_status:
-            raise TamarindError("Pipelines response did not match the generated contract")
+            raise contract_mismatch("Pipelines", response)
         try:
             raw = response.json()
             parsed = operation.endpoint._parse_response(client=self._parser, response=response)
@@ -43,7 +43,7 @@ class GeneratedPipelinesTransport:
                 raise TypeError("response is not an object")
             return cast(dict[str, Any], raw)
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
-            raise TamarindError("Pipelines response did not match the generated contract") from exc
+            raise contract_mismatch("Pipelines", response) from exc
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         return self._sync(_GET_RUN, get_run._get_kwargs(run_id=run_id))

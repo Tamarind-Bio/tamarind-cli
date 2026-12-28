@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
+from . import client_version
 from .attribution import client_headers
 from .oauth import require_destination
 from .errors import (
@@ -250,7 +251,7 @@ class HTTPClient:
         return self._v1_same_path_client() if self._same_path_on_v1(path, timeout) else self
 
     def _error(self, resp: httpx.Response, path: str) -> TamarindError:
-        error = _map_error(resp, request_path=path)
+        error = client_version.with_upgrade_hint(_map_error(resp, request_path=path), resp)
         if not self._answers_for_v1:
             return error
         from ._v1 import classic
@@ -315,6 +316,7 @@ class HTTPClient:
         except httpx.HTTPError as exc:
             raise TamarindError(f"Network error talking to {self.base_url}: {exc}") from detached(exc)
 
+        client_version.record(resp)
         if resp.is_success:
             return resp
         raise self._error(resp, path)
@@ -395,6 +397,7 @@ class HTTPClient:
         except httpx.HTTPError as exc:
             raise TamarindError(f"Network error talking to {self.base_url}: {exc}") from detached(exc)
 
+        client_version.record(resp)
         if resp.is_success:
             return resp
         raise self._error(resp, path)

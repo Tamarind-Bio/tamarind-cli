@@ -52,6 +52,11 @@
   staging); a browser sign-in stays on the website's address.
 
 ### Changed
+- A response that doesn't match the generated contract now says why it most likely happened: when
+  the server names its oldest supported client (`X-Tamarind-Min-Cli-Version`), "This server needs
+  tamarind-cli >= X (you have Y); upgrade with `pip install -U tamarind-cli`", and otherwise that an
+  outdated CLI is the usual cause, with the installed version. Any other error from a server that
+  named a newer minimum carries the same sentence.
 - `@tm.training_run(training_timeout_hours=12)` is the new name for `timeout_hours=`, and the
   `finetune` block it describes carries `trainingTimeoutHours` instead of `timeoutHours`. It caps
   training runs only; a prediction job serving the trained model is capped by config.json

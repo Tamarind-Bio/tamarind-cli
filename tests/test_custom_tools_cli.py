@@ -274,6 +274,33 @@ def test_logs_return_resume_cursor(monkeypatch):
     assert payload["nextCursor"] == "cursor-2"
 
 
+def test_logs_json_escapes_control_characters_in_build_output(monkeypatch):
+    # Build output carries ANSI colours, carriage returns, NULs and bells (F9): the JSON on
+    # stdout must still parse with a strict decoder and keep the text as it came.
+    sdk = _install_sdk(monkeypatch)
+    raw = "\x1b[31mStep 4/9\x1b[0m\r50%\r100%\x00\x07\x08 \x7f done\ttab"
+
+    def logs(*, cursor=None):
+        return BuildLogPage(
+            items=(BuildEvent(message=raw, timestamp=1),),
+            status=sdk.version.status,
+            next_cursor=None,
+            error=BuildError(code="build_failed", message=raw),
+        )
+
+    monkeypatch.setattr(sdk.version, "logs", logs)
+
+    result = runner.invoke(
+        app, ["--json", "custom-tools", "logs", "fold-local", VERSION], env=ENV
+    )
+
+    assert result.exit_code == 0, result.stdout
+    assert not any(ord(ch) < 0x20 and ch not in "\n" for ch in result.stdout)
+    payload = json.loads(result.stdout, strict=True)
+    assert payload["items"][0]["message"] == raw
+    assert payload["error"]["message"] == raw
+
+
 def test_cancel_requires_explicit_confirmation_in_json_mode(monkeypatch):
     sdk = _install_sdk(monkeypatch)
 
