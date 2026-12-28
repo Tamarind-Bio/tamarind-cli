@@ -3,8 +3,9 @@
 The server names it on its responses as ``X-Tamarind-Min-Cli-Version``. A response that
 doesn't match the generated contract is most often an outdated CLI, so that error says
 which version the server needs and which one is installed (:func:`contract_mismatch`).
-The header is remembered per process: the error is raised after the response that carried
-it has been parsed, sometimes several calls later.
+The header is remembered per server (scheme, host and port), so clients for two
+environments in one process never read each other's minimum. An error raised after its
+response was parsed (no response at hand) uses the server this thread heard from last.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ UPGRADE = "pip install -U tamarind-cli"
 
 _VERSION = re.compile(r"^\d+(?:\.\d+){0,3}$")
 _lock = threading.Lock()
-_minimum: str | None = None
+_minimum_by_server: dict[str, str] = {}
+_last = threading.local()
 
 
 def installed() -> str:
@@ -29,15 +31,24 @@ def installed() -> str:
     return __version__
 
 
-def record(response: Any) -> None:
-    """Remember the server's minimum client version from ``response`` (any response with
-    ``headers``); a missing or malformed value leaves the last one in place."""
-    global _minimum
-    headers = getattr(response, "headers", None)
-    if headers is None:
-        return
+def _server(response: Any) -> str | None:
     try:
-        value = headers.get(HEADER)
+        url = response.request.url
+        return f"{url.scheme}://{url.netloc.decode('ascii', 'replace')}"
+    except (AttributeError, RuntimeError, TypeError):
+        return None
+
+
+def record(response: Any) -> None:
+    """Remember the server's minimum client version from ``response`` (an ``httpx`` response
+    with its request), and that this thread heard from that server last. A missing or
+    malformed value leaves the server's last one in place."""
+    server = _server(response)
+    if server is None:
+        return
+    _last.server = server
+    try:
+        value = response.headers.get(HEADER)
     except (AttributeError, TypeError):
         return
     if not isinstance(value, str):
@@ -46,20 +57,24 @@ def record(response: Any) -> None:
     if not _VERSION.match(value):
         return
     with _lock:
-        _minimum = value
+        _minimum_by_server[server] = value
 
 
-def minimum() -> str | None:
-    """The last minimum version a server named in this process, if any."""
+def minimum(response: Any = None) -> str | None:
+    """The minimum version the server of ``response`` named (the server this thread heard
+    from last when no response is given), if it named one."""
+    server = _server(response) if response is not None else getattr(_last, "server", None)
+    if server is None:
+        return None
     with _lock:
-        return _minimum
+        return _minimum_by_server.get(server)
 
 
 def reset() -> None:
-    """Forget the recorded minimum (tests)."""
-    global _minimum
+    """Forget every recorded minimum (tests)."""
     with _lock:
-        _minimum = None
+        _minimum_by_server.clear()
+    _last.__dict__.clear()
 
 
 def _parts(version: str) -> tuple[int, ...] | None:
@@ -84,7 +99,7 @@ def hint(response: Any = None) -> str:
     if response is not None:
         record(response)
     have = installed()
-    need = minimum()
+    need = minimum(response)
     if need is None:
         return (
             f"This usually means tamarind-cli {have} is older than the server; "
@@ -98,13 +113,14 @@ def hint(response: Any = None) -> str:
     return f"This server needs tamarind-cli >= {need} (you have {have}); upgrade with `{UPGRADE}`."
 
 
-def with_upgrade_hint(error: TamarindError) -> TamarindError:
-    """``error`` with the upgrade sentence added when the server named a minimum client
-    version newer than this one, so a request an outdated CLI sent that the server refused
-    says why."""
-    need = minimum()
+def with_upgrade_hint(error: TamarindError, response: Any) -> TamarindError:
+    """``error`` (from ``response``) with the upgrade sentence added when that server named a
+    minimum client version newer than this one, so a request an outdated CLI sent that the
+    server refused says why."""
+    record(response)
+    need = minimum(response)
     if need is not None and is_older(installed(), need):
-        error.message = f"{error.message} {hint()}"
+        error.message = f"{error.message} {hint(response)}"
     return error
 
 

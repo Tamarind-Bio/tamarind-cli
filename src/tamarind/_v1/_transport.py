@@ -299,7 +299,7 @@ class Transport:
             delay = _retry_delay(response, error, repeat_safe=repeat_safe, attempt=attempt)
             if delay is None or attempt >= self.max_retries:
                 # Also the classic class for its status: one mapping for every operation.
-                raise client_version.with_upgrade_hint(as_classic(error))
+                raise client_version.with_upgrade_hint(as_classic(error), response)
             self._sleep(delay)
             attempt += 1
 

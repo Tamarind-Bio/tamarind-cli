@@ -72,17 +72,36 @@ def test_an_api_error_after_the_server_named_a_newer_minimum_says_to_upgrade() -
     assert "needs tamarind-cli >= 99.1" in raised.value.message
 
 
-def test_a_current_client_is_not_told_to_upgrade() -> None:
-    client_version.record(httpx.Response(200, headers={client_version.HEADER: "0.0.1"}))
+def _response(url: str, status: int = 200, minimum: str | None = None) -> httpx.Response:
+    headers = {client_version.HEADER: minimum} if minimum is not None else {}
+    return httpx.Response(status, headers=headers, request=httpx.Request("GET", url))
 
-    assert "not a version mismatch" in client_version.hint()
-    error = client_version.with_upgrade_hint(TamarindError("refused"))
+
+def test_a_current_client_is_not_told_to_upgrade() -> None:
+    response = _response("https://api.test/x", minimum="0.0.1")
+
+    assert "not a version mismatch" in client_version.hint(response)
+    error = client_version.with_upgrade_hint(TamarindError("refused"), response)
     assert error.message == "refused"
+
+
+def test_each_server_keeps_its_own_minimum() -> None:
+    # Staging asks for a newer client; production doesn't name one. A production error must
+    # not repeat staging's requirement, whichever answered last.
+    client_version.record(_response("https://staging.test/x", minimum="99.0"))
+    production = _response("https://prod.test/x", 422)
+
+    assert client_version.minimum(production) is None
+    assert "99.0" not in client_version.hint(production)
+    error = client_version.with_upgrade_hint(TamarindError("refused"), production)
+    assert error.message == "refused"
+    # Without a response, the server this thread heard from last (production) answers.
+    assert client_version.minimum() is None
 
 
 @pytest.mark.parametrize("value", ["", "latest", "1.x", "1.2.3.4.5"])
 def test_a_malformed_header_is_ignored(value: str) -> None:
-    client_version.record(httpx.Response(200, headers={client_version.HEADER: value}))
+    client_version.record(_response("https://api.test/x", minimum=value))
 
     assert client_version.minimum() is None
 

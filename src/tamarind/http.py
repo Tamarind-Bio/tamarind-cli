@@ -251,7 +251,7 @@ class HTTPClient:
         return self._v1_same_path_client() if self._same_path_on_v1(path, timeout) else self
 
     def _error(self, resp: httpx.Response, path: str) -> TamarindError:
-        error = client_version.with_upgrade_hint(_map_error(resp, request_path=path))
+        error = client_version.with_upgrade_hint(_map_error(resp, request_path=path), resp)
         if not self._answers_for_v1:
             return error
         from ._v1 import classic
