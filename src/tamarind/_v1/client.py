@@ -509,12 +509,13 @@ class Files(_Resource):
     stats = Operation(get_file_stats)
 
     def sign_upload(
-        self, path: str, *, content_type: str | None = None, size_bytes: int = 0
+        self, path: str, *, size_bytes: int, content_type: str | None = None
     ) -> dict[str, Any]:
         """Ask for one signed PUT link to ``path`` (uploadFile without the content) and
         return v1's answer, ``{"file", "upload"}``. Nothing is stored until the bytes are
-        PUT to ``upload["url"]`` with ``upload["headers"]``. ``size_bytes`` is echoed back
-        in ``file`` and isn't part of the signature; ``content_type`` is, when sent."""
+        PUT to ``upload["url"]`` with ``upload["headers"]``. ``size_bytes`` is the exact
+        size of the file you will PUT: it is required, and storage may refuse a body of any
+        other size. ``content_type`` is part of the signature, when sent."""
         request: dict[str, Any] = {"path": path, "sizeBytes": size_bytes}
         if content_type is not None:
             request["contentType"] = content_type
