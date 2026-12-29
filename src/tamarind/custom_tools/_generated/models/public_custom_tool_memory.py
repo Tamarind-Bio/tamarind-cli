@@ -16,6 +16,10 @@ class PublicCustomToolMemory(str, Enum):
     VALUE_7 = "96Gi"
     VALUE_8 = "128Gi"
     VALUE_9 = "180Gi"
+    VALUE_14 = "16Gi"
+    VALUE_15 = "340Gi"
+    VALUE_16 = "512Gi"
+    VALUE_17 = "1024Gi"
 
     def __str__(self) -> str:
         return str(self.value)
