@@ -81,7 +81,7 @@ def test_remote_submits_waits_and_deserializes_result() -> None:
         patch(
             "tamarind._function.jobs_helpers.wait_for_job",
             return_value={"JobStatus": "Complete"},
-        ),
+        ) as m_wait,
         patch(
             "tamarind._function._download_result_json",
             return_value={"sum": 42},
@@ -95,6 +95,7 @@ def test_remote_submits_waits_and_deserializes_result() -> None:
     assert kwargs["job_name"] == "add-job-1"
     assert kwargs["job_type"] == "add-numbers"
     assert json.loads(kwargs["settings"]["payload_json"]) == {"args": [], "kwargs": {"a": 30, "b": 12}}
+    assert m_wait.call_args.kwargs["name"] == "add-job-1"
     m_dl.assert_called_once_with(mock_sdk, "add-job-1")
 
 
@@ -102,12 +103,21 @@ def test_map_uses_single_submit_batch_and_preserves_order() -> None:
     mock_sdk = MagicMock()
     add_numbers._deployed_version = "v1"
 
+    # Simulate async batch ingestion: first poll returns empty, second returns all 3 complete (out of order).
+    batch_polls = [
+        {"jobs": []},
+        {
+            "jobs": [
+                {"JobName": "add-batch-0002", "JobStatus": "Complete"},
+                {"JobName": "add-batch-0000", "JobStatus": "Complete"},
+                {"JobName": "add-batch-0001", "JobStatus": "Complete"},
+            ]
+        },
+    ]
+
     with (
         patch("tamarind._function.rest.submit_batch") as m_batch,
-        patch(
-            "tamarind._function.jobs_helpers.wait_for_job",
-            return_value={"JobStatus": "Complete"},
-        ),
+        patch("tamarind._function.rest.get_jobs", side_effect=batch_polls),
         patch(
             "tamarind._function._download_result_json",
             side_effect=[{"sum": 11}, {"sum": 7}, {"sum": 25}],
@@ -117,6 +127,7 @@ def test_map_uses_single_submit_batch_and_preserves_order() -> None:
             [1, (3, 4), {"a": 10, "b": 15}],
             client=mock_sdk,
             batch_name="add-batch",
+            poll_interval=0.0,
         )
 
     assert results == [{"sum": 11}, {"sum": 7}, {"sum": 25}]
@@ -136,12 +147,23 @@ def test_map_return_exceptions() -> None:
     with (
         patch("tamarind._function.rest.submit_batch"),
         patch(
-            "tamarind._function.jobs_helpers.wait_for_job",
-            side_effect=[{"JobStatus": "Complete"}, {"JobStatus": "Failed"}],
+            "tamarind._function.rest.get_jobs",
+            return_value={
+                "jobs": [
+                    {"JobName": "err-batch-0000", "JobStatus": "Complete"},
+                    {"JobName": "err-batch-0001", "JobStatus": "Failed"},
+                ]
+            },
         ),
         patch("tamarind._function._download_result_json", return_value={"sum": 11}),
     ):
-        results = add_numbers.map([1, 2], client=mock_sdk, return_exceptions=True)
+        results = add_numbers.map(
+            [1, 2],
+            client=mock_sdk,
+            batch_name="err-batch",
+            poll_interval=0.0,
+            return_exceptions=True,
+        )
 
     assert results[0] == {"sum": 11}
     assert isinstance(results[1], TamarindError)
