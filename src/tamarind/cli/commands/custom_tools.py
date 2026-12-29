@@ -6,7 +6,9 @@ from dataclasses import asdict
 import getpass
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
 from typing import Any, Optional
 import warnings
 
@@ -347,6 +349,30 @@ def validate(
         raise typer.Exit(ExitCode.VALIDATION)
 
 
+def _stage_build_folder(folder: Path, includes: list[Path]) -> tuple[Path, tempfile.TemporaryDirectory[str]]:
+    tmp = tempfile.TemporaryDirectory(prefix="tamarind_build_")
+    dest = Path(tmp.name)
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
+    for item in folder.iterdir():
+        target = dest / item.name
+        if item.is_dir():
+            shutil.copytree(item, target, ignore=ignore)
+        else:
+            shutil.copy2(item, target)
+    for inc in includes:
+        target = dest / inc.name
+        if target.exists():
+            tmp.cleanup()
+            raise ValidationError(
+                f"--include path {inc} collides with existing '{inc.name}' in {folder}"
+            )
+        if inc.is_dir():
+            shutil.copytree(inc, target, ignore=ignore)
+        else:
+            shutil.copy2(inc, target)
+    return dest, tmp
+
+
 @app.command()
 def build(
     ctx: typer.Context,
@@ -354,30 +380,64 @@ def build(
     folder: Path = typer.Argument(
         ..., exists=True, file_okay=False, readable=True, resolve_path=True
     ),
+    include: Optional[list[Path]] = typer.Option(
+        None,
+        "--include",
+        exists=True,
+        readable=True,
+        resolve_path=True,
+        help="Repeatable local file or directory to copy into the build context (e.g. a shared Python package).",
+    ),
     idempotency_key: Optional[str] = typer.Option(
         None, "--idempotency-key", help="Reuse this key when retrying an ambiguous build request."
     ),
     wait: bool = typer.Option(False, "--wait", help="Wait for the build to finish."),
+    publish: bool = typer.Option(
+        False, "--publish", help="Wait for the build to finish and publish the new Version."
+    ),
     timeout: float = typer.Option(1800.0, "--timeout", min=0.001),
     poll_interval: float = typer.Option(2.0, "--poll-interval", min=0.001),
 ) -> None:
     """Validate, package, upload, and build a local source folder."""
     state = ctx.obj
-    with state.sdk_client() as client:
-        result = client.custom_tools.get(name).build(folder, idempotency_key=idempotency_key)
-        version = result.version
-        if wait:
-            try:
-                version = version.monitor(
-                    timeout=timeout,
-                    interval=poll_interval,
-                    on_event=_event_printer(state.output),
-                )
-            except TamarindError as exc:
-                raise _attach_version_context(exc, version=version, action=result.action) from exc
-    payload = {"action": _value(result.action), "version": _version(version)}
-    human = f"{_value(result.action)}: {_version_human(version)}"
-    if not wait and not version.terminal:
+    should_wait = wait or publish
+    staged_tmp: Optional[tempfile.TemporaryDirectory[str]] = None
+    build_dir = folder
+    if include:
+        build_dir, staged_tmp = _stage_build_folder(folder, include)
+    try:
+        with state.sdk_client() as client:
+            result = client.custom_tools.get(name).build(build_dir, idempotency_key=idempotency_key)
+            version = result.version
+            if should_wait:
+                try:
+                    version = version.monitor(
+                        timeout=timeout,
+                        interval=poll_interval,
+                        on_event=_event_printer(state.output),
+                    )
+                except TamarindError as exc:
+                    raise _attach_version_context(exc, version=version, action=result.action) from exc
+            published = False
+            if publish:
+                version.publish()
+                published = True
+    finally:
+        if staged_tmp is not None:
+            staged_tmp.cleanup()
+    action_val = _value(result.action)
+    payload: dict[str, Any] = {"action": action_val, "version": _version(version)}
+    if publish:
+        payload["published"] = published
+    action_label = (
+        "reuse_image (code-only overlay, Docker build skipped)"
+        if action_val == "reuse_image"
+        else str(action_val)
+    )
+    human = f"{action_label}: {_version_human(version)}"
+    if published:
+        human += f"\npublished {name}/{version.version}"
+    elif not should_wait and not version.terminal:
         human += (
             f"\n\nReattach with `tamarind custom-tools version {name} {version.version} --wait`."
         )
