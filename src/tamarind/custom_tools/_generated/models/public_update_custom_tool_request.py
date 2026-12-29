@@ -26,7 +26,9 @@ class PublicUpdateCustomToolRequest:
         auto_publish (bool | None | Unset): Whether successful builds become the default version automatically. Omit or
             pass null to leave it unchanged.
         cpu (int | None | Unset): Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged. At
-            most 8, except 56 when gpuType is "None" or L4. Runs above 8 cores or 180Gi are billed by the machine they need.
+            most 8, except 56 when gpuType is "None" or L4, and more with several GPUs (gpuCount 4 or 8): 44 for 4 x L40S,
+            up to 128. Runs above 8 cores or 180Gi are billed by the machine they need; runs on several GPUs are billed
+            their whole machine.
         description (None | str | Unset): Short explanation of the tool. Omit or pass null to leave it unchanged; pass
             an empty string to clear it.
         disk_gi (int | Literal[0] | None | Unset): Total disk in GiB reserved for each run: 0 for Auto (a small
@@ -45,8 +47,8 @@ class PublicUpdateCustomToolRequest:
             still accepted and runs on L4.
         home_disk_gi (int | None | Unset): Writable home-disk capacity in GiB. Omit or pass null to leave it unchanged.
         memory (None | PublicUpdateCustomToolRequestMemoryType0 | Unset): Memory allocated to each run. Omit or pass
-            null to leave it unchanged. At most "180Gi", except "448Gi" when gpuType is "None" and "192Gi" when gpuType is
-            L4.
+            null to leave it unchanged. At most "180Gi", except "448Gi" when gpuType is "None", "192Gi" when gpuType is L4,
+            and more with several GPUs (gpuCount 4 or 8): "340Gi" for 4 x L40S, up to "1024Gi".
         paper_url (None | str | Unset): Related HTTP or HTTPS publication URL. Omit or pass null to leave it unchanged;
             pass an empty string to clear it.
         tags (list[str] | None | Unset): Search and discovery tags. Omit or pass null to leave them unchanged; pass an

@@ -225,7 +225,7 @@
             "type": "boolean"
           },
           "warnings": {
-            "description": "What a build accepts but leaves the tool's results unusable, such as no `taskType` or a `score` tool with no score column. Warnings for now; they will become errors.",
+            "description": "What a build accepts but changes or leaves the tool's results unusable, such as a memory rounded up or a `score` tool with no score column. Warnings for now; they will become errors.",
             "items": {
               "$ref": "#/components/schemas/PublicBuildError"
             },
@@ -245,8 +245,8 @@
         "properties": {
           "cpu": {
             "default": 1,
-            "description": "Number of CPU cores allocated to each run. Defaults to 1. At most 8, except 56 when gpuType is \"None\" or L4. Runs above 8 cores or 180Gi are billed by the machine they need.",
-            "maximum": 56.0,
+            "description": "Number of CPU cores allocated to each run. Defaults to 1. At most 8, except 56 when gpuType is \"None\" or L4, and more with several GPUs (gpuCount 4 or 8): 44 for 4 x L40S, up to 128. Runs above 8 cores or 180Gi are billed by the machine they need; runs on several GPUs are billed their whole machine.",
+            "maximum": 128,
             "minimum": 1.0,
             "title": "Cpu",
             "type": "integer"
@@ -270,7 +270,8 @@
             "description": "Number of GPUs of `gpuType` allocated to each run. Defaults to 1. More than 1 requires gpuType L40S, A100, H100, H200, or B200.",
             "enum": [
               1,
-              4
+              4,
+              8
             ],
             "title": "Gpucount",
             "type": "integer"
@@ -295,10 +296,11 @@
           },
           "memory": {
             "default": "8Gi",
-            "description": "Memory allocated to each run. Defaults to \"8Gi\". At most \"180Gi\", except \"448Gi\" when gpuType is \"None\" and \"192Gi\" when gpuType is L4.",
+            "description": "Memory allocated to each run. Defaults to \"8Gi\". At most \"180Gi\", except \"448Gi\" when gpuType is \"None\", \"192Gi\" when gpuType is L4, and more with several GPUs (gpuCount 4 or 8): \"340Gi\" for 4 x L40S, up to \"1024Gi\".",
             "enum": [
               "8Gi",
               "12Gi",
+              "16Gi",
               "24Gi",
               "32Gi",
               "48Gi",
@@ -309,8 +311,11 @@
               "180Gi",
               "192Gi",
               "256Gi",
+              "340Gi",
               "384Gi",
-              "448Gi"
+              "448Gi",
+              "512Gi",
+              "1024Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -322,6 +327,19 @@
             "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
             "title": "Name",
             "type": "string"
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project to file the new tool in (a project id or name). Required when your organization requires every custom tool to be in a project.",
+            "title": "Projectid"
           }
         },
         "required": [
@@ -347,7 +365,7 @@
             "title": "Expectedsourcedigest"
           },
           "uploadId": {
-            "description": "The `uploadId` returned when the source upload was created.",
+            "description": "The upload's id: the `id` (or classic `uploadId`) returned when the source upload was created. Sent as `uploadId`; `id` is accepted too.",
             "maxLength": 200,
             "minLength": 1,
             "title": "Uploadid",
@@ -424,6 +442,10 @@
             "title": "Functions",
             "type": "array"
           },
+          "github": {
+            "$ref": "#/components/schemas/PublicCustomToolGithub",
+            "description": "Read-only GitHub link of the tool. `available` is always present; the link fields need permission to read the source."
+          },
           "gpuCount": {
             "description": "Number of GPUs of `gpuType` allocated to each run.",
             "title": "Gpucount",
@@ -453,6 +475,12 @@
             "title": "Homediskgi",
             "type": "integer"
           },
+          "listed": {
+            "default": true,
+            "description": "False when the published version's config.json sets `listed: false`: the tool is a pipeline stage only, left out of the tool catalog, search and `GET /tools`, and run by its training pipeline. Your organization still manages, builds and runs it here.",
+            "title": "Listed",
+            "type": "boolean"
+          },
           "maxRuntimeSeconds": {
             "anyOf": [
               {
@@ -469,6 +497,7 @@
             "enum": [
               "8Gi",
               "12Gi",
+              "16Gi",
               "24Gi",
               "32Gi",
               "48Gi",
@@ -479,8 +508,11 @@
               "180Gi",
               "192Gi",
               "256Gi",
+              "340Gi",
               "384Gi",
-              "448Gi"
+              "448Gi",
+              "512Gi",
+              "1024Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -493,9 +525,33 @@
             "title": "Paperurl",
             "type": "string"
           },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project the tool is filed in. Null when it is in none.",
+            "title": "Projectid"
+          },
           "published": {
             "title": "Published",
             "type": "boolean"
+          },
+          "publishedVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published version, such as `v3`: `defaultVersion` while `published` is true, else null. `publishCustomTool` answers the version it published here.",
+            "title": "Publishedversion"
           },
           "servesModels": {
             "description": "True when that version also declares a `predictor`, so `POST /submit-job` of this tool with a trained model's `modelId` runs the model under the predictor's inputs (`GET /tools/{name}/schema?modelId=`). Always false while the custom-finetuning rollout is off.",
@@ -552,6 +608,8 @@
           "sourceDigest",
           "published",
           "autoPublish",
+          "github",
+          "projectId",
           "estTime",
           "paperUrl",
           "tags",
@@ -630,6 +688,10 @@
             "title": "Functions",
             "type": "array"
           },
+          "github": {
+            "$ref": "#/components/schemas/PublicCustomToolGithub",
+            "description": "Read-only GitHub link of the tool. `available` is always present; the link fields need permission to read the source."
+          },
           "gpuCount": {
             "description": "Number of GPUs of `gpuType` allocated to each run.",
             "title": "Gpucount",
@@ -659,6 +721,12 @@
             "title": "Homediskgi",
             "type": "integer"
           },
+          "listed": {
+            "default": true,
+            "description": "False when the published version's config.json sets `listed: false`: the tool is a pipeline stage only, left out of the tool catalog, search and `GET /tools`, and run by its training pipeline. Your organization still manages, builds and runs it here.",
+            "title": "Listed",
+            "type": "boolean"
+          },
           "maxRuntimeSeconds": {
             "anyOf": [
               {
@@ -675,6 +743,7 @@
             "enum": [
               "8Gi",
               "12Gi",
+              "16Gi",
               "24Gi",
               "32Gi",
               "48Gi",
@@ -685,8 +754,11 @@
               "180Gi",
               "192Gi",
               "256Gi",
+              "340Gi",
               "384Gi",
-              "448Gi"
+              "448Gi",
+              "512Gi",
+              "1024Gi"
             ],
             "title": "Memory",
             "type": "string"
@@ -699,9 +771,33 @@
             "title": "Paperurl",
             "type": "string"
           },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project the tool is filed in. Null when it is in none.",
+            "title": "Projectid"
+          },
           "published": {
             "title": "Published",
             "type": "boolean"
+          },
+          "publishedVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published version, such as `v3`: `defaultVersion` while `published` is true, else null. `publishCustomTool` answers the version it published here.",
+            "title": "Publishedversion"
           },
           "servesModels": {
             "description": "True when that version also declares a `predictor`, so `POST /submit-job` of this tool with a trained model's `modelId` runs the model under the predictor's inputs (`GET /tools/{name}/schema?modelId=`). Always false while the custom-finetuning rollout is off.",
@@ -742,7 +838,7 @@
           "version": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PublicVersion"
+                "$ref": "#/components/schemas/PublicVersionDetail"
               },
               {
                 "type": "null"
@@ -769,6 +865,8 @@
           "sourceDigest",
           "published",
           "autoPublish",
+          "github",
+          "projectId",
           "estTime",
           "paperUrl",
           "tags",
@@ -782,6 +880,97 @@
           "version"
         ],
         "title": "PublicCustomToolDetail",
+        "type": "object"
+      },
+      "PublicCustomToolGithub": {
+        "additionalProperties": false,
+        "properties": {
+          "autoPublish": {
+            "description": "Whether a push to the linked branch also publishes the new version. False when hidden.",
+            "title": "Autopublish",
+            "type": "boolean"
+          },
+          "available": {
+            "description": "Whether this deployment can connect custom tools to GitHub (the GitHub App is configured).",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The linked branch. Null when unlinked or hidden.",
+            "title": "Branch"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The commit the tool's source was last taken from. Null when unlinked, not yet taken, or hidden.",
+            "title": "Commit"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last connection attempt failed. Null otherwise.",
+            "title": "Error"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The linked GitHub repository as `owner/name`. Null when unlinked or hidden.",
+            "title": "Repo"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ready",
+                  "connecting",
+                  "error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Connection state of the link. Null when unlinked or hidden.",
+            "title": "State"
+          }
+        },
+        "required": [
+          "available",
+          "repo",
+          "branch",
+          "commit",
+          "autoPublish",
+          "state",
+          "error"
+        ],
+        "title": "PublicCustomToolGithub",
         "type": "object"
       },
       "PublicCustomToolPage": {
@@ -812,6 +1001,28 @@
           "nextCursor"
         ],
         "title": "PublicCustomToolPage",
+        "type": "object"
+      },
+      "PublicCustomToolProject": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project the tool is filed in now. Null when it is in none.",
+            "title": "Projectid"
+          }
+        },
+        "required": [
+          "projectId"
+        ],
+        "title": "PublicCustomToolProject",
         "type": "object"
       },
       "PublicCustomToolStatus": {
@@ -918,6 +1129,26 @@
         "title": "PublicSecretEnvStatus",
         "type": "object"
       },
+      "PublicSetCustomToolProjectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The project to file the tool in (a project id or name). Pass null to take the tool out of its project.",
+            "title": "Projectid"
+          }
+        },
+        "title": "PublicSetCustomToolProjectRequest",
+        "type": "object"
+      },
       "PublicSetSecretEnvValueRequest": {
         "additionalProperties": false,
         "properties": {
@@ -979,7 +1210,7 @@
           "cpu": {
             "anyOf": [
               {
-                "maximum": 56.0,
+                "maximum": 128,
                 "minimum": 1.0,
                 "type": "integer"
               },
@@ -987,7 +1218,7 @@
                 "type": "null"
               }
             ],
-            "description": "Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged. At most 8, except 56 when gpuType is \"None\" or L4. Runs above 8 cores or 180Gi are billed by the machine they need.",
+            "description": "Number of CPU cores allocated to each run. Omit or pass null to leave it unchanged. At most 8, except 56 when gpuType is \"None\" or L4, and more with several GPUs (gpuCount 4 or 8): 44 for 4 x L40S, up to 128. Runs above 8 cores or 180Gi are billed by the machine they need; runs on several GPUs are billed their whole machine.",
             "title": "Cpu"
           },
           "description": {
@@ -1069,7 +1300,8 @@
               {
                 "enum": [
                   1,
-                  4
+                  4,
+                  8
                 ],
                 "type": "integer"
               },
@@ -1124,6 +1356,7 @@
                 "enum": [
                   "8Gi",
                   "12Gi",
+                  "16Gi",
                   "24Gi",
                   "32Gi",
                   "48Gi",
@@ -1134,8 +1367,11 @@
                   "180Gi",
                   "192Gi",
                   "256Gi",
+                  "340Gi",
                   "384Gi",
-                  "448Gi"
+                  "448Gi",
+                  "512Gi",
+                  "1024Gi"
                 ],
                 "type": "string"
               },
@@ -1143,7 +1379,7 @@
                 "type": "null"
               }
             ],
-            "description": "Memory allocated to each run. Omit or pass null to leave it unchanged. At most \"180Gi\", except \"448Gi\" when gpuType is \"None\" and \"192Gi\" when gpuType is L4.",
+            "description": "Memory allocated to each run. Omit or pass null to leave it unchanged. At most \"180Gi\", except \"448Gi\" when gpuType is \"None\", \"192Gi\" when gpuType is L4, and more with several GPUs (gpuCount 4 or 8): \"340Gi\" for 4 x L40S, up to \"1024Gi\".",
             "title": "Memory"
           },
           "paperUrl": {
@@ -1234,10 +1470,18 @@
         "additionalProperties": false,
         "properties": {
           "config": {
-            "description": "The full text of the tool's `config.json`.",
-            "minLength": 1,
-            "title": "Config",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              }
+            ],
+            "description": "The tool's `config.json`: its full text, or the same document as a JSON object.",
+            "title": "Config"
           }
         },
         "required": [
@@ -1345,6 +1589,136 @@
           "error"
         ],
         "title": "PublicVersion",
+        "type": "object"
+      },
+      "PublicVersionDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completedat"
+          },
+          "createdAt": {
+            "title": "Createdat",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicBuildError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etag": {
+            "description": "Opaque SDK-managed validator for this exact Version snapshot.",
+            "title": "Etag",
+            "type": "string"
+          },
+          "finetune": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The training contract this version declares (config.json `finetune`): entrypoint, hyperparameters with their types and defaults, objective, artifact and predictor. Shown to the tool's editors in an organization with custom finetuning, before publishing too; null to others and for a tool with none.",
+            "title": "Finetune"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The inputs this version declares (config.json `inputs[]`), as the build read them: the submit form it will have once published. Shown to the tool's editors, before publishing too; null to others.",
+            "title": "Inputs"
+          },
+          "lifetimeEtag": {
+            "description": "Opaque SDK-managed validator for the Tool lifetime that owns this Version.",
+            "title": "Lifetimeetag",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "sourceDigest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 digest of this version's source archive. Null when source is hidden.",
+            "title": "Sourcedigest"
+          },
+          "sourceRevision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Immutable source revision used by this version. Null when source is hidden.",
+            "title": "Sourcerevision"
+          },
+          "startedAt": {
+            "title": "Startedat",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicVersionStatus"
+          },
+          "terminal": {
+            "description": "Whether the build has reached a final status and will not run again.",
+            "title": "Terminal",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version number, such as `v3`.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "etag",
+          "lifetimeEtag",
+          "version",
+          "sourceRevision",
+          "sourceDigest",
+          "status",
+          "origin",
+          "createdAt",
+          "startedAt",
+          "completedAt",
+          "terminal",
+          "error"
+        ],
+        "title": "PublicVersionDetail",
         "type": "object"
       },
       "PublicVersionPage": {
@@ -1656,7 +2030,7 @@
         "x-doc-group": "Custom Tools"
       },
       "get": {
-        "description": "Get a custom tool and one version.\n\nBy default this includes the latest version. Pass `version=v2` to inspect a specific version.\nA tool that has never been built returns `version: null`.",
+        "description": "Get a custom tool and one version.\n\nBy default this includes the latest version. Pass `version=v2` to inspect a specific version.\nA tool that has never been built returns `version: null`.\n\nFor the tool's editors the version also carries the `inputs` and the `finetune` block its build read from\nconfig.json, so a draft can be checked before it is published.",
         "operationId": "getCustomTool",
         "parameters": [
           {
@@ -2122,6 +2496,67 @@
           }
         },
         "summary": "Cancel a custom tool build",
+        "tags": [
+          "custom-tools"
+        ],
+        "x-doc-group": "Custom Tools"
+      }
+    },
+    "/custom-tools/{name}/project": {
+      "put": {
+        "description": "File a custom tool in a project, move it to another, or take it out (`projectId: null`).\n\nOnly the tool's owner or an organization admin can. An organization that requires every custom tool to be in a project\nrefuses to take the tool out of its project, and to move it into a personal project.",
+        "operationId": "setCustomToolProject",
+        "parameters": [
+          {
+            "description": "The custom tool name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "The custom tool name.",
+              "maxLength": 50,
+              "minLength": 3,
+              "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$",
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSetCustomToolProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCustomToolProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationProblem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Set a custom tool's project",
         "tags": [
           "custom-tools"
         ],

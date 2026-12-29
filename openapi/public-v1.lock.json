@@ -1,8 +1,8 @@
 {
-  "artifactSha256": "6d63e0a15d8470d9bdd13b6ad98287ff4c1aebedf72b96fb9fc76159fbc9c3ac",
+  "artifactSha256": "d36905157119e705a8ea32b2ebf132a4eb6fc6296d5aa8532cc0fd44d345db5b",
   "generator": "openapi-python-client==0.28.4",
   "schemaVersion": 2,
-  "sourceCommit": "1944cdc4b82f716c831c86e44e3104fab5c88b6f",
+  "sourceCommit": "4a3ad5e723df177185c288c4537eb5d8b3bd393a",
   "sourcePath": "backend/app/public_api/openapi/custom-tools-v1.generated.json",
   "sourceRepository": "Tamarind-Bio/tamarind-website"
 }

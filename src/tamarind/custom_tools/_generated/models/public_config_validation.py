@@ -21,8 +21,9 @@ class PublicConfigValidation:
         errors (list[PublicBuildError]): The first problem found, empty when valid. Fix it and validate again to find
             any others.
         valid (bool): Whether a build would accept this `config.json`.
-        warnings (list[PublicBuildError] | Unset): What a build accepts but leaves the tool's results unusable, such as
-            no `taskType` or a `score` tool with no score column. Warnings for now; they will become errors.
+        warnings (list[PublicBuildError] | Unset): What a build accepts but changes or leaves the tool's results
+            unusable, such as a memory rounded up or a `score` tool with no score column. Warnings for now; they will become
+            errors.
     """
 
     errors: list[PublicBuildError]

@@ -14,7 +14,8 @@ T = TypeVar("T", bound="PublicCreateVersionRequest")
 class PublicCreateVersionRequest:
     """
     Attributes:
-        upload_id (str): The `uploadId` returned when the source upload was created.
+        upload_id (str): The upload's id: the `id` (or classic `uploadId`) returned when the source upload was created.
+            Sent as `uploadId`; `id` is accepted too.
         expected_source_digest (None | str | Unset): Optional SHA-256 assertion, formatted as `sha256:<hex>`. The server
             always computes the digest. If supplied, a mismatch rejects the build. Without it, the server builds the
             uploaded bytes it reads.
