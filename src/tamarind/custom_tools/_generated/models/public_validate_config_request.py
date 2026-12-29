@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
+
+if TYPE_CHECKING:
+    from ..models.public_validate_config_request_config_type_1 import (
+        PublicValidateConfigRequestConfigType1,
+    )
+
 
 T = TypeVar("T", bound="PublicValidateConfigRequest")
 
@@ -12,13 +18,22 @@ T = TypeVar("T", bound="PublicValidateConfigRequest")
 class PublicValidateConfigRequest:
     """
     Attributes:
-        config (str): The full text of the tool's `config.json`.
+        config (PublicValidateConfigRequestConfigType1 | str): The tool's `config.json`: its full text, or the same
+            document as a JSON object.
     """
 
-    config: str
+    config: PublicValidateConfigRequestConfigType1 | str
 
     def to_dict(self) -> dict[str, Any]:
-        config = self.config
+        from ..models.public_validate_config_request_config_type_1 import (
+            PublicValidateConfigRequestConfigType1,
+        )
+
+        config: dict[str, Any] | str
+        if isinstance(self.config, PublicValidateConfigRequestConfigType1):
+            config = self.config.to_dict()
+        else:
+            config = self.config
 
         field_dict: dict[str, Any] = {}
 
@@ -32,8 +47,24 @@ class PublicValidateConfigRequest:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.public_validate_config_request_config_type_1 import (
+            PublicValidateConfigRequestConfigType1,
+        )
+
         d = dict(src_dict)
-        config = d.pop("config")
+
+        def _parse_config(data: object) -> PublicValidateConfigRequestConfigType1 | str:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                config_type_1 = PublicValidateConfigRequestConfigType1.from_dict(data)
+
+                return config_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(PublicValidateConfigRequestConfigType1 | str, data)
+
+        config = _parse_config(d.pop("config"))
 
         public_validate_config_request = cls(
             config=config,

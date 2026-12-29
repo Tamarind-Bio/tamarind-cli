@@ -101,6 +101,10 @@ def sync_detailed(
     By default this includes the latest version. Pass `version=v2` to inspect a specific version.
     A tool that has never been built returns `version: null`.
 
+    For the tool's editors the version also carries the `inputs` and the `finetune` block its build read
+    from
+    config.json, so a draft can be checked before it is published.
+
     Args:
         name (str): The custom tool name.
         version (None | str | Unset):
@@ -141,6 +145,10 @@ def sync(
     By default this includes the latest version. Pass `version=v2` to inspect a specific version.
     A tool that has never been built returns `version: null`.
 
+    For the tool's editors the version also carries the `inputs` and the `finetune` block its build read
+    from
+    config.json, so a draft can be checked before it is published.
+
     Args:
         name (str): The custom tool name.
         version (None | str | Unset):
@@ -175,6 +183,10 @@ async def asyncio_detailed(
 
     By default this includes the latest version. Pass `version=v2` to inspect a specific version.
     A tool that has never been built returns `version: null`.
+
+    For the tool's editors the version also carries the `inputs` and the `finetune` block its build read
+    from
+    config.json, so a draft can be checked before it is published.
 
     Args:
         name (str): The custom tool name.
@@ -213,6 +225,10 @@ async def asyncio(
 
     By default this includes the latest version. Pass `version=v2` to inspect a specific version.
     A tool that has never been built returns `version: null`.
+
+    For the tool's editors the version also carries the `inputs` and the `finetune` block its build read
+    from
+    config.json, so a draft can be checked before it is published.
 
     Args:
         name (str): The custom tool name.
