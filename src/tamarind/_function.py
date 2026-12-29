@@ -45,13 +45,46 @@ _RUNNER_SHIM = '''"""Auto-generated Tamarind @tm.function runtime shim."""
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 import os
 import sys
 import traceback
+import types
 from pathlib import Path
 
 sys.path.insert(0, "/app")
+
+
+def _install_tamarind_shim() -> None:
+    """Provide a no-op ``tamarind`` module when the SDK is not installed in the image."""
+    if "tamarind" in sys.modules or importlib.util.find_spec("tamarind") is not None:
+        return
+
+    class _ChainShim:
+        def __getattr__(self, _name: str):
+            def _method(*_a, **_kw):
+                return self
+
+            return _method
+
+        def __call__(self, *_a, **_kw):
+            return self
+
+    class _TamarindShim(types.ModuleType):
+        Image = _ChainShim()
+
+        @staticmethod
+        def function(*_a, **_kw):
+            def _dec(fn):
+                return fn
+
+            return _dec
+
+        def __getattr__(self, _name: str):
+            return _ChainShim()
+
+    sys.modules["tamarind"] = _TamarindShim("tamarind")
 
 
 def _main() -> None:
@@ -68,6 +101,7 @@ def _main() -> None:
     fn_name = os.environ["TAMARIND_FN_NAME"]
 
     try:
+        _install_tamarind_shim()
         mod = importlib.import_module(module_name)
         target = getattr(mod, fn_name)
         # Unwrap RemoteFunction if decorated in the module
@@ -347,7 +381,7 @@ class RemoteFunction(Generic[T]):
             )
             final = jobs_helpers.wait_for_job(
                 sdk._http,
-                job_name=job_name,
+                name=job_name,
                 timeout=_timeout,
                 poll_interval=_poll_interval,
             )
@@ -402,15 +436,38 @@ class RemoteFunction(Generic[T]):
                 settings=settings_list,
                 job_names=job_names,
             )
+            import time
+
+            deadline = time.monotonic() + timeout
+            final_by_name: dict[str, dict[str, Any]] = {}
+            while len(final_by_name) < len(job_names):
+                try:
+                    batch_resp = rest.get_jobs(sdk._http, batch=bname)
+                except NotFoundError:
+                    batch_resp = {}
+                jobs_list = batch_resp.get("jobs", []) if isinstance(batch_resp, dict) else []
+                for job in jobs_list:
+                    if not isinstance(job, dict):
+                        continue
+                    jn = job.get("JobName") or job.get("jobName") or job.get("name")
+                    if jn not in job_names:
+                        continue
+                    status = jobs_helpers.job_status(job)
+                    if jobs_helpers.is_terminal(status):
+                        final_by_name[jn] = job
+                if len(final_by_name) >= len(job_names):
+                    break
+                if time.monotonic() >= deadline:
+                    missing = [jn for jn in job_names if jn not in final_by_name]
+                    raise TamarindError(
+                        f"Timed out waiting for batch {bname!r}; unfinished subjobs: {missing[:5]}"
+                    )
+                time.sleep(poll_interval)
+
             results: list[Any] = []
             for jname in job_names:
                 try:
-                    final = jobs_helpers.wait_for_job(
-                        sdk._http,
-                        job_name=jname,
-                        timeout=timeout,
-                        poll_interval=poll_interval,
-                    )
+                    final = final_by_name[jname]
                     status = jobs_helpers.job_status(final)
                     if not jobs_helpers.is_success(status):
                         raise TamarindError(
