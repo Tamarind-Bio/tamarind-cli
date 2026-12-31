@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 from typing import Any, Optional
 import warnings
 
@@ -488,27 +489,70 @@ def get_version(
     output.emit(_version(version), state.output, human=_version_human(version))
 
 
+_TERMINAL_BUILD_STATUSES = frozenset({"Complete", "Failed", "Canceled", "Cancelled"})
+
+
 @app.command()
 def logs(
     ctx: typer.Context,
     name: str = typer.Argument(..., help="Custom Tool name."),
     version_number: str = typer.Argument(..., help="Numbered version, for example v3."),
     cursor: Optional[str] = typer.Option(None, "--cursor", help="Resume from this log cursor."),
+    follow: bool = typer.Option(
+        False, "--follow", "-f", help="Keep polling and streaming logs until the build finishes."
+    ),
+    poll_interval: float = typer.Option(
+        2.0, "--poll-interval", min=0.05, help="Seconds between polls when --follow is set."
+    ),
 ) -> None:
-    """Read one page of build logs for an exact Version."""
+    """Read build logs for an exact Version (or stream them with --follow)."""
     state = ctx.obj
     with state.sdk_client() as client:
-        page = _get_version(client, name, version_number).logs(cursor=cursor)
-    result = {
-        "items": [asdict(item) for item in page.items],
-        "status": _value(page.status),
-        "nextCursor": page.next_cursor,
-        "error": asdict(page.error) if page.error is not None else None,
-    }
-    human = "\n".join(item.message for item in page.items) or "(no new logs)"
-    if page.next_cursor:
-        human += f"\n\nResume with --cursor {page.next_cursor}"
-    output.emit(result, state.output, human=human)
+        ver = _get_version(client, name, version_number)
+        if not follow:
+            page = ver.logs(cursor=cursor)
+            result = {
+                "items": [asdict(item) for item in page.items],
+                "status": _value(page.status),
+                "nextCursor": page.next_cursor,
+                "error": asdict(page.error) if page.error is not None else None,
+            }
+            human = "\n".join(item.message for item in page.items) or "(no new logs)"
+            if page.next_cursor:
+                human += f"\n\nResume with --cursor {page.next_cursor}"
+            output.emit(result, state.output, human=human)
+            return
+
+        all_items: list[dict[str, Any]] = []
+        current_cursor = cursor
+        last_page = None
+        while True:
+            page = ver.logs(cursor=current_cursor)
+            last_page = page
+            for item in page.items:
+                all_items.append(asdict(item))
+                if not state.output.json:
+                    typer.echo(item.message)
+            status_str = str(_value(page.status))
+            advanced = page.next_cursor is not None and page.next_cursor != current_cursor
+            if page.next_cursor is not None:
+                current_cursor = page.next_cursor
+            if status_str in _TERMINAL_BUILD_STATUSES and not advanced:
+                break
+            if not advanced:
+                time.sleep(poll_interval)
+
+        if state.output.json:
+            assert last_page is not None
+            output.emit(
+                {
+                    "items": all_items,
+                    "status": _value(last_page.status),
+                    "nextCursor": last_page.next_cursor,
+                    "error": asdict(last_page.error) if last_page.error is not None else None,
+                },
+                state.output,
+            )
 
 
 @app.command()

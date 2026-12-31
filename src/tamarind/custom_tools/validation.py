@@ -130,6 +130,7 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
                     error("invalid_config", "config.json", "config.json must contain a JSON object")
                 else:
                     config = value
+                    _validate_config_fields(config, error)
 
     runtime_files = [
         source_file
@@ -137,6 +138,7 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
         if source_file.relative == "run.sh"
         or ("/" not in source_file.relative and source_file.path.suffix == ".py")
     ]
+    hf_offline = _has_hf_offline_guard(files)
     # A tool that lists hosts may call them; the server checks the list itself.
     for candidate in [] if allowed_hosts(config) else runtime_files:
         if candidate.size > _MAX_NETWORK_SCAN_BYTES:
@@ -155,8 +157,140 @@ def validate_source_tree(tree: SourceTree) -> ValidationReport:
                 "Runtime network access is blocked unless config.json lists the host under "
                 "network.allowedHosts; bake dependencies into the image or use platform inputs",
             )
+        if (
+            not hf_offline
+            and candidate.path.suffix == ".py"
+            and _HF_FROM_PRETRAINED_PATTERN.search(text)
+            and not _HF_OFFLINE_PATTERN.search(text)
+        ):
+            warning(
+                "runtime_hf_hub_access",
+                candidate.relative,
+                "from_pretrained() may attempt outbound Hugging Face Hub requests (including hub "
+                "kernels in transformers 5.x) in air-gapped containers; set HF_HUB_OFFLINE=1, "
+                "local_files_only=True (and use_kernels=False) or allowlist hosts in network.allowedHosts",
+            )
 
     return ValidationReport(tuple(errors), tuple(warnings), _secret_env_vars(config))
+
+
+from tamarind.custom_tools._generated.models.public_custom_tool_gputype import (
+    PublicCustomToolGputype,
+)
+from tamarind.custom_tools._generated.models.public_custom_tool_memory import (
+    PublicCustomToolMemory,
+)
+
+_ALLOWED_GPU_TYPES = frozenset(g.value for g in PublicCustomToolGputype)
+_MULTI_GPU_TYPES = frozenset({"L40S", "A100", "H100", "H200", "B200"})
+_ALLOWED_GPU_COUNTS = (1, 4, 8)
+_ALLOWED_MEMORY_OPTIONS = tuple(
+    sorted(
+        {m.value for m in PublicCustomToolMemory} | {"16Gi", "340Gi", "512Gi", "1024Gi"},
+        key=lambda v: int(v.removesuffix("Gi")),
+    )
+)
+_ALLOWED_MEMORY_SET = frozenset(_ALLOWED_MEMORY_OPTIONS)
+_HF_FROM_PRETRAINED_PATTERN = re.compile(r"\.from_pretrained\s*\(")
+_HF_OFFLINE_PATTERN = re.compile(
+    r"\b(?:HF_HUB_OFFLINE|TRANSFORMERS_OFFLINE)\s*=\s*['\"]?1\b|local_files_only\s*=\s*True"
+)
+
+
+def _validate_config_fields(
+    config: dict[str, object],
+    error: object,
+) -> None:
+    """Fast local checks matching the server's Custom Tool resource & input contract."""
+    assert callable(error)
+    gpu_type = config.get("gpuType")
+    if gpu_type is not None:
+        if not isinstance(gpu_type, str) or gpu_type not in _ALLOWED_GPU_TYPES:
+            error(
+                "invalid_gpu_type",
+                "config.json",
+                f"gpuType {gpu_type!r} is not one of {sorted(_ALLOWED_GPU_TYPES)}",
+            )
+
+    memory = config.get("memory")
+    if memory is not None:
+        if not isinstance(memory, str) or memory not in _ALLOWED_MEMORY_SET:
+            error(
+                "invalid_memory",
+                "config.json",
+                f"memory {memory!r} is not one of {list(_ALLOWED_MEMORY_OPTIONS)}",
+            )
+
+    gpu_count = config.get("gpuCount")
+    if gpu_count is not None:
+        if isinstance(gpu_count, bool) or not isinstance(gpu_count, int) or gpu_count not in _ALLOWED_GPU_COUNTS:
+            error(
+                "invalid_gpu_count",
+                "config.json",
+                f"gpuCount {gpu_count!r} is not one of {list(_ALLOWED_GPU_COUNTS)}",
+            )
+        elif gpu_count > 1 and isinstance(gpu_type, str) and gpu_type not in _MULTI_GPU_TYPES:
+            error(
+                "invalid_gpu_count",
+                "config.json",
+                f"gpuCount {gpu_count} needs gpuType to be one of {sorted(_MULTI_GPU_TYPES)}, got {gpu_type!r}",
+            )
+
+    cpu = config.get("cpu")
+    if cpu is not None:
+        if isinstance(cpu, bool) or not isinstance(cpu, int) or not (1 <= cpu <= 128):
+            error(
+                "invalid_cpu",
+                "config.json",
+                f"cpu {cpu!r} must be an integer between 1 and 128",
+            )
+
+    disk_gi = config.get("diskGi")
+    if disk_gi is not None:
+        if isinstance(disk_gi, bool) or not isinstance(disk_gi, int) or (disk_gi != 0 and not (10 <= disk_gi <= 200)):
+            error(
+                "invalid_disk_gi",
+                "config.json",
+                f"diskGi {disk_gi!r} must be 0 (Auto) or an integer between 10 and 200",
+            )
+        elif isinstance(gpu_type, str) and gpu_type in {"None", "T4"} and disk_gi > 100:
+            error(
+                "invalid_disk_gi",
+                "config.json",
+                f"diskGi {disk_gi} exceeds the 100 GiB limit for gpuType {gpu_type!r}",
+            )
+
+    inputs = config.get("inputs")
+    if isinstance(inputs, list):
+        for idx, item in enumerate(inputs):
+            if not isinstance(item, dict) or item.get("type") != "file":
+                continue
+            exts = item.get("extension")
+            if (
+                not isinstance(exts, list)
+                or not exts
+                or not all(isinstance(e, str) and e and not e.startswith(".") and e == e.lower() for e in exts)
+            ):
+                name = item.get("name") or f"inputs[{idx}]"
+                error(
+                    "invalid_file_extension",
+                    "config.json",
+                    f"file input {name!r} must list lowercase extensions without a leading dot (e.g. [\"csv\"])",
+                )
+
+
+def _has_hf_offline_guard(files: dict[str, object]) -> bool:
+    for name in ("Dockerfile", "run.sh"):
+        sf = files.get(name)
+        if sf is None or getattr(sf, "size", 0) > _MAX_NETWORK_SCAN_BYTES:
+            continue
+        try:
+            text = sf.read_text()  # type: ignore[attr-defined]
+        except (CustomToolUploadError, OSError, UnicodeError):
+            continue
+        if _HF_OFFLINE_PATTERN.search(text):
+            return True
+    return False
 
 
 def _secret_env_vars(config: dict[str, object]) -> tuple[str, ...]:

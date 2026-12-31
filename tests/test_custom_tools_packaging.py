@@ -635,7 +635,7 @@ def test_validation_warns_for_shell_runtime_network_access(
     (tmp_path / "config.json").write_text(
         json.dumps(
             {
-                "gpuType": "quantum",
+                "gpuType": "L40S",
                 "inputs": "the server owns this evolving contract",
                 "usesMsa": {"future": "shape"},
             }
